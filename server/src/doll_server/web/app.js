@@ -287,3 +287,5 @@ async function route() {
 }
 addEventListener("hashchange", route);
 route();
+// Lets the browser offer "Install app". It only works on https or localhost; on a plain-http home address it is skipped quietly.
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});

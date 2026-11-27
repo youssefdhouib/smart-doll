@@ -65,3 +65,13 @@ pytest -m integration     # real models, needs Ollama
 | "Wrong or expired code" | Code older than 10 minutes or already used: restart the server |
 | First answer is slow | The model is loading; the server warms up at start, wait for the code to appear |
 | `No Python at ...` | The virtual environment was made by another program: recreate it with `py -3.11 -m venv .venv` |
+
+## Install the parent app on the phone (Android Chrome)
+
+The page carries an app icon and a manifest. Chrome only shows the real **Install app** button on a secure address (https or localhost). Your home address `http://192.168.1.79:8000` is plain http, so do this once on the phone:
+
+1. In Chrome open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`.
+2. Type `http://192.168.1.79:8000` (your PC's address) in the box, set it to **Enabled**, tap **Relaunch**.
+3. Open `http://192.168.1.79:8000/app/`, then the menu (three dots), **Install app**. It gets its own icon and opens full screen.
+
+Without the flag, the menu still offers **Add to Home screen**: same icon, but it opens inside Chrome. If the PC's address changes (a new router lease), repeat step 2 with the new one. iPhone: Safari, Share, **Add to Home Screen** works without any flag.
