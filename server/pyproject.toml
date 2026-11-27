@@ -1,0 +1,31 @@
+[project]
+name = "doll-server"
+version = "0.1.0"
+description = "Smart Doll PC server: speech to text, tutor logic, language model, text to speech"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic-settings",
+    "numpy",
+    "faster-whisper",
+    "ollama",
+    "piper-tts",
+    "rapidfuzz",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "ruff"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

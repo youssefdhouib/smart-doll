@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and local settings
+.env
+
+# Models (downloaded by server/scripts/download_models.py, never committed)
+server/models/*
+!server/models/.gitkeep
+*.gguf
+*.onnx
+*.onnx.json
+*.bin
+*.safetensors
+
+# Audio recordings (keep only small samples on purpose)
+*.wav
+!server/tests/samples/*.wav
+
+# Large datasets
+ai/dataset/raw/*
+!ai/dataset/raw/.gitkeep
+
+# ESP-IDF build output
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+
+# Android
+app/**/build/
+app/.gradle/
+app/local.properties
+*.apk
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

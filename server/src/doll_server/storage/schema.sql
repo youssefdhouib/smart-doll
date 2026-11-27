@@ -1,0 +1,1 @@
+-- SQLite schema: questions, children, sessions, answers, skill ratings.
