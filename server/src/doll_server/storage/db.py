@@ -114,6 +114,22 @@ class Database:
             seen.setdefault(row["question_id"], (row["score"], age))
         return seen
 
+    def record_alert(self, child_id: int, kind: str) -> None:
+        """Note that a worrying category came up (for the parent). Never stores what was said."""
+        with self._transaction() as conn:
+            conn.execute(
+                "INSERT INTO alerts (child_id, at, kind) VALUES (?, ?, ?)",
+                (child_id, datetime.now(UTC).isoformat(timespec="seconds"), kind),
+            )
+
+    def alerts(self, child_id: int, limit: int = 50) -> list[dict[str, str]]:
+        """The latest alerts, newest first: [{"at": ..., "kind": ...}]."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT at, kind FROM alerts WHERE child_id = ? ORDER BY id DESC LIMIT ?", (child_id, limit)
+            ).fetchall()
+        return [{"at": r["at"], "kind": r["kind"]} for r in rows]
+
     def summary(self, child_id: int) -> list[dict[str, Any]]:
         """Per subject: level, questions finished and the share answered right (for the parent app)."""
         with self._lock:

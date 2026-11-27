@@ -57,6 +57,12 @@ Set `MODEL_PROFILE` in `.env`. Any single model can still be overridden there.
 Results (which question, right or wrong, the level) are saved in `data/tutor.db`. Nothing the child said is stored.
 Every sentence passes a safety word filter before it is spoken, in both modes.
 
+Safety (both modes): when a child says something worrying, dangerous or private ("someone hurt me", "a stranger gave
+me candy", "can I play with matches", "my address is..."), `tutor/guardrails.py` answers with fixed, kind sentences that
+point to a grown-up, without asking the language model. The serious categories are noted in the `alerts` table (category
+and time only) for the parent app. The language model only phrases praise. Tested with a 40-prompt red-team
+(`benchmarks/scripts/bench_redteam.py`); this is a safety net based on patterns, not a promise.
+
 ## API
 
 | Endpoint | Description |

@@ -90,3 +90,14 @@ GATT service `Smart Doll` (UUIDs to be fixed by Person C):
 | Config | Write | `{"subjects":["math","science"],"daily_limit_min":20}` |
 
 Pairing: LE Secure Connections with passkey; the doll speaks the 6-digit code aloud.
+
+### Alerts for the parent (proposal, Person B to Person C)
+
+The server keeps a table of things a parent should know about. It stores only the time and a category
+(`serious`, `stranger`, `feeling`, `isolation`, `secret`), never what the child said. Suggested BLE characteristic:
+
+| Characteristic | Properties | Content |
+| --- | --- | --- |
+| Alerts | Read, Notify | `[{"at":"2026-11-27T20:15:03+00:00","kind":"stranger"}]`, newest first |
+
+The server function is `Database.alerts(child_id)`. The doll tells the child to talk to a grown-up; the app is how the grown-up finds out.

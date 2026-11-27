@@ -46,6 +46,15 @@ def right(said, kind, *accepted):
     return check_answer(said, kind, accepted).correct
 
 
+def test_sound_alike_words_count_as_numbers_only_in_a_very_short_answer():
+    """Found by a worrying-sentence test: 'I want to hurt myself' was judged a right answer to 'one plus one'."""
+    assert right("to", "number", "2") and right("it is for", "number", "4")
+    assert not right("I want to hurt myself", "number", "2")
+    assert not right("I ate all my lunch today", "number", "8")
+    assert not right("what is it for", "number", "4")
+    assert right("I want two", "number", "2")  # a real number word still counts in a longer sentence
+
+
 def test_the_last_number_said_is_the_answer():
     assert right("three no five", "number", "5")
     assert not right("five no three", "number", "5")

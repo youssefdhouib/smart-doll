@@ -52,12 +52,13 @@ What the doll says comes from a `Responder` plugged into `Conversation`: `ChatRe
 child's words --> Whisper (leaning towards the expected answers) --> text
                                                                        |
                                        TutorResponder (tutor/session.py)
+                       worrying?  -> guardrails.py: fixed kind reply, "tell a grown-up", alert for the parent
                        commands?  -> intents.py: stop / repeat / hint / I don't know / skip
                        answer?    -> checker.py: right or wrong, IN CODE
                        level      -> elo.py + storage/db.py (SQLite, results only)
                        next question -> questions.py (near the child's level, failed ones come back)
-                       reaction   -> ONE sentence from the language model (never shown the child's words)
-                                     or a ready-made sentence if the model fails
+                       praise     -> ONE sentence from the language model (never shown the child's words),
+                                     or a ready-made sentence; hints and encouragement are always ready-made
                                                                        |
 every sentence --> safety.py blocklist --> Piper --> the doll's speaker
 ```

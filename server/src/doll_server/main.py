@@ -18,9 +18,11 @@ log = logging.getLogger("doll_server")
 
 
 def build_conversation(settings: Settings) -> Conversation:
+    from .core.responders import ChatResponder
     from .engines.ollama_llm import OllamaLLM
     from .engines.piper_tts import PiperTTS
     from .engines.whisper_stt import WhisperSTT
+    from .tutor.guardrails import check
     from .tutor.safety import make_filter
 
     stt = WhisperSTT(
@@ -40,7 +42,8 @@ def build_conversation(settings: Settings) -> Conversation:
     safety = make_filter()  # every sentence is checked before it is spoken, in both modes
 
     if settings.tutor_mode == "chat":
-        return Conversation(stt, llm, tts, sentence_filter=safety)
+        guard = lambda text: g.reply if (g := check(text)) else None
+        return Conversation(stt, llm, tts, responder=ChatResponder(llm, guard=guard), sentence_filter=safety)
 
     from .storage.db import Database
     from .tutor.questions import QuestionBank

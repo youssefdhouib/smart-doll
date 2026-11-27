@@ -17,6 +17,7 @@ from .numbers import extract_numbers
 
 _WORD = re.compile(r"[a-z0-9']+")
 _NEGATIONS = {"not", "no", "isnt", "isn't", "never", "dont", "don't", "wasnt", "wasn't"}
+_SOUNDS_LIKE_MAX_WORDS = 3
 _FUZZY_MIN_LETTERS = 5  # "cat" and "hat" differ by one letter but are different answers
 _FUZZY_MIN_RATIO = 85
 
@@ -36,7 +37,8 @@ def check_answer(utterance: str, kind: str, accepted: tuple[str, ...]) -> Verdic
 
 def _check_number(utterance: str, accepted: tuple[str, ...]) -> Verdict:
     wanted = {n for answer in accepted for n in extract_numbers(answer)}
-    said = extract_numbers(utterance, sounds_like=True)
+    # "to" and "for" mean 2 and 4 only in a very short answer; in "I want to hurt myself" they are ordinary words
+    said = extract_numbers(utterance, sounds_like=len(_tokens(utterance)) <= _SOUNDS_LIKE_MAX_WORDS)
     if said and said[-1] in wanted:  # the last number wins: "three... no, five"
         return Verdict(True, str(said[-1]))
     return Verdict(False)

@@ -24,6 +24,7 @@ from ..core.sentences import SentenceSplitter
 from ..storage.db import Database
 from . import elo
 from .checker import check_answer
+from .guardrails import ALERT_KINDS, check
 from .intents import detect_intent
 from .questions import Question, QuestionBank
 
@@ -37,11 +38,11 @@ SYSTEM_PROMPT = (
     "Reply with exactly ONE short sentence of at most 12 words. "
     "Use simple words. No questions, no lists, no emojis. Never say the answer."
 )
+# The language model only phrases PRAISE. After a mistake it used to give the answer away (33 of 48 times)
+# or give wrong advice ("try dog, not cat"), so hints and encouragement are ready-made, never improvised.
 _FACTS = {
     "right_first": "Write one short cheerful sentence of praise: the child answered correctly.",
     "right_hint": "Write one short sentence of praise: the child answered correctly after a hint.",
-    "try_again": "Write one short kind sentence: the answer was not right yet, so the child should try again.",
-    "revealed": "Write one short kind sentence of encouragement: the child did not find it this time.",
 }
 _TEMPLATES = {
     "right_first": ["Great job!", "Well done!", "That is right!", "Excellent!", "You got it!"],
@@ -49,7 +50,6 @@ _TEMPLATES = {
     "try_again": ["Not quite, but you can do it.", "Good try! Let us try once more.", "Almost! Give it another go."],
     "revealed": ["Good try!", "That was a tricky one.", "Do not worry, we will practice."],
 }
-_SECRET_KINDS = ("try_again", "revealed")  # reactions during which the model must not say the answer
 GREETING = "Hi! Let us learn together."
 GOODBYE = "Goodbye! See you soon."
 NEXT = "Let us try another one."
@@ -100,10 +100,19 @@ class TutorResponder:
             yield self._ask_next()
 
     def reply(self, transcript: str) -> Iterator[str]:
-        if self._question is None:
+        q = self._question
+        guard = check(transcript)
+        if guard and not (q and check_answer(transcript, q.kind, q.answers).correct):
+            # Something worrying, dangerous or private: kind fixed words, no penalty, the question waits.
+            if guard.name in ALERT_KINDS:
+                self._db.record_alert(self._child, guard.name)
+            yield f"{guard.reply} "
+            if q is not None:
+                yield f"When you are ready, here is the question again. {q.text}"
+            return
+        if q is None:
             yield from self._start(transcript)
             return
-        q = self._question
         intent = detect_intent(transcript)
         if intent == "stop":
             self._question = None
@@ -169,13 +178,8 @@ class TutorResponder:
     def _feedback(self, kind: str) -> str:
         """One short sentence: from the language model when there is one, else a ready-made one."""
         q = self._question
-        if self._llm is not None and q is not None:
-            sentence = self._one_sentence(q.text, kind)
-            # The prompt says "never say the answer" but small models do not always obey, so code checks:
-            # a reaction that would itself count as a correct answer must not be spoken while the
-            # answer is still secret (a hint comes next) or about to be explained anyway.
-            if sentence and not (kind in _SECRET_KINDS and check_answer(sentence, q.kind, q.answers).correct):
-                return sentence
+        if self._llm is not None and q is not None and kind in _FACTS and (sentence := self._one_sentence(q.text, kind)):
+            return sentence
         return self._rng.choice(_TEMPLATES[kind])
 
     def _one_sentence(self, question: str, kind: str) -> str | None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from .interfaces import LanguageModel
 
@@ -15,11 +15,19 @@ NOT_HEARD = "I did not hear you. Can you say it again?"
 
 
 class ChatResponder:
-    def __init__(self, llm: LanguageModel, system_prompt: str = DEFAULT_SYSTEM_PROMPT) -> None:
+    def __init__(
+        self,
+        llm: LanguageModel,
+        system_prompt: str = DEFAULT_SYSTEM_PROMPT,
+        guard: Callable[[str], str | None] | None = None,
+    ) -> None:
         self._llm = llm
         self._system_prompt = system_prompt
+        self._guard = guard  # a fixed, kind reply for worrying sentences: the model is not asked
 
     def reply(self, transcript: str) -> Iterator[str]:
+        if self._guard is not None and (fixed := self._guard(transcript)):
+            return iter([fixed])
         return self._llm.stream(self._system_prompt, transcript)
 
     def not_heard(self) -> str:

@@ -37,4 +37,13 @@ CREATE TABLE IF NOT EXISTS attempts (
     rating_after REAL    NOT NULL
 );
 
+-- Things a parent should know about (a worrying sentence was said). Only the CATEGORY and the time,
+-- never the child's words.
+CREATE TABLE IF NOT EXISTS alerts (
+    id       INTEGER PRIMARY KEY,
+    child_id INTEGER NOT NULL REFERENCES children (id),
+    at       TEXT    NOT NULL,
+    kind     TEXT    NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS attempts_by_child ON attempts (child_id, id);
