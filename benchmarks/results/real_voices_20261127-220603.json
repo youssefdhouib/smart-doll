@@ -1,0 +1,42 @@
+{
+  "recordings": 60,
+  "speakers": 1,
+  "results": {
+    "tiny.en": {
+      "teddy": {
+        "recordings": 60,
+        "accuracy_pct": 75.0,
+        "wrong_accepted": 1,
+        "right_rejected": 14,
+        "mean_wer_pct": 52.6
+      }
+    },
+    "tiny.en + hotwords": {
+      "teddy": {
+        "recordings": 60,
+        "accuracy_pct": 80.0,
+        "wrong_accepted": 6,
+        "right_rejected": 6,
+        "mean_wer_pct": 48.8
+      }
+    },
+    "base.en": {
+      "teddy": {
+        "recordings": 60,
+        "accuracy_pct": 83.3,
+        "wrong_accepted": 0,
+        "right_rejected": 10,
+        "mean_wer_pct": 44.7
+      }
+    },
+    "base.en + hotwords": {
+      "teddy": {
+        "recordings": 60,
+        "accuracy_pct": 90.0,
+        "wrong_accepted": 2,
+        "right_rejected": 4,
+        "mean_wer_pct": 40.6
+      }
+    }
+  }
+}
