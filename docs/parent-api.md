@@ -96,10 +96,15 @@ show them in the phone's time zone.
 | `422` | Something sent is not acceptable. For settings and questions the body is `{"detail": {"problems": ["..."]}}`; for a bad query value it is FastAPI's standard list |
 | `404` | The server runs without a database (not the normal case) |
 
-## Pairing (not built yet)
+## Pairing
 
-For now the token is typed once into the app. The idea in the specification (the doll says a 6-digit code, the app sends it and gets
-a token) is not implemented: tell Person B if you want it, it needs a small `POST /pair` call.
+Instead of typing the long token, a phone can pair with a short code.
+
+1. The server prints a 6-digit code in its log at start-up (valid 10 minutes, works once). A phone that is already paired can ask for another with `POST /api/v1/pair/code`.
+2. The new phone sends `POST /api/v1/pair` with `{"code": "123456", "name": "Mum's phone"}` (no token needed) and receives `{"device_id": 1, "token": "..."}`.
+3. The app keeps that token and uses it as `Authorization: Bearer <token>` on every other call, exactly like the server's own `PARENT_TOKEN` (which still works).
+
+A wrong or expired code gives `401`. Five wrong tries cancel the code. `GET /api/v1/devices` lists paired phones (name and dates, never a token); `DELETE /api/v1/devices/{id}` removes one, and its token stops working at once. The server keeps only a hash of each token.
 
 ## BLE later
 

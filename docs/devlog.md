@@ -506,3 +506,13 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Limit.** Still an AI imitating a child, not a child. Results are an optimistic estimate.
 
 **Step 13, result.** The website editor reads `<break>` tags aloud, so the pause-tag file was useless; `sentences_plain.txt` (no tags) is used instead and the export is cut by word timing (`align_sentences`: Whisper word times lined up with the known sentences; same-sounding words such as "ate"/"eight" get the leftover words in their gap; refuses if any sentence has no words). Teddy Twinkle (cartoon voice): 60 clips, 73 % of clips sound like their own sentence. Piku: refused (11 sentences with no heard word; the voice skips or merges short words). Teddy results, Whisper base + hints: 90.0 % (right refused 4, wrong accepted 2 of 60); tiny + hints 80.0 %; without hints 83.3 % / 75.0 %. **Caveat:** a cartoon AI voice, and the 73 % alignment means some clips may be under the wrong sentence, so the numbers are indicative only.
+
+---
+
+## Step 14: Parent pairing  (2026-11-27)
+
+**Why.** The parent app had to be given a long token by hand. The specification says a short code should do it.
+
+**What was built.** `parent/pairing.py`: a 6-digit code (10 minutes, one use, cancelled after 5 wrong tries), exchanged at `POST /api/v1/pair` for a per-phone random token. Only a SHA-256 hash is stored (`parent_devices` table), so a copy of the database gives no access. `POST /pair/code` (from a paired phone), `GET /devices`, `DELETE /devices/{id}` to remove one phone without touching the others. The server's own `PARENT_TOKEN` still works. The code is printed in the server log at start-up. 24 new tests (expiry, single use, brute-force limit, hash only, revoking, end to end over HTTP); suite 683 passed.
+
+**Limits.** The code is held in memory, so a server restart gives a new one. No encryption on the local network (use a private WPA2 Wi-Fi). Written in `docs/parent-api.md` for Person C.

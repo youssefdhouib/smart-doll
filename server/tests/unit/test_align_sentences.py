@@ -1,3 +1,5 @@
+import itertools
+
 from doll_server.tools.split_audio import align_sentences
 
 SENTENCES = ["five", "the sky is blue", "it is round", "twenty"]
@@ -17,7 +19,7 @@ def test_each_sentence_gets_its_own_range_with_cuts_in_the_gaps():
     ranges, missing = align_sentences(WORDS, SENTENCES, 7.0)
     assert missing == [] and ranges is not None and len(ranges) == 4
     assert ranges[0][0] <= 0.5 and ranges[0][1] < 2.0 and ranges[1][0] > 0.9 and ranges[3][1] <= 7.0
-    assert all(a[1] <= b[0] + 0.5 for a, b in zip(ranges, ranges[1:], strict=False))
+    assert all(a[1] <= b[0] + 0.5 for a, b in itertools.pairwise(ranges))
 
 
 def test_a_misheard_word_inside_a_sentence_does_not_lose_the_sentence():

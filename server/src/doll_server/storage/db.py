@@ -147,6 +147,29 @@ class Database:
 
     # ---- sessions: how long the child played -----------------------------------------------
 
+    # ---- paired phones -------------------------------------------------------------------------
+
+    def add_device(self, name: str, token_hash: str) -> int:
+        now = datetime.now(UTC).isoformat()
+        with self._transaction() as conn:
+            return conn.execute(
+                "INSERT INTO parent_devices (name, token_hash, created_at, last_seen_at) VALUES (?, ?, ?, ?)", (name, token_hash, now, now)
+            ).lastrowid
+
+    def touch_device(self, token_hash: str) -> bool:
+        with self._transaction() as conn:
+            cursor = conn.execute("UPDATE parent_devices SET last_seen_at = ? WHERE token_hash = ?", (datetime.now(UTC).isoformat(), token_hash))
+            return cursor.rowcount > 0
+
+    def devices(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT id, name, created_at, last_seen_at FROM parent_devices ORDER BY id").fetchall()
+        return [dict(r) for r in rows]
+
+    def revoke_device(self, device_id: int) -> bool:
+        with self._transaction() as conn:
+            return conn.execute("DELETE FROM parent_devices WHERE id = ?", (device_id,)).rowcount > 0
+
     def start_session(self, child_id: int) -> int:
         now = datetime.now(UTC).isoformat(timespec="seconds")
         with self._transaction() as conn:

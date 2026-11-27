@@ -62,3 +62,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 
 CREATE INDEX IF NOT EXISTS attempts_by_child ON attempts (child_id, id);
+
+-- Phones paired with the server. Only a hash of each phone's token is kept, so a copy of the database does not give access.
+CREATE TABLE IF NOT EXISTS parent_devices (
+    id           INTEGER PRIMARY KEY,
+    name         TEXT    NOT NULL,
+    token_hash   TEXT    NOT NULL UNIQUE,
+    created_at   TEXT    NOT NULL,
+    last_seen_at TEXT    NOT NULL
+);

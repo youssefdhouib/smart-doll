@@ -15,6 +15,7 @@ from .api.ws import build_ws_router
 from .config import Settings
 from .core.conversation import Conversation
 from .doll_status import DollStatus
+from .parent.pairing import Pairing
 from .parent.service import ParentService
 from .storage.db import Database
 
@@ -93,5 +94,7 @@ def create_app(
     app.include_router(build_router(conversation, settings))
     app.include_router(build_ws_router(conversation, settings, doll))
     if db is not None:
-        app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings))
+        pairing = app.state.pairing = Pairing(db)
+        log.info("Parent app pairing code (valid 10 minutes, works once): %s", pairing.new_code())
+        app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings, pairing))
     return app

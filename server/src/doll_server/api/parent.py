@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 
 from ..config import Settings
+from ..parent.pairing import Pairing
 from ..parent.service import ParentService, ValidationError
 
 
@@ -22,6 +23,11 @@ class SettingsUpdate(BaseModel):
     subjects: list[str] | None = None
     weights: dict[str, float] | None = None
     daily_limit_minutes: int | None = None
+
+
+class PairRequest(BaseModel):
+    code: str
+    name: str = "phone"
 
 
 class NewQuestion(BaseModel):
@@ -34,13 +40,41 @@ class NewQuestion(BaseModel):
     explanation: str
 
 
-def build_parent_router(service: ParentService, settings: Settings) -> APIRouter:
+def build_parent_router(service: ParentService, settings: Settings, pairing: Pairing | None = None) -> APIRouter:
     def require_parent(authorization: str | None = Header(default=None)) -> None:
-        expected = f"Bearer {settings.parent_token}"
-        if not authorization or not secrets.compare_digest(authorization, expected):
-            raise HTTPException(status_code=401, detail="invalid or missing parent token")
+        """The server's own PARENT_TOKEN, or the token a phone got by pairing."""
+        if authorization and secrets.compare_digest(authorization, f"Bearer {settings.parent_token}"):
+            return
+        if authorization and authorization.startswith("Bearer ") and pairing is not None and pairing.is_valid(authorization[7:]):
+            return
+        raise HTTPException(status_code=401, detail="invalid or missing parent token")
 
     router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_parent)], tags=["parent app"])
+    open_router = APIRouter(prefix="/api/v1", tags=["pairing"])
+    if pairing is not None:
+
+        @open_router.post("/pair")
+        def pair(body: PairRequest) -> dict:
+            """Trade the 6-digit code for this phone's own token. No token needed: the code is the proof."""
+            result = pairing.redeem(body.code, body.name)
+            if result is None:
+                raise HTTPException(status_code=401, detail="wrong or expired code")
+            return {"device_id": result[0], "token": result[1]}
+
+        @router.post("/pair/code")
+        def pair_code() -> dict:
+            """A new 6-digit code (valid 10 minutes, works once) to pair another phone."""
+            return {"code": pairing.new_code(), "expires_in_s": 600}
+
+        @router.get("/devices")
+        def devices() -> list[dict]:
+            return pairing.devices()
+
+        @router.delete("/devices/{device_id}", status_code=204)
+        def remove_device(device_id: int) -> None:
+            if not pairing.revoke(device_id):
+                raise HTTPException(status_code=404, detail="no such device")
+
 
     def refused(error: ValidationError) -> HTTPException:
         return HTTPException(status_code=422, detail={"problems": error.problems})
@@ -84,4 +118,7 @@ def build_parent_router(service: ParentService, settings: Settings) -> APIRouter
         except ValidationError as error:
             raise refused(error) from error
 
-    return router
+    top = APIRouter()
+    top.include_router(open_router)  # /pair is open: the code is the proof
+    top.include_router(router)
+    return top
