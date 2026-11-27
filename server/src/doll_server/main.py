@@ -6,8 +6,10 @@ Run:  uvicorn doll_server.main:create_app --factory --host 0.0.0.0 --port 8000
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from .api.http import build_router
 from .api.parent import build_parent_router
@@ -97,4 +99,5 @@ def create_app(
         pairing = app.state.pairing = Pairing(db)
         log.info("Parent app pairing code (valid 10 minutes, works once): %s", pairing.new_code())
         app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings, pairing))
+        app.mount("/app", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="parent-app")  # the parent web app
     return app

@@ -19,6 +19,10 @@ Doll (ESP32-S3)  <-- Wi-Fi WebSocket -->  PC server  <-- BLE -->  Parent app
 The parts only talk to each other through the formats in [`docs/protocol.md`](docs/protocol.md).
 The architecture rules are in [`docs/architecture.md`](docs/architecture.md).
 
+## Try the parent app
+
+Start the server (see `server/README.md`), then open `http://<pc-ip>:8000/app/` on a phone on the same Wi-Fi. The 6-digit pairing code is printed in the server window at start-up.
+
 ## Other folders
 
 - `benchmarks/`: measurement method, scripts and results tables

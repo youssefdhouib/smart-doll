@@ -516,3 +516,18 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **What was built.** `parent/pairing.py`: a 6-digit code (10 minutes, one use, cancelled after 5 wrong tries), exchanged at `POST /api/v1/pair` for a per-phone random token. Only a SHA-256 hash is stored (`parent_devices` table), so a copy of the database gives no access. `POST /pair/code` (from a paired phone), `GET /devices`, `DELETE /devices/{id}` to remove one phone without touching the others. The server's own `PARENT_TOKEN` still works. The code is printed in the server log at start-up. 24 new tests (expiry, single use, brute-force limit, hash only, revoking, end to end over HTTP); suite 683 passed.
 
 **Limits.** The code is held in memory, so a server restart gives a new one. No encryption on the local network (use a private WPA2 Wi-Fi). Written in `docs/parent-api.md` for Person C.
+
+---
+
+## Step 15: Parent web app  (2026-11-27)
+
+**Decision.** The plan said a native Android app with BLE. The team chose Wi-Fi for everything (BLE only carries tiny messages, never the child's voice, and needs the real doll to test), and nothing was built in `app/`. So the parent side is a **web app served by the server** at `/app/`: a phone on the same Wi-Fi opens it in the browser and can add it to the home screen. It uses the existing parent API unchanged, so a native app can replace it later. This is a change from the plan and must be stated in the report.
+
+**What was built** (`server/src/doll_server/web/`, plain HTML, CSS and JavaScript, no library, no internet, no build step):
+- Pairing with the 6-digit code (or the server token), then Home (the doll's face is the status: awake or asleep, battery, time played against the limit, latest alert, each subject), Progress (14 days of minutes and scores), Alerts (topic and time only), Settings (subjects, how often, daily limit), Questions (list, add, with the server's quality messages), Phones (list, remove, show a code for another phone), Sign out.
+- Design idea: "sewn felt". Cards are stitched patches; Math is blue, Reading rose, Science green; level is five stitches. Light and dark mode, large touch targets, readable at phone width, motion respects the reduced-motion setting.
+- Safety of the page: text from the server is always inserted as text (never as HTML); the page contains no secret; nothing loads from the internet (both checked by tests).
+
+**Checks.** 6 automated tests (page served, no secret, no external address, no HTML injection); suite 689 passed. Tried by hand in the browser at phone size with a demo server and invented data: pairing end to end, a wrong code (401), saving settings (confirmed through the API), a rejected question showing the server's message, removing a phone. Two display bugs found and fixed (lists shown as "[object HTMLElement]").
+
+**Limits.** Not yet tried on a real phone over Wi-Fi. No push notification when the app is closed: alerts show when the parent opens it. The page is served over plain http on the home network (no encryption).

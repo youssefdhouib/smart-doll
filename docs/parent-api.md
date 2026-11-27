@@ -1,5 +1,7 @@
 # Parent app API (for Person C)
 
+> **The parent app now exists as a web app.** Open `http://<pc-ip>:8000/app/` on the phone (same Wi-Fi), pair with the 6-digit code from the server window, and use it like an app (browser menu, "Add to Home screen"). It uses exactly the calls below, so a native app can replace it later without changing the server. Source: `server/src/doll_server/web/`.
+
 Everything the parent app needs from the server, over plain HTTP on the local Wi-Fi. Tested end to end against the
 real server. The server also documents itself: open `http://<pc-ip>:8000/docs` in a browser to try every call.
 
