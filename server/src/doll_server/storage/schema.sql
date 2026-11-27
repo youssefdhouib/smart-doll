@@ -46,4 +46,19 @@ CREATE TABLE IF NOT EXISTS alerts (
     kind     TEXT    NOT NULL
 );
 
+-- What the parent chose (subjects, weights, daily limit), as JSON, one row per child.
+CREATE TABLE IF NOT EXISTS settings (
+    child_id INTEGER PRIMARY KEY REFERENCES children (id),
+    json     TEXT    NOT NULL
+);
+
+-- One row per time the doll was woken up. Time spent = last_seen_at - started_at (no audio, no words).
+CREATE TABLE IF NOT EXISTS sessions (
+    id           INTEGER PRIMARY KEY,
+    child_id     INTEGER NOT NULL REFERENCES children (id),
+    started_at   TEXT    NOT NULL,
+    last_seen_at TEXT    NOT NULL,
+    questions    INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS attempts_by_child ON attempts (child_id, id);

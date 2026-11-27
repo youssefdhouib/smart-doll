@@ -12,7 +12,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -130,6 +130,74 @@ class Database:
             ).fetchall()
         return [{"at": r["at"], "kind": r["kind"]} for r in rows]
 
+    # ---- the parent's settings ------------------------------------------------------------
+
+    def get_settings(self, child_id: int) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute("SELECT json FROM settings WHERE child_id = ?", (child_id,)).fetchone()
+        return json.loads(row["json"]) if row else None
+
+    def set_settings(self, child_id: int, settings: dict[str, Any]) -> None:
+        with self._transaction() as conn:
+            conn.execute(
+                "INSERT INTO settings (child_id, json) VALUES (?, ?) "
+                "ON CONFLICT (child_id) DO UPDATE SET json = excluded.json",
+                (child_id, json.dumps(settings)),
+            )
+
+    # ---- sessions: how long the child played -----------------------------------------------
+
+    def start_session(self, child_id: int) -> int:
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        with self._transaction() as conn:
+            cursor = conn.execute(
+                "INSERT INTO sessions (child_id, started_at, last_seen_at) VALUES (?, ?, ?)", (child_id, now, now)
+            )
+            return int(cursor.lastrowid)
+
+    def touch_session(self, session_id: int, questions: int = 0) -> None:
+        """The child is still there (and finished `questions` more questions)."""
+        with self._transaction() as conn:
+            conn.execute(
+                "UPDATE sessions SET last_seen_at = ?, questions = questions + ? WHERE id = ?",
+                (datetime.now(UTC).isoformat(timespec="seconds"), questions, session_id),
+            )
+
+    def sessions_per_day(self, child_id: int, days: int = 7) -> list[dict[str, Any]]:
+        """Minutes and questions per local day, oldest first, for the last `days` days (empty days = 0)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT started_at, last_seen_at, questions FROM sessions WHERE child_id = ?", (child_id,)
+            ).fetchall()
+        today = _local_day(datetime.now(UTC).isoformat())
+        per_day: dict[date, list[float]] = {today - timedelta(days=n): [0.0, 0] for n in range(days)}
+        for row in rows:
+            day = _local_day(row["started_at"])
+            if day in per_day:
+                minutes = (datetime.fromisoformat(row["last_seen_at"]) - datetime.fromisoformat(row["started_at"])).total_seconds() / 60
+                per_day[day][0] += minutes
+                per_day[day][1] += row["questions"]
+        return [{"day": d.isoformat(), "minutes": round(v[0], 1), "questions": int(v[1])} for d, v in sorted(per_day.items())]
+
+    def minutes_today(self, child_id: int) -> float:
+        return self.sessions_per_day(child_id, 1)[-1]["minutes"]
+
+    def daily_results(self, child_id: int, days: int = 14) -> list[dict[str, Any]]:
+        """Per local day: questions answered and the share answered right, oldest first (days without play are left out)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT asked_at, score FROM attempts WHERE child_id = ? ORDER BY id", (child_id,)
+            ).fetchall()
+        first = _local_day(datetime.now(UTC).isoformat()) - timedelta(days=days - 1)
+        totals: dict[date, list[float]] = {}
+        for row in rows:
+            day = _local_day(row["asked_at"])
+            if day >= first:
+                totals.setdefault(day, []).append(row["score"])
+        return [
+            {"day": d.isoformat(), "answered": len(s), "average": round(sum(s) / len(s), 2)} for d, s in sorted(totals.items())
+        ]
+
     def summary(self, child_id: int) -> list[dict[str, Any]]:
         """Per subject: level, questions finished and the share answered right (for the parent app)."""
         with self._lock:
@@ -145,3 +213,8 @@ class Database:
                 {"subject": row["subject"], "answered": row["answered"], "average": round(row["average"], 2), "rating": round(rating)}
             )
         return result
+
+
+def _local_day(iso: str) -> date:
+    """The day (in the computer's time zone) of a stored UTC timestamp: what a parent calls "today"."""
+    return datetime.fromisoformat(iso).astimezone().date()

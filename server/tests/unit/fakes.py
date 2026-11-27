@@ -56,6 +56,6 @@ class ScriptedBank(QuestionBank):
                                 "answers": list(q.answers), "hint": q.hint, "explanation": q.explanation}])
         self._by_text = {row["text"]: row["id"] for row in db.questions()}
 
-    def next_question(self, child_id, subjects):
+    def next_question(self, child_id, subjects, subject_weights=None):
         q = next(self._script)
         return Question(self._by_text[q.text], q.subject, q.level, q.kind, q.text, q.answers, q.hint, q.explanation)

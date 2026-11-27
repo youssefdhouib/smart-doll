@@ -37,12 +37,17 @@ class QuestionBank:
         self._db = db
         self._rng = rng or random.Random()
 
-    def next_question(self, child_id: int, subjects: list[str]) -> Question:
-        """Choose a subject (equal chances), then a question near the child's level in it."""
+    def next_question(
+        self, child_id: int, subjects: list[str], subject_weights: dict[str, float] | None = None
+    ) -> Question:
+        """Choose a subject (equal chances, or the parent's weights such as math 60 / science 40),
+        then a question near the child's level in it."""
         pool = self._db.questions(subjects)
         if not pool:
             raise LookupError(f"no questions for subjects {subjects}")
-        subject = self._rng.choice(sorted({row["subject"] for row in pool}))
+        available = sorted({row["subject"] for row in pool})
+        chances = [max(float((subject_weights or {}).get(s, 1.0)), 0.0) for s in available]
+        subject = self._rng.choices(available, weights=chances if any(chances) else None, k=1)[0]
         rating, _ = self._db.rating(child_id, subject)
         recent = set(self._db.recent_question_ids(child_id, RECENT_WINDOW))
         seen = self._db.last_scores(child_id)

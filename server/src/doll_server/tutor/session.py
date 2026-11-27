@@ -53,6 +53,7 @@ _TEMPLATES = {
 GREETING = "Hi! Let us learn together."
 GOODBYE = "Goodbye! See you soon."
 NEXT = "Let us try another one."
+LIMIT_REACHED = "That is enough learning for today. Well done! See you tomorrow."
 
 
 class TutorResponder:
@@ -74,6 +75,23 @@ class TutorResponder:
         self._question: Question | None = None
         self._tries = 0
         self._hint_used = False
+        self._session: int | None = None  # the database row of the current wake-up (for the time spent)
+
+    # ---- what the parent chose --------------------------------------------------------------
+
+    def _chosen(self) -> tuple[list[str], dict[str, float] | None, int | None]:
+        """(subjects, weights, daily limit in minutes): the parent's settings, read each time so a change
+        made in the app applies to the very next question."""
+        saved = self._db.get_settings(self._child) or {}
+        return saved.get("subjects") or self._subjects, saved.get("weights"), saved.get("daily_limit_minutes")
+
+    def _limit_reached(self) -> bool:
+        limit = self._chosen()[2]
+        return limit is not None and self._db.minutes_today(self._child) >= limit
+
+    def _touch(self, questions: int = 0) -> None:
+        if self._session is not None:
+            self._db.touch_session(self._session, questions)
 
     # ---- the Responder interface ----------------------------------------------------------
 
@@ -83,6 +101,7 @@ class TutorResponder:
 
     def reset(self) -> None:
         self._question = None
+        self._session = None
 
     def not_heard(self) -> str:
         if self._question is None:
@@ -96,11 +115,11 @@ class TutorResponder:
     def opening(self) -> Iterator[str]:
         """The lesson starts by itself: greeting and first question."""
         if self._question is None:
-            yield f"{GREETING} "
-            yield self._ask_next()
+            yield from self._begin()
 
     def reply(self, transcript: str) -> Iterator[str]:
         q = self._question
+        self._touch()
         guard = check(transcript)
         if guard and not (q and check_answer(transcript, q.kind, q.answers).correct):
             # Something worrying, dangerous or private: kind fixed words, no penalty, the question waits.
@@ -134,11 +153,23 @@ class TutorResponder:
         if detect_intent(transcript) == "stop":
             yield GOODBYE
             return
+        yield from self._begin()
+
+    def _begin(self) -> Iterator[str]:
+        """Greeting and first question, unless the daily limit the parent set is already used up."""
+        if self._limit_reached():
+            yield LIMIT_REACHED
+            return
+        self._session = self._db.start_session(self._child)
         yield f"{GREETING} "
         yield self._ask_next()
 
     def _ask_next(self) -> str:
-        self._question = self._bank.next_question(self._child, self._subjects)
+        if self._limit_reached():  # the lesson ends after the question that was running
+            self._question = None
+            return LIMIT_REACHED
+        subjects, weights, _ = self._chosen()
+        self._question = self._bank.next_question(self._child, subjects, weights)
         self._tries = 0
         self._hint_used = False
         return self._question.text
@@ -172,6 +203,7 @@ class TutorResponder:
         rating, attempts = self._db.rating(self._child, q.subject)
         new_rating = elo.update(rating, q.difficulty, score, attempts)
         self._db.record_attempt(self._child, q.id, q.subject, score, self._tries, new_rating)
+        self._touch(questions=1)
 
     # ---- the doll's reaction --------------------------------------------------------------
 
