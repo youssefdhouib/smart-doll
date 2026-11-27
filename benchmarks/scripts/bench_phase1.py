@@ -37,6 +37,11 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--samples", type=Path, default=ROOT / "server" / "tests" / "samples")
     parser.add_argument("--label", default="pc", help="name of this run, e.g. the model profile")
+    parser.add_argument(
+        "--pause", type=float, default=0.0,
+        help="seconds of rest between turns (not measured): a real child leaves gaps, "
+        "so the GPU/CPU are not always warm",
+    )
     args = parser.parse_args()
 
     files = sorted(args.samples.glob("q*.wav"))
@@ -58,6 +63,7 @@ def main() -> None:
     rows = []
     for run in range(1, args.repeats + 1):
         for path in files:
+            time.sleep(args.pause)
             rows.append({"run": run, "file": path.name, **turn(path)})
         print(f"run {run}/{args.repeats} done")
 

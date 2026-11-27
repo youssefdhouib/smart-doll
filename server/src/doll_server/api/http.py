@@ -59,7 +59,9 @@ def build_router(conversation: Conversation, settings: Settings) -> APIRouter:
             raise HTTPException(status_code=503, detail="speech engine unavailable") from None
 
         timings = result.timings.as_dict()
-        _append_log(settings.logs_dir / "turns.jsonl", {"audio_s": round(seconds, 2), **timings})
+        append_turn_log(
+            settings.logs_dir / "turns.jsonl", {"mode": "http", "audio_s": round(seconds, 2), **timings}
+        )
         return pcm16_to_wav(result.audio, result.sample_rate), timings
 
     @router.get("/health")
@@ -84,7 +86,7 @@ def build_router(conversation: Conversation, settings: Settings) -> APIRouter:
     return router
 
 
-def _append_log(path: Path, record: dict[str, float]) -> None:
+def append_turn_log(path: Path, record: dict[str, float | str]) -> None:
     """One JSON line per turn: timings only, never what the child said (privacy)."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

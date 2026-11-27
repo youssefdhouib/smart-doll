@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     doll_token: str = "change-me"
     max_audio_seconds: float = 30.0
 
+    # End-of-speech detection for the WebSocket (core/endpointing.py)
+    vad_min_rms: float = 300.0  # quietest sound counted as speech (16-bit RMS); tune with the real mic
+    vad_end_silence_ms: int = 700
+    vad_no_speech_ms: int = 8000
+    max_silent_turns: int = 2  # then the server sends "idle" and waits for the doll's "start"
+
     @model_validator(mode="after")
     def _fill_from_profile(self) -> Settings:
         for name, value in PROFILES[self.model_profile].items():

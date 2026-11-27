@@ -1,44 +1,84 @@
-# Protocol (DRAFT, to agree between A, B and C)
+# Protocol (DRAFT v0.2, to agree between A, B and C)
 
 This file is the contract between the three parts. Change it only when everyone affected agrees.
+Sections 1 to 3 are implemented and tested on the server (Person B). Section 4 is still a proposal.
 
 ## 1. Audio format (doll <-> server)
 
-- PCM, 16-bit signed, little-endian, mono, 16 000 Hz, both directions.
-- One audio chunk = 20 ms = 320 samples = 640 bytes.
+- PCM, 16-bit signed, little-endian, mono, **16 000 Hz**, both directions. The server always
+  sends replies at 16 kHz, whatever voice it uses internally.
+- Recommended chunk: 20 ms = 320 samples = 640 bytes. Any size that is a whole number of
+  samples (even number of bytes) is accepted.
+- Microphone note for Person A: the INMP441 gives 24-bit samples in 32-bit slots. Shift them
+  down to 16-bit before sending. If speech is too quiet, the server's `VAD_MIN_RMS` (default 300)
+  can be lowered; tell Person B what loudness the real microphone produces.
 
-## 2. Phase 1: HTTP
+## 2. Phase 1: HTTP (one whole recording per request)
 
 `POST http://<pc-ip>:8000/talk`
 
-- Request body: a WAV file in the format above. Header `Authorization: Bearer <DOLL_TOKEN>`.
-- Response: a WAV file with the spoken reply, same format.
-- Response header `X-Timings`: JSON with the time of each step in milliseconds.
+- Header `Authorization: Bearer <DOLL_TOKEN>`.
+- Request body: a WAV file (16-bit PCM). Other sample rates and stereo are converted. Length from
+  0.2 s to 30 s.
+- Response `200`: a WAV file with the spoken reply (16 kHz, 16-bit, mono) and header `X-Timings`
+  (JSON, milliseconds per step).
+- Errors: `401` wrong token, `400` invalid or too short audio, `413` too long, `503` a speech
+  engine failed (the doll should play a canned "sorry" sound).
 
-## 3. Phase 2+: WebSocket
+`GET /health` (no token) returns the active models.
 
-`ws://<pc-ip>:8000/ws?token=<DOLL_TOKEN>`
+## 3. Phase 2: WebSocket (streaming)
 
-Binary frames carry audio chunks. Text frames carry JSON control messages.
+`ws://<pc-ip>:8000/ws` with header `Authorization: Bearer <DOLL_TOKEN>`
+(or `?token=<DOLL_TOKEN>` in the URL). A wrong token closes the connection with code 1008.
 
-Doll -> server:
+Binary frames carry audio. Text frames carry JSON control messages.
+
+### Doll -> server
 
 | Message | Meaning |
 | --- | --- |
-| `{"type":"hello","device":"doll-01","fw":"0.1.0"}` | Sent once after connecting |
-| `{"type":"start"}` | The child starts speaking; binary audio follows |
-| `{"type":"end"}` | Optional: end of speech (the server also detects it) |
+| `{"type":"hello"}` | Optional. The server answers `ready`. |
+| `{"type":"start"}` | A new conversation starts: forget any audio not yet answered, leave `idle`. |
+| `{"type":"end"}` | Optional: the doll forces the end of the question (for example a button release). |
+| binary PCM | The microphone, streamed continuously. **The server decides when the child has finished** (700 ms of silence), so the doll does not need to. |
 
-Server -> doll:
+### Server -> doll
 
 | Message | Meaning |
 | --- | --- |
-| `{"type":"thinking"}` | Speech received, reply being prepared (LED: thinking) |
-| `{"type":"reply_start"}` | Binary reply audio follows (unmute the speaker) |
-| `{"type":"reply_end"}` | Reply finished (mute, go back to listening) |
-| `{"type":"error","message":"..."}` | Something failed |
+| `{"type":"ready"}` | Answer to `hello`. |
+| `{"type":"thinking"}` | The question was received, the reply is being prepared (LED: thinking). |
+| `{"type":"reply_start","sample_rate":16000}` | Binary reply audio follows. Unmute the amplifier. |
+| binary PCM | The spoken reply, in frames of at most 2048 bytes (64 ms). Play them as they arrive. |
+| `{"type":"reply_end"}` | The reply is finished. Mute the amplifier, go back to listening. |
+| `{"type":"idle"}` | Nobody spoke twice in a row. The server ignores audio until `start`. The doll may go to sleep. |
+| `{"type":"error","message":"..."}` | A speech engine failed. Treat as the end of the reply and keep the connection. |
 
-## 4. BLE (server <-> parent app)
+### Rules for the doll (Person A)
+
+1. **Stop streaming the microphone while the reply plays** (or the doll will hear itself). Resume
+   after `reply_end`.
+2. Frames can arrive faster than they play: keep a ring buffer of at least 0.5 s (16 000 bytes) and
+   read from the socket only when there is room; TCP flow control does the rest.
+3. After `idle`, send `start` before streaming again.
+4. One connection can carry many turns. Reconnect with the same token if it drops.
+5. Never rely on the text of `error`; show a generic failure.
+
+### Example turn
+
+```
+doll   -> {"type":"hello"}
+server -> {"type":"ready"}
+doll   -> [binary frames: the child asks "What color is the sky?" then 0.7 s of silence]
+server -> {"type":"thinking"}
+server -> {"type":"reply_start","sample_rate":16000}
+server -> [binary frames: "The sky is usually blue."]
+server -> [binary frames: "It can look orange at sunset."]
+server -> {"type":"reply_end"}
+```
+
+## 4. BLE (server <-> parent app), proposal for Person C
 
 GATT service `Smart Doll` (UUIDs to be fixed by Person C):
 

@@ -54,6 +54,12 @@ Set `MODEL_PROFILE` in `.env`. Any single model can still be overridden there.
 
 Errors: `401` wrong token, `400` invalid or too short audio, `413` too long, `503` a speech engine failed.
 
+| Endpoint | Description |
+| --- | --- |
+| `WS /ws` | Streaming. The doll sends microphone audio continuously; the server detects the end of the question and streams the spoken reply sentence by sentence. Messages and rules: [`docs/protocol.md`](../docs/protocol.md). |
+
+Replies are always 16 kHz, 16-bit, mono PCM (the protocol format), whichever voice is used.
+
 ## Tests
 
 ```powershell
@@ -65,4 +71,5 @@ python tests/test_client.py tests/samples/q01.wav     # act as the doll
 ## Logs and benchmarks
 
 Every turn appends its step timings (never the child's words) to `logs/turns.jsonl`.
-The Phase 1 benchmark is `benchmarks/scripts/bench_phase1.py`; results go to `benchmarks/results/`.
+The benchmarks are `benchmarks/scripts/bench_phase1.py` (HTTP) and `bench_phase2.py` (WebSocket,
+audio streamed in real time); results go to `benchmarks/results/`.

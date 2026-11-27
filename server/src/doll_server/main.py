@@ -10,6 +10,7 @@ import logging
 from fastapi import FastAPI
 
 from .api.http import build_router
+from .api.ws import build_ws_router
 from .config import Settings
 from .core.conversation import Conversation
 
@@ -43,6 +44,8 @@ def create_app(settings: Settings | None = None, conversation: Conversation | No
     settings = settings or Settings()
     if settings.doll_token == "change-me":
         log.warning("DOLL_TOKEN is the default value: set a secret in .env")
+    conversation = conversation or build_conversation(settings)
     app = FastAPI(title="Smart Doll server")
-    app.include_router(build_router(conversation or build_conversation(settings), settings))
+    app.include_router(build_router(conversation, settings))
+    app.include_router(build_ws_router(conversation, settings))
     return app

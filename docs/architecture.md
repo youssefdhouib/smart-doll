@@ -28,6 +28,24 @@ api/ (HTTP, WebSocket)  -->  core/ (conversation, audio, interfaces)  <--  engin
 - `main.py` is the only file that chooses the concrete engines.
 - Unit tests use fake engines and need no models.
 
+### One conversation turn (Phase 2, streaming)
+
+```
+doll microphone --binary frames--> api/ws.py --> EndOfSpeechDetector (700 ms of silence = the question is over)
+                                          |
+                                          v
+                              Conversation.stream()   (holds the model lock)
+                                1. engines/whisper_stt     audio -> text
+                                2. engines/ollama_llm      text -> words, one by one
+                                3. SentenceSplitter        words -> complete sentences
+                                4. engines/piper_tts       each sentence -> 16 kHz audio
+                                          |
+doll speaker <--frames of 64 ms-- api/ws.py   (the first sentence is heard while the next is still being written)
+```
+
+Phase 1 (`POST /talk`) runs the same steps but returns only when the whole reply is ready; it is kept
+as the baseline of the benchmarks. Both modes share the engines and one lock (one doll, one model).
+
 ## Firmware
 
 - `main/` holds the state machine: DEEP_SLEEP -> KWS_LISTEN -> STREAMING -> SPEAKING.
