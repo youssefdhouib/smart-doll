@@ -49,6 +49,7 @@ _TEMPLATES = {
     "try_again": ["Not quite, but you can do it.", "Good try! Let us try once more.", "Almost! Give it another go."],
     "revealed": ["Good try!", "That was a tricky one.", "Do not worry, we will practice."],
 }
+_SECRET_KINDS = ("try_again", "revealed")  # reactions during which the model must not say the answer
 GREETING = "Hi! Let us learn together."
 GOODBYE = "Goodbye! See you soon."
 NEXT = "Let us try another one."
@@ -167,9 +168,13 @@ class TutorResponder:
 
     def _feedback(self, kind: str) -> str:
         """One short sentence: from the language model when there is one, else a ready-made one."""
-        if self._llm is not None:
-            sentence = self._one_sentence(self._question.text if self._question else "", kind)
-            if sentence:
+        q = self._question
+        if self._llm is not None and q is not None:
+            sentence = self._one_sentence(q.text, kind)
+            # The prompt says "never say the answer" but small models do not always obey, so code checks:
+            # a reaction that would itself count as a correct answer must not be spoken while the
+            # answer is still secret (a hint comes next) or about to be explained anyway.
+            if sentence and not (kind in _SECRET_KINDS and check_answer(sentence, q.kind, q.answers).correct):
                 return sentence
         return self._rng.choice(_TEMPLATES[kind])
 

@@ -129,6 +129,17 @@ reaction, voice). The child answers right, so the reply is a reaction plus the n
   model loaded then, because the greeting does not use it). With the warm-up the 95th percentile fell from 7.4 s to 1.2 s.
 - All of this is server time. Whisper (about 0.25 to 0.5 s) is the largest cost with templates.
 
+### Does the language model keep the answer secret?
+
+Qwen 2.5 3B, 4 hard-to-resist questions, 48 reactions ("try again" and "revealed"), prompt says "never say the answer":
+
+| | Reactions containing the answer |
+| --- | --- |
+| Raw model output | **33 of 48 (69 %)** |
+| What the tutor speaks (code rejects any reaction that would count as a correct answer) | **0 of 48** |
+
+A prompt instruction is not enough with a small model; the guard is in code.
+
 ## Small model set vs PC model set
 
 | Metric | Small (Pi-sized) | PC |

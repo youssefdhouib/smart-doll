@@ -223,6 +223,31 @@ def test_a_useless_or_failing_model_falls_back_to_a_ready_made_sentence(db, bad_
     assert any(praise in out for praise in ["Great job", "Well done", "That is right", "Excellent", "You got it"])
 
 
+def test_the_model_may_not_give_the_answer_away_after_a_wrong_answer(db):
+    """Found by a real run: for 'What do we call frozen water?' the model said 'Frozen water is called ice.'"""
+    t = tutor(db, FakeFeedbackLLM("The answer is two."))  # Q1 is "What is one plus one?", answer 2
+    say(t, "hi")
+    out = say(t, "five")  # wrong: kind words + a hint, but the answer stays secret
+    assert "answer is two" not in out
+    assert any(phrase in out for phrase in ["Not quite", "Good try", "Almost"])
+    assert f"Here is a hint. {Q1.hint}" in out
+
+
+def test_the_model_may_not_repeat_the_answer_before_the_explanation(db):
+    t = tutor(db, FakeFeedbackLLM("Two is the answer."))
+    say(t, "hi")
+    say(t, "five")
+    out = say(t, "six")  # wrong twice: the explanation is spoken, not a second copy from the model
+    assert "Two is the answer" not in out
+    assert out.count(Q1.explanation) == 1
+
+
+def test_praise_may_mention_the_answer(db):
+    t = tutor(db, FakeFeedbackLLM("Yes, two is right!"))
+    say(t, "hi")
+    assert say(t, "two").startswith("Yes, two is right! ")
+
+
 def test_a_reaction_without_final_punctuation_gets_a_full_stop(db):
     t = tutor(db, FakeFeedbackLLM("Super job"))
     say(t, "hi")

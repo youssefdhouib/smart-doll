@@ -294,6 +294,12 @@ gets the hint) and the real WebSocket opening.
   measured and accepted: a few near-miss false accepts ("colt" as "cold").
 - **Cold start:** the first answered question took 7.4 s because the greeting does not use the language model, so it
   loaded only then. Fixed by warming every model at startup; the 95th percentile fell from 7.4 s to 1.2 s.
+- **The language model gave the answer away** (found by a real end-to-end run, not by the unit tests): for "What do we
+  call frozen water?" its reaction to a wrong answer was "Frozen water is called ice." Measured on 4 questions, 48
+  reactions ("try again" and "revealed" kinds): **the raw model said the answer in 33 of 48 (69 %)** although the prompt
+  says "never say the answer". A prompt rule is not enough with a small model, so code now rejects any reaction that
+  would itself be judged a correct answer (it reuses the answer checker) and uses a ready-made sentence instead:
+  **0 of 48 spoken**. Praise may still mention the answer.
 - **The doll waited for the child to speak first** after the wake word. Fixed with the opening on `start`.
 - **A test caught a flaw in the batch mode:** one unsafe sentence would have replaced the whole reply, including the
   next question. The filter now works sentence by sentence.
