@@ -20,6 +20,8 @@ Open `server\.env` and change `DOLL_TOKEN` and `PARENT_TOKEN` to your own secret
 
 ## 2. Start the server
 
+Easiest: `powershell -ExecutionPolicy Bypass -File server\start-server.ps1`. It makes `.env` with random secret tokens the first time, checks Ollama and the firewall, prints the address to type on the phone, and starts the server. (`-Check` only checks.) The manual way:
+
 ```powershell
 cd server
 .venv\Scripts\python.exe -m uvicorn doll_server.main:create_app --factory --host 0.0.0.0 --port 8000
