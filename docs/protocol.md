@@ -80,7 +80,15 @@ server -> [binary frames: "It can look orange at sunset."]
 server -> {"type":"reply_end"}
 ```
 
-## 4. BLE (server <-> parent app), proposal for Person C
+## 4. Parent app (server <-> phone): HTTP implemented, BLE later
+
+**Implemented and tested:** the parent app talks to the server over HTTP on the local Wi-Fi, with its own `PARENT_TOKEN`.
+The full guide with every call and JSON example is [`parent-api.md`](parent-api.md) (also live at `http://<pc-ip>:8000/docs`).
+
+The BLE description below is the original proposal. If Person C builds a BLE adapter, it should expose the same functions
+(`server/src/doll_server/parent/service.py`) with the same JSON as the HTTP calls.
+
+### BLE proposal (not built)
 
 GATT service `Smart Doll` (UUIDs to be fixed by Person C):
 
@@ -91,13 +99,4 @@ GATT service `Smart Doll` (UUIDs to be fixed by Person C):
 
 Pairing: LE Secure Connections with passkey; the doll speaks the 6-digit code aloud.
 
-### Alerts for the parent (proposal, Person B to Person C)
-
-The server keeps a table of things a parent should know about. It stores only the time and a category
-(`serious`, `stranger`, `feeling`, `isolation`, `secret`), never what the child said. Suggested BLE characteristic:
-
-| Characteristic | Properties | Content |
-| --- | --- | --- |
-| Alerts | Read, Notify | `[{"at":"2026-11-27T20:15:03+00:00","kind":"stranger"}]`, newest first |
-
-The server function is `Database.alerts(child_id)`. The doll tells the child to talk to a grown-up; the app is how the grown-up finds out.
+Alerts are available now over HTTP (`GET /api/v1/alerts`, see `parent-api.md`): category, readable message and time, never what the child said.

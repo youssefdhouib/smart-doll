@@ -74,6 +74,7 @@ Errors: `401` wrong token, `400` invalid or too short audio, `413` too long, `50
 
 | Endpoint | Description |
 | --- | --- |
+| `GET/PUT /api/v1/...` | The parent app: overview, progress, sessions, alerts, settings, questions. Own token (`PARENT_TOKEN`). Guide: [`docs/parent-api.md`](../docs/parent-api.md), live documentation at `/docs`. |
 | `WS /ws` | Streaming. The doll sends microphone audio continuously; the server detects the end of the question and streams the spoken reply sentence by sentence. Messages and rules: [`docs/protocol.md`](../docs/protocol.md). |
 
 Replies are always 16 kHz, 16-bit, mono PCM (the protocol format), whichever voice is used.

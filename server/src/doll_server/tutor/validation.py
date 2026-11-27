@@ -62,7 +62,11 @@ def validate_question(q: dict[str, Any], existing_texts: Collection[str] = ()) -
         problems.append("at least one accepted answer is required")
     elif len(q["answers"]) > MAX_ANSWERS:
         problems.append(f"too many accepted answers (more than {MAX_ANSWERS})")
-    if problems:  # the checks below need a well-formed question
+    # The content checks need a readable question (not an empty text or answer list); a wrong level or
+    # subject must not hide them: a parent should see everything that is wrong in one go.
+    if q["kind"] not in KINDS or not (q["answers"] and q["text"] and q["hint"] and q["explanation"]):
+        return problems
+    if len(q["answers"]) > MAX_ANSWERS or any(len(f) > MAX_TEXT for f in (q["text"], q["hint"], q["explanation"])):
         return problems
 
     kind, answers = q["kind"], tuple(q["answers"])

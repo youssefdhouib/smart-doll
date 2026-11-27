@@ -355,3 +355,45 @@ private WPA2 hotspot. The alerts table has no interface yet: it needs Person C's
 
 **Files.** `server/src/doll_server/tutor/guardrails.py`, `core/responders.py`, `tutor/session.py`, `storage/`, `tutor/checker.py`,
 `server/tests/unit/test_guardrails.py`, `benchmarks/scripts/bench_redteam.py`, `benchmarks/results/redteam_pc_*.json`.
+
+---
+
+## Step 9: Parent app API  (2026-11-27)
+
+**Goal.** Person C's Android app needs the server to offer what a parent sees and changes. Until now only the doll's endpoints existed; progress and alerts
+were in the database but not reachable.
+
+**What was built.**
+- `storage/`: tables for the parent's settings (subjects, weights, daily limit) and for sessions (when the doll was woken, how long the child stayed,
+  how many questions; no words), plus per-day time and results.
+- The tutor reads the settings before every question: a change in the app applies to the next question; subject weights (math 60 % / science 40 %);
+  a **daily time limit** that ends the lesson after the question being asked and refuses to start a new one that day.
+- `tutor/validation.py`: the quality gate for a new question. It applies to anything added through the app the same rules the tests apply to the starter bank
+  (hint does not give the answer away, explanation contains the answer, repeating the question is not marked right, safe words, no duplicate). All 60 starter
+  questions pass it. Every problem is listed at once, so a parent can fix a question in one go.
+- `parent/service.py`: plain functions (overview, progress, sessions, alerts, settings, questions) with parent-friendly alert messages, validated settings, and
+  no web code, so a BLE adapter can reuse them.
+- `api/parent.py`: the HTTP adapter under `/api/v1`, with its own `PARENT_TOKEN` (the doll's token does not open it), automatic documentation at `/docs`.
+- `docs/parent-api.md`: the guide for Person C with every call and JSON example.
+
+**Design decisions.**
+- HTTP over Wi-Fi first: on Windows the PC cannot easily play the "wait for the phone" Bluetooth role, so BLE would risk days of work; Wi-Fi lets Person C start now.
+  The logic is transport-free, so BLE can be added later next to it.
+- Two tokens: a stolen doll must not be able to read progress or change settings.
+- Settings are saved in the database and read at each question, so no restart is needed and the app and the doll cannot disagree.
+
+**How it was checked.** 542 unit tests (new: database settings and sessions, limits and weights in the tutor, the validation gate on the whole bank, the service, and
+the HTTP API including that a change in the app changes what the doll asks) and 7 real-model tests. Then a real end-to-end run on the live server with a temporary
+database: the app chose "science only", the doll woke up and asked science questions, a child said "a stranger gave me candy" and the alert appeared in the app
+(category and message only), a good question was added (201) and a bad one refused with its reason, and the time and question count were recorded.
+
+**Problems found and fixed.**
+- The question validator stopped at the first structural problem (a bad level) and hid the content problems; a parent should see everything wrong at once.
+  It now checks the content whenever the question is readable.
+- A test of my own that created a new random generator per loop wrongly "found" a bias; fixed in the test.
+
+**Not done / open.** Parent pairing (the doll saying a 6-digit code) is not built: the token is typed into the app once (`parent-api.md` says so). One doll and one child only.
+No encryption on the local network. The Android app itself is Person C's work.
+
+**Files.** `server/src/doll_server/{parent/,api/parent.py,tutor/validation.py,storage/,tutor/session.py,tutor/questions.py,main.py,config.py}`,
+`server/tests/unit/test_{parent_service,parent_api,parent_settings,validation}.py`, `docs/parent-api.md`.

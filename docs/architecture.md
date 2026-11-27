@@ -43,6 +43,16 @@ doll microphone --binary frames--> api/ws.py --> EndOfSpeechDetector (700 ms of 
 doll speaker <--frames of 64 ms-- api/ws.py   (the first sentence is heard while the next is still being written)
 ```
 
+### The parent app (HTTP today, BLE possible)
+
+```
+parent app --HTTP + PARENT_TOKEN--> api/parent.py --> parent/service.py --> storage/ (SQLite)   <-- the tutor reads the settings
+                                       (thin adapter)   (plain functions)                          before every question
+```
+
+`parent/service.py` holds everything the app can do and returns plain data. `api/parent.py` only translates HTTP into those calls, so
+a BLE adapter can be added next to it without touching the logic. The doll and the app have different tokens.
+
 ### The tutor (Phase 3)
 
 What the doll says comes from a `Responder` plugged into `Conversation`: `ChatResponder` (free chat) or

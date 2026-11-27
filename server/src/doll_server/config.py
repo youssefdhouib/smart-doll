@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     doll_token: str = "change-me"
+    parent_token: str = "change-me-parent"  # the parent app's own secret, different from the doll's
     max_audio_seconds: float = 30.0
 
     # End-of-speech detection for the WebSocket (core/endpointing.py)

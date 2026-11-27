@@ -10,14 +10,25 @@ import logging
 from fastapi import FastAPI
 
 from .api.http import build_router
+from .api.parent import build_parent_router
 from .api.ws import build_ws_router
 from .config import Settings
 from .core.conversation import Conversation
+from .parent.service import ParentService
+from .storage.db import Database
 
 log = logging.getLogger("doll_server")
 
 
-def build_conversation(settings: Settings) -> Conversation:
+def open_database(settings: Settings) -> Database:
+    """The results database, with the starter question bank added if it is not there yet."""
+    db = Database(settings.db_path)
+    added = db.seed_from_file(settings.questions_seed)
+    log.info("question bank ready (%d new questions)", added)
+    return db
+
+
+def build_conversation(settings: Settings, db: Database) -> Conversation:
     from .core.responders import ChatResponder
     from .engines.ollama_llm import OllamaLLM
     from .engines.piper_tts import PiperTTS
@@ -45,13 +56,9 @@ def build_conversation(settings: Settings) -> Conversation:
         guard = lambda text: g.reply if (g := check(text)) else None
         return Conversation(stt, llm, tts, responder=ChatResponder(llm, guard=guard), sentence_filter=safety)
 
-    from .storage.db import Database
     from .tutor.questions import QuestionBank
     from .tutor.session import TutorResponder
 
-    db = Database(settings.db_path)
-    added = db.seed_from_file(settings.questions_seed)
-    log.info("question bank ready (%d new questions)", added)
     tutor = TutorResponder(
         db,
         QuestionBank(db),
@@ -62,17 +69,27 @@ def build_conversation(settings: Settings) -> Conversation:
     return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety)
 
 
-def create_app(settings: Settings | None = None, conversation: Conversation | None = None) -> FastAPI:
-    """Build the app. Tests pass a fake conversation; production builds the real engines."""
+def create_app(
+    settings: Settings | None = None, conversation: Conversation | None = None, db: Database | None = None
+) -> FastAPI:
+    """Build the app. Tests pass a fake conversation (and maybe a database); production builds everything.
+
+    The parent API is available whenever there is a database.
+    """
     settings = settings or Settings()
     if settings.doll_token == "change-me":
         log.warning("DOLL_TOKEN is the default value: set a secret in .env")
+    if settings.parent_token == "change-me-parent":
+        log.warning("PARENT_TOKEN is the default value: set a secret in .env")
     if conversation is None:
-        conversation = build_conversation(settings)
+        db = db or open_database(settings)
+        conversation = build_conversation(settings, db)
         if settings.warm_up:
             conversation.warm_up()
             log.info("models warmed up")
     app = FastAPI(title="Smart Doll server")
     app.include_router(build_router(conversation, settings))
     app.include_router(build_ws_router(conversation, settings))
+    if db is not None:
+        app.include_router(build_parent_router(ParentService(db, settings.tutor_child), settings))
     return app
