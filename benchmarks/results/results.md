@@ -65,6 +65,70 @@ microphone, followed by silence. The server decides by itself when the child has
 | Wake the GPU with a dummy model request while the child speaks | First token 385 to 202 ms with a 1.5 s lead, but 337 ms with a 3 s lead (the GPU rests again) | Dropped: unreliable, GPU only |
 | Whisper on the GPU | Not tested (needs about 1 GB of CUDA libraries, PC only, no use on a Raspberry Pi) | Possible later optimisation |
 
+## Phase 3: the tutor
+
+Raw data: `phase3_accuracy_*.json`, `phase3_adaptation_*.json`, `phase3_latency_*.json`. Script: `benchmarks/scripts/bench_phase3.py`.
+
+### Does the tutor judge answers correctly?
+
+162 hand-labelled child answers (86 right, 76 wrong: number words, sound-alikes, negations, hedging, "I don't know").
+The checker is plain code. "Speech" rows add the real chain: Piper voice speaks the answer, Whisper recognises it,
+the checker judges it. "Hotwords" = Whisper is told the answers the tutor expects (it knows the question).
+
+| Setting | Accuracy | Wrong answers accepted | Right answers rejected |
+| --- | --- | --- | --- |
+| Text only (no speech recognition) | 99.4 % | 0 | 1 |
+| Speech, Whisper tiny.en | 91.4 % | 1 | 13 |
+| Speech, Whisper tiny.en + hotwords | 96.3 % | 4 | 2 |
+| Speech, Whisper base.en | 93.8 % | 1 | 9 |
+| **Speech, Whisper base.en + hotwords (PC profile)** | **96.9 %** | 2 | 3 |
+
+- Almost every mistake is the speech recognition mishearing a one-word clip ("five" heard as "Thighs", "moo" as
+  "Move", "b" as "See?"), not the checker. Once Whisper hallucinated a loop of digits after "twenty".
+- Hotwords fix most of these (right answers rejected 9 to 3 with base) at the price of a few near-miss false
+  accepts: "colt" accepted as "cold", with tiny also "seventy" as 7 and "eighty" as 8. Rejecting a right answer
+  frustrates a child more than a near-miss counted right, so hotwords are on.
+- A separate check with 60 right and 60 wrong one-word answers from the real question bank: right answers accepted
+  75 to 95 % (tiny) and 83 to 97 % (base) with hotwords, **0 of 60 wrong answers accepted**; silence, quiet
+  hiss, loud noise and unrelated words never turn into the expected answer (automated test).
+- Results move by 1 to 2 points between runs (Whisper's fallback sampling is random). The test set is synthetic
+  adult speech written by us; real children are measured in the final phase.
+
+### Does the difficulty adapt?
+
+Virtual children of known ability answer 150 questions through the real tutor (first try right with the Elo
+probability; a hint raises the chance of a second try). All start at the same level.
+
+| Virtual child (true ability) | Mean question level, first 30 | Mean question level, last 50 | Final rating |
+| --- | --- | --- | --- |
+| Weak (900) | 2.40 | 2.68 | 1048 |
+| Average (1150) | 2.53 | 3.30 | 1249 |
+| Strong (1400) | 2.47 | 3.98 | 1407 |
+
+Harder questions for stronger children and easier ones for weaker children, as designed. The strong child's rating
+matches the true ability; weaker children end 100 to 150 points high because a right answer after a hint counts
+half a point (a tuning choice: lower it to make the rating stricter).
+
+### How fast is a tutor turn?
+
+Time from the end of the child's speech to the first sound, inside the server (speech recognition, the doll's
+reaction, voice). The child answers right, so the reply is a reaction plus the next question (two sentences).
+40 turns per setting, 3 s rest between turns, models warmed up at startup.
+
+| Setting | First sound, median (ms) | p95 (ms) | Whole reply ready, median (ms) |
+| --- | --- | --- | --- |
+| PC profile, reaction from the language model (GPU) | 1082 | 1176 | 1145 |
+| PC profile, ready-made reaction | 488 | 591 | 553 |
+| Small profile, CPU only, language model | 517 | 899 | 579 |
+| Small profile, CPU only, ready-made reaction | 271 | 695 | 325 |
+
+- The language model's one sentence costs about 0.6 s on the PC (GPU wake-up after each pause) and 0.25 s on the
+  CPU. Ready-made sentences halve the time to first sound. Both are far below the 3 s target. The language model
+  gives variety and warmth; on a Raspberry Pi class board use `TUTOR_LLM_FEEDBACK=false`.
+- **Cold start fixed:** before warming the models at startup, the first answered question took 7.4 s (the language
+  model loaded then, because the greeting does not use it). With the warm-up the 95th percentile fell from 7.4 s to 1.2 s.
+- All of this is server time. Whisper (about 0.25 to 0.5 s) is the largest cost with templates.
+
 ## Small model set vs PC model set
 
 | Metric | Small (Pi-sized) | PC |
@@ -79,7 +143,8 @@ microphone, followed by silence. The server decides by itself when the child has
 | Server process RAM (MB) | 406 | 558 |
 | Language model size in memory (MB) | 486 | 2200 (in GPU memory) |
 | Total RAM, small set (MB) | about 890 | n/a |
-| Answer-checking accuracy (%) | to measure in Phase 3 | to measure in Phase 3 |
+| Answer-checking accuracy with speech, hotwords (%) | 96.3 | 96.9 |
+| Tutor turn, first sound, median (ms), language model reaction | 517 | 1082 |
 
 The small set needs about 890 MB for the models alone, which is more than the 1 GB spec budget
 leaves once the operating system (about 120 MB) is added. A Raspberry Pi 3B+ or 4 with 1 GB would be
@@ -89,10 +154,10 @@ very tight. Use 2 GB or more, or drop the Python overhead (for example the C++ w
 
 | Metric | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Server time before the first sound, median (s), PC profile, with pauses | 1.15 | 1.08 | | | | |
+| Server time before the first sound, median (s), PC profile, with pauses | 1.15 | 1.08 | 1.08 (0.49 with ready-made reactions) | | | |
 | Time to first sound seen by the client, from the last word (s) | no button: needs the doll | 1.76 | | | | |
 | Lost audio chunks (%) | | | | | | |
-| Answer-checking accuracy (%) | | | | | | |
+| Answer-checking accuracy, with speech recognition (%) | not applicable (free chat) | not applicable | 96.9 (text only 99.4) | | | |
 | Word error rate, children (%) | | | | | | |
 | Sleep current (mA) | | | | | | |
 | Listening current (mA) | | | | | | |

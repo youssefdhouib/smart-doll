@@ -218,3 +218,89 @@ From the child's last word (the synthetic questions end with about 0.15 s of sil
 
 **Files.** `server/src/doll_server/api/ws.py`, `server/tests/unit/test_ws.py`,
 `server/tests/integration/test_real_ws.py`, `benchmarks/scripts/bench_phase2.py`, `docs/protocol.md`.
+
+---
+
+## Step 6: Tutor building blocks  (2026-11-27, commit 6b67ed8)
+
+**Goal.** Phase 3 turns the chatbot into a tutor. The first rule: code decides, the model only talks, because a
+0.5B to 3B model is not reliable enough to judge answers or to be trusted with a child.
+
+**What was built.**
+- `tutor/numbers.py` and `tutor/checker.py`: check a spoken answer in code. Numbers are understood as digits or
+  words, with sound-alikes ("for" is 4, "tree" is 3) and the last number said wins ("three, no, five"). Word
+  answers allow a small recognition error only for words of 5 letters or more, and "not blue" is not "blue".
+- `tutor/elo.py`: Elo rating per subject. A right answer to a hard question raises the level a lot. Difficulty of
+  levels 1 to 5 is 850 to 1450, a new child starts at 1000.
+- `tutor/safety.py`: blocklist of 67 words applied to every sentence (whole words, plural and past forms).
+- `storage/` (SQLite): questions, children, levels, attempts. **No transcript or audio is stored**, only the result.
+- `data/questions_seed.json`: 60 questions (math, reading, science, levels 1 to 5), to be extended by Person C.
+- `tutor/questions.py`: next question near the child's level, none of the last 6 repeated, a failed question comes back
+  after 4 others (spaced repetition).
+
+**Design decisions.**
+- Considered letting the language model grade answers; rejected (unreliable, slow, can be talked into anything).
+- Fuzzy matching kept strict: "elefant" scores 80 % against "elephant" but "money" also scores 80 % against
+  "honey", so no threshold can accept one and refuse the other; accepting a wrong answer is the worse mistake.
+
+**How it was checked.** 260 unit tests. A hand-labelled set of 162 child answers (written from the questions, not
+from what the code does): **99.4 % accuracy, 0 wrong answers accepted**. A simulation of virtual children of known
+ability shows the Elo rating converging to their true level. Consistency tests over the whole bank: every accepted
+answer and every spoken explanation is judged correct, and a child who only repeats the question is judged wrong.
+
+**Problems found and fixed.**
+- The consistency tests found three data errors in the question bank: a hint that gave the answer away ("a brand
+  new toy" for the answer "new"; "the sun helps" for the answer "sun") and a rhyme question where repeating "tree"
+  was accepted because "three" was a listed answer.
+- A lint exemption comment was once typed inside the blocklist string, which would have blocked the words "plain" and
+  "list"; found immediately and replaced by an explicit grouped word list.
+
+**Files.** `server/src/doll_server/tutor/`, `server/src/doll_server/storage/`, `server/data/questions_seed.json`,
+`server/tests/data/labelled_answers.json`, tests.
+
+---
+
+## Step 7: The tutor in the conversation (Phase 3)  (2026-11-27, commit 57a98f9)
+
+**Goal.** Connect the tutor to the speech pipeline and measure it.
+
+**What was built.**
+- `Responder` interface: what the doll says comes from `ChatResponder` (free chat, Phases 1 and 2) or
+  `TutorResponder` (the lesson). `Conversation` keeps the listening, sentence cutting, safety check and speaking.
+- `TutorResponder` (`tutor/session.py`): ask, check in code, praise, hint after a first mistake, reveal after a second,
+  Elo update, next question. The child can say "repeat", "hint", "I don't know", "skip" or "stop"
+  (`tutor/intents.py`, plain word matching on short sentences so a real answer is not mistaken for a command).
+- The language model phrases only ONE short kind sentence and is **never shown what the child said**, only the question and
+  whether the answer was right, so a child cannot talk it into anything. If it fails, rambles or asks a question,
+  a ready-made sentence is used.
+- The doll speaks first: on the WebSocket `start` message the server says the greeting and the first question.
+- Every sentence passes the safety filter, in both modes, sentence by sentence (one bad sentence does not erase the rest).
+- Speech recognition leans towards the expected answers (Whisper `hotwords`).
+- Models are warmed up at startup.
+
+**How it was checked.** 324 unit tests and 7 integration tests with the real models, including a whole spoken lesson
+(the answer "two" spoken by Piper, heard by Whisper, judged right, level raised, next question; then a wrong answer
+gets the hint) and the real WebSocket opening.
+
+**Results** (details in `benchmarks/results/results.md`).
+- Answer-checking accuracy with real speech: 91.4 / 93.8 % (tiny / base), **96.3 / 96.9 % with hotwords**.
+- Adaptation: strong, average and weak virtual children end at mean question levels 3.98, 3.30 and 2.68 from the same 2.5 start.
+- Time to first sound of a tutor turn: PC profile 1.08 s with a language-model reaction, 0.49 s with ready-made ones;
+  small profile on the CPU 0.52 s and 0.27 s. All well under the 3 s target.
+
+**Problems found and fixed.**
+- **Whisper mishears one-word answers** ("five" heard as "Thighs", "moo" as "Move"). Experiment: telling Whisper the
+  expected answers raises recall from 75 to 95 % (tiny) and 83 to 97 % (base) with no wrong answer accepted. Side effect
+  measured and accepted: a few near-miss false accepts ("colt" as "cold").
+- **Cold start:** the first answered question took 7.4 s because the greeting does not use the language model, so it
+  loaded only then. Fixed by warming every model at startup; the 95th percentile fell from 7.4 s to 1.2 s.
+- **The doll waited for the child to speak first** after the wake word. Fixed with the opening on `start`.
+- **A test caught a flaw in the batch mode:** one unsafe sentence would have replaced the whole reply, including the
+  next question. The filter now works sentence by sentence.
+- Design change in the protocol (told to the team): `start` makes the doll speak, new message flow in `docs/protocol.md`.
+
+**Open points.** The tutor currently serves one child on one doll (`TUTOR_CHILD`); the parent app interface
+(settings, progress over BLE) is the next integration with Person C. Real children's voices are still to be measured.
+
+**Files.** `server/src/doll_server/core/{responders.py,conversation.py}`, `tutor/session.py`, `tutor/intents.py`, `api/ws.py`,
+`main.py`, `config.py`, `benchmarks/scripts/bench_phase3.py`, `benchmarks/results/phase3_*`.

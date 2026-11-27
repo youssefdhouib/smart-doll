@@ -39,7 +39,7 @@ Binary frames carry audio. Text frames carry JSON control messages.
 | Message | Meaning |
 | --- | --- |
 | `{"type":"hello"}` | Optional. The server answers `ready`. |
-| `{"type":"start"}` | A new conversation starts: forget any audio not yet answered, leave `idle`, and **begin a new lesson** (the doll greets the child and asks a first question). Send it when the doll wakes up, before streaming the microphone. |
+| `{"type":"start"}` | A new conversation starts: forget any audio not yet answered, leave `idle`, and **begin a new lesson**. The server answers at once with `reply_start`, the greeting and the first question as audio, then `reply_end` (no `thinking`, nobody asked anything). In free-chat mode it sends nothing. Send it when the doll wakes up (wake word or shake), then play the reply, then stream the microphone. |
 | `{"type":"end"}` | Optional: the doll forces the end of the question (for example a button release). |
 | binary PCM | The microphone, streamed continuously. **The server decides when the child has finished** (700 ms of silence), so the doll does not need to. |
 
@@ -61,11 +61,11 @@ Binary frames carry audio. Text frames carry JSON control messages.
    after `reply_end`.
 2. Frames can arrive faster than they play: keep a ring buffer of at least 0.5 s (16 000 bytes) and
    read from the socket only when there is room; TCP flow control does the rest.
-3. After `idle`, send `start` before streaming again. The first sound after `start` is the doll's own
-   greeting and question, so the child does not have to say anything first: stream the microphone, the
-   server answers the first utterance (even just "hello") with the greeting and question.
-4. One connection can carry many turns. Reconnect with the same token if it drops.
-5. Never rely on the text of `error`; show a generic failure.
+3. After `idle`, send `start` before streaming again. `start` makes the doll speak first (greeting and a
+   question), so the child never has to say a magic word to begin.
+4. The server needs a few seconds at startup to load its models. Connect only after `GET /health` answers.
+5. One connection can carry many turns. Reconnect with the same token if it drops.
+6. Never rely on the text of `error`; show a generic failure.
 
 ### Example turn
 
