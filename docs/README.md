@@ -7,6 +7,7 @@
 | [`protocol.md`](protocol.md) | The contract between doll, server and app. | Only with the agreement of everyone it affects |
 | [`parent-api.md`](parent-api.md) | The parent app API: every call with JSON examples, for Person C. | When a call changes |
 | [`real-voice-testing.md`](real-voice-testing.md) | How to record and measure real voices (consent, steps, how to report). | When the method changes |
+| [`report-person-b.md`](report-person-b.md) | Draft of the report chapter for the PC server and the AI, built from the devlog and the results. | When new results arrive |
 | [`materials.md`](materials.md) | Hardware, software, versions and the machine used for the numbers. | When something is bought, changed or upgraded |
 | [`../benchmarks/results/results.md`](../benchmarks/results/results.md) | All measured results and the comparison tables. | After every benchmark run |
 | [`spec/`](spec/) | The original specification and the project plan (PDF). | Rarely |
