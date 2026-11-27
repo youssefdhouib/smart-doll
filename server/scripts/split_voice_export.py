@@ -45,9 +45,17 @@ def main() -> None:
 
     clips, found = split_into(pcm, len(prompts))
     if clips is None:
-        print(f"\nstopped: wanted {len(prompts)} clips, found this many at each pause length (seconds: clips):")
-        print("  " + ", ".join(f"{s}: {n}" for s, n in found.items()))
-        sys.exit("too few means the voice read two sentences together or skipped one; too many means it paused inside a sentence.\nNothing was written. Tell me these numbers.")
+        print(f"\nno clean cut by pauses (clips found at each pause length, seconds: clips): {', '.join(f'{s}: {n}' for s, n in found.items())}")
+        print("trying by word timing: listening to the whole file with Whisper (a minute or two)...")
+        from doll_server.config import Settings
+        from doll_server.tools.split_audio import align_sentences, transcribe_words
+
+        words = transcribe_words(pcm, "base.en", Settings(_env_file=None).models_dir / "whisper")
+        total = len(pcm) / 2 / SAMPLE_RATE
+        ranges, missing = align_sentences(words, [p.said for p in prompts], total)
+        if ranges is None:
+            sys.exit(f"stopped: {len(words)} words heard, but no word matched sentences {missing}. Nothing was written. Tell me this.")
+        clips = [pcm[int(a * SAMPLE_RATE) * 2 : int(b * SAMPLE_RATE) * 2] for a, b in ranges]
 
     if not args.no_check:
         from doll_server.config import Settings

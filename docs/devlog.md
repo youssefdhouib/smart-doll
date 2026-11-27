@@ -504,3 +504,5 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 - 19 unit tests (silent gaps, quiet words, clicks, missing sentence, shifted alignment). Full suite: 657 passed.
 
 **Limit.** Still an AI imitating a child, not a child. Results are an optimistic estimate.
+
+**Step 13, result.** The website editor reads `<break>` tags aloud, so the pause-tag file was useless; `sentences_plain.txt` (no tags) is used instead and the export is cut by word timing (`align_sentences`: Whisper word times lined up with the known sentences; same-sounding words such as "ate"/"eight" get the leftover words in their gap; refuses if any sentence has no words). Teddy Twinkle (cartoon voice): 60 clips, 73 % of clips sound like their own sentence. Piku: refused (11 sentences with no heard word; the voice skips or merges short words). Teddy results, Whisper base + hints: 90.0 % (right refused 4, wrong accepted 2 of 60); tiny + hints 80.0 %; without hints 83.3 % / 75.0 %. **Caveat:** a cartoon AI voice, and the 73 % alignment means some clips may be under the wrong sentence, so the numbers are indicative only.

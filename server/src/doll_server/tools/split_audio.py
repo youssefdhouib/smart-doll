@@ -110,3 +110,84 @@ def alignment_score(expected: list[str], heard: list[str]) -> float:
         if scores and scores[index] > 0 and scores[index] >= max(scores):
             own += 1
     return own / len(heard) if heard else 0.0
+
+
+# ---- cutting by word timing (when the voice leaves only short pauses) ---------------------------------------
+
+
+def align_sentences(
+    words: list[tuple[str, float, float]], sentences: list[str], total_s: float, pad_s: float = 0.12
+) -> tuple[list[tuple[float, float]] | None, list[int]]:
+    """Time range (seconds) of each sentence, found by lining up the heard words (word, start, end) with the expected sentences in order.
+
+    Returns (ranges, missing). `missing` lists the sentences (1-based) with no heard word at all: if any, ranges is None, because a clip
+    cut for a sentence nobody heard would be a guess. Cuts fall in the middle of the gap between two sentences.
+    """
+    from difflib import SequenceMatcher
+
+    from .voices import normalize_words
+
+    expected: list[str] = []
+    owner: list[int] = []
+    for i, sentence in enumerate(sentences):
+        for w in normalize_words(sentence):
+            expected.append(w)
+            owner.append(i)
+    heard: list[str] = []
+    times: list[tuple[float, float]] = []
+    for text, start, end in words:
+        for w in normalize_words(text):
+            heard.append(w)
+            times.append((start, end))
+
+    spans: dict[int, list[float]] = {}
+    used = [False] * len(heard)
+    for block in SequenceMatcher(None, expected, heard, autojunk=False).get_matching_blocks():
+        for k in range(block.size):
+            used[block.b + k] = True
+            start, end = times[block.b + k]
+            span = spans.setdefault(owner[block.a + k], [start, end])
+            span[0], span[1] = min(span[0], start), max(span[1], end)
+
+    # A word that sounds like another ("ate" heard as "eight", "won" as "one") does not match, but it still sits between the
+    # neighbouring sentences: give the words left over in a gap to the unmatched sentences there, in order.
+    i = 0
+    while i < len(sentences):
+        if i in spans:
+            i += 1
+            continue
+        j = i
+        while j < len(sentences) and j not in spans:
+            j += 1
+        low = spans[i - 1][1] - 0.05 if i else -1.0
+        high = spans[j][0] + 0.05 if j < len(sentences) else float("inf")
+        left = [times[k] for k in range(len(heard)) if not used[k] and times[k][0] >= low and times[k][1] <= high]
+        if len(left) >= j - i:
+            for n in range(i, j):
+                chunk = left[(n - i) * len(left) // (j - i) : (n - i + 1) * len(left) // (j - i)]
+                spans[n] = [chunk[0][0], chunk[-1][1]]
+        i = j
+
+    missing = [i + 1 for i in range(len(sentences)) if i not in spans]
+    if missing:
+        return None, missing
+    ranges: list[tuple[float, float]] = []
+    for i in range(len(sentences)):
+        start, end = spans[i]
+        before = (spans[i - 1][1] + start) / 2 if i else 0.0
+        after = (end + spans[i + 1][0]) / 2 if i + 1 < len(sentences) else total_s
+        ranges.append((max(before, start - pad_s), min(after, end + pad_s) if i + 1 < len(sentences) else min(total_s, end + pad_s)))
+    if any(b <= a for a, b in ranges):  # the heard order disagreed with the expected order: refuse rather than cut nonsense
+        return None, [i + 1 for i, (a, b) in enumerate(ranges) if b <= a]
+    return ranges, []
+
+
+def transcribe_words(pcm: bytes, model: str, download_root: Path, rate: int = SAMPLE_RATE) -> list[tuple[str, float, float]]:
+    """Every word heard in the audio with its start and end time in seconds (faster-whisper, on the CPU)."""
+    from faster_whisper import WhisperModel
+
+    from ..core.audio import pcm16_to_float32
+
+    whisper = WhisperModel(model, device="cpu", compute_type="int8", download_root=str(download_root))
+    segments, _ = whisper.transcribe(pcm16_to_float32(pcm), language="en", word_timestamps=True, condition_on_previous_text=False, vad_filter=False)
+    return [(w.word, float(w.start), float(w.end)) for s in segments for w in (s.words or [])]

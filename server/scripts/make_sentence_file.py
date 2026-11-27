@@ -39,12 +39,13 @@ def main() -> None:
 
     paste = "\n".join(f"{sentence_text(p.said)}. {PAUSE}" for p in prompts) + "\n"
     (args.out / "sentences.txt").write_text(paste, encoding="utf-8")
+    (args.out / "sentences_plain.txt").write_text("".join(f"{sentence_text(p.said)}.\n" for p in prompts), encoding="utf-8")  # no tags: the website editor reads them aloud
     (args.out / "sentences_numbered.txt").write_text("".join(f"{p.index:02d}  {sentence_text(p.said)}\n" for p in prompts), encoding="utf-8")
 
     visible = sum(len(sentence_text(p.said)) + 2 for p in prompts)
     print(f"{len(prompts)} sentences written to {args.out}")
     print(f"about {visible} characters of speech (the pause tags do not count as speech, but may count toward the website's text limit)")
-    print(f"paste the content of {args.out / 'sentences.txt'} into ElevenLabs")
+    print(f"paste the content of {args.out / 'sentences_plain.txt'} into ElevenLabs (the website editor does NOT understand pause tags)")
 
 
 if __name__ == "__main__":
