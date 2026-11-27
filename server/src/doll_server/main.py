@@ -97,7 +97,8 @@ def create_app(
     app.include_router(build_ws_router(conversation, settings, doll))
     if db is not None:
         pairing = app.state.pairing = Pairing(db)
-        log.info("Parent app pairing code (valid 10 minutes, works once): %s", pairing.new_code())
+        # A plain print: INFO log lines are not shown under uvicorn, and the parent must see this code.
+        print(f"\n  Parent app pairing code: {pairing.new_code()}  (valid 10 minutes, works once)\n  Open http://<this-pc-address>:8000/app/ on the phone\n", flush=True)
         app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings, pairing))
         app.mount("/app", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="parent-app")  # the parent web app
     return app

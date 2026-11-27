@@ -1,0 +1,65 @@
+# Quick start (for the team)
+
+How to run the PC server and open the parent app on a phone. About 10 minutes, once.
+
+## 1. Install (once)
+
+You need Windows, Python 3.11 or newer, and [Ollama](https://ollama.com) installed and running.
+
+```powershell
+cd server
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+copy .env.example .env
+python scripts/download_models.py pc        # about 3 GB; use "small" for the lighter set
+ollama pull qwen2.5:3b                      # the language model ("pc" profile)
+```
+
+Open `server\.env` and change `DOLL_TOKEN` and `PARENT_TOKEN` to your own secret words. They are never committed.
+
+## 2. Start the server
+
+```powershell
+cd server
+.venv\Scripts\python.exe -m uvicorn doll_server.main:create_app --factory --host 0.0.0.0 --port 8000
+```
+
+When it is ready the window shows **Parent app pairing code: 123456**. Keep the window open. Check it from the PC: `http://localhost:8000/health`.
+
+## 3. Open the parent app on a phone
+
+1. Phone and PC on the **same Wi-Fi** (a private network; a "guest" Wi-Fi that isolates devices will not work).
+2. Find the PC's address: `ipconfig` and read the IPv4 address (for example `192.168.1.23`).
+3. Allow the port once, in PowerShell **as administrator**:
+   `New-NetFirewallRule -DisplayName "Smart Doll server" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Private`
+4. On the phone open `http://192.168.1.23:8000/app/`, type the 6-digit code, tap **Pair this phone**.
+5. Optional: browser menu, **Add to Home screen**.
+
+The code lasts 10 minutes and works once. Restart the server for a new one, or ask for one from a paired phone (More, Phones).
+
+## 4. For the doll (Person A)
+
+The doll connects to `ws://<pc-ip>:8000/ws?token=<DOLL_TOKEN>`. Messages and rules: [`protocol.md`](protocol.md). To test without hardware, act as the doll:
+`python server/tests/test_client.py server/tests/samples/q01.wav --token <DOLL_TOKEN>`.
+
+## 5. For the app (Person C)
+
+The calls are in [`parent-api.md`](parent-api.md); live documentation at `http://<pc-ip>:8000/docs`. The web app in `server/src/doll_server/web/` is the working example.
+
+## Tests
+
+```powershell
+cd server
+pytest                    # fast, no models needed
+pytest -m integration     # real models, needs Ollama
+```
+
+## Problems
+
+| Symptom | Likely cause |
+| --- | --- |
+| The phone cannot open the page | Firewall rule missing, or the Wi-Fi is marked "Public" (set it to Private), or a guest network |
+| "Wrong or expired code" | Code older than 10 minutes or already used: restart the server |
+| First answer is slow | The model is loading; the server warms up at start, wait for the code to appear |
+| `No Python at ...` | The virtual environment was made by another program: recreate it with `py -3.11 -m venv .venv` |

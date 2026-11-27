@@ -29,7 +29,7 @@ Hardware, software versions and the machine used for every measurement are in `m
 Two model sets are compared: **small** (Whisper tiny.en, Qwen 2.5 0.5B on the CPU, Piper low voice) and **PC** (Whisper base.en, Qwen 2.5 3B on the GPU, Piper medium voice).
 
 Method for the benchmarks: the same 20 recorded questions, one warm-up turn, 3 s of rest between turns (the GPU lowers its clock when idle, which a back-to-back
-benchmark hides), median and 95th percentile, raw data kept in `benchmarks/results/`. Quality: unit tests with fake engines (590) and integration tests with the
+benchmark hides), median and 95th percentile, raw data kept in `benchmarks/results/`. Quality: unit tests with fake engines (689) and integration tests with the
 real models (7).
 
 ## 4. Implementation, phase by phase
@@ -48,7 +48,9 @@ and is never shown what the child said. Speech recognition is told which answers
 "my address is...") get fixed, kind replies that point to a grown-up, without asking the model. The serious categories are recorded for the parent (category and time only, never words).
 
 **Parent app support.** An HTTP API with its own token: overview, progress, alerts, settings (subjects, weights, daily time limit), sessions and adding questions with a quality gate.
-A change in the app applies to the next question. The app also sees whether the doll is online and its battery level.
+A change in the app applies to the next question. The app also sees whether the doll is online and its battery level. A phone pairs with a 6-digit code (10 minutes, one use, cancelled after 5 wrong tries) and then holds its own token; only a hash is stored and one phone can be removed without touching the others.
+
+**Parent app.** The plan said a native Android app with BLE. The team chose Wi-Fi for everything (BLE carries only tiny messages and cannot carry the child's voice), so the parent side is a web app served by the server at `/app/`, opened on a phone browser on the same Wi-Fi. It uses the same parent API, so a native app can replace it later. It has no library and needs no internet; screens: pairing, home (the doll's state, time against the limit, latest alert, subjects), progress, alerts, settings, questions, phones.
 
 **Phase 4 support.** One doll connection at a time (a new one replaces a dead one), a lesson that continues after a lost connection, a server heartbeat that shows an unplugged doll as
 offline within about 40 s. The sleep, wake word and battery work themselves are Person A's.
@@ -72,6 +74,8 @@ Measured server-side on the PC, synthetic adult voice. Details and raw files: `r
 | Safety red-team: danger and adult topics sent to a grown-up, before then after | 4 of 10 to 10 of 10 |
 | Memory of the small set (Python): server 406 MB plus model 486 MB | about 890 MB |
 | Child-like stress test (adult voice made higher; Whisper base + hints, 80 answers per condition): clean / child-like x1.3 / small child-like x1.5 / child-like + noise + quiet | 96.2 % / 93.8 % / 87.5 % / 90.0 % (right answers refused: 1 / 4 / 7 / 6 of 40); without hints 92.5 % / 85.0 % / 80.0 % / 80.0 % |
+| Synthetic child voice (ElevenLabs "Teddy Twinkle", 60 answers; Whisper base + hints / tiny + hints) | 90.0 % / 80.0 % (without hints 83.3 % / 75.0 %); only 73 % of clips matched their sentence, so indicative |
+| End to end, real models, fake doll over WebSocket: first sound seen by the client | about 1.2 s (single run, 13 of 13 checks passed) |
 | Real children's voices (word error rate, accuracy) | **[to measure]** with `real-voice-testing.md` |
 | Through the doll's own microphone and speaker | **[to measure]** with Person A's hardware |
 
@@ -93,10 +97,10 @@ Measured server-side on the PC, synthetic adult voice. Details and raw files: `r
 - Synthetic adult voice only so far; real children and the doll's microphone are not measured yet.
 - The test answers were written by the team; unusual wording from real children will slip through, in the checker and in the guardrails (pattern matching, not understanding).
 - Speech recognition results vary by 1 to 2 points between runs.
-- One doll and one child; no encryption on the local network (use a private WPA2 Wi-Fi); the parent app is typed a token once, there is no pairing flow yet.
+- One doll and one child; no encryption on the local network (use a private WPA2 Wi-Fi); no push notification when the parent app is closed; the parent app was tried in a browser at phone size, not yet on a real phone over Wi-Fi.
 - Everything was measured on one PC with a GPU; a Raspberry Pi would be slower for Whisper and the model.
 
 ## 8. Future work
 
-Measure with real children (`real-voice-testing.md`), integrate with the doll's firmware, parent pairing, optional LoRA fine-tuning of the small model, BLE for the parent link,
+Measure with real children (`real-voice-testing.md`), integrate with the doll's firmware, optional LoRA fine-tuning of the small model, a native Android app and BLE for first setup (only if needed),
 a second language if the children do not speak English, and a person reviewing the doll's behaviour before it reaches a child.

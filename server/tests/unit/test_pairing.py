@@ -176,3 +176,15 @@ def test_the_master_token_still_works_and_a_wrong_token_does_not(api):
     assert client.get("/api/v1/overview", headers=MASTER).status_code == 200
     assert client.get("/api/v1/overview", headers={"Authorization": "Bearer nope"}).status_code == 401
     assert client.get("/api/v1/overview", headers={"Authorization": "nope"}).status_code == 401
+
+
+def test_the_pairing_code_is_printed_where_the_parent_can_see_it(tmp_path, capsys):
+    db = Database()
+    settings = Settings(doll_token="secret", parent_token="parent-secret", logs_dir=tmp_path, _env_file=None)
+    app = create_app(settings, Conversation(FakeSTT(), FakeLLM(), FakeTTS()), db)
+    shown = capsys.readouterr().out  # a log line would not appear under uvicorn: it must be a plain print
+    code = app.state.pairing.new_code()
+    assert "pairing code:" in shown and "/app/" in shown
+    first = shown.split("pairing code:")[1].split()[0]
+    assert first.isdigit() and len(first) == 6 and code
+    db.close()
