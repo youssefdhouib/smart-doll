@@ -427,3 +427,30 @@ same question after a lost connection, and the parent app showing the doll's pre
 **Not done.** The real ESP32 behaviour (ping answers, reconnect timing, deep-sleep wake) can only be checked with Person A's firmware.
 
 **Files.** `server/src/doll_server/{doll_status.py,api/ws.py,parent/service.py,main.py}`, `server/tests/unit/test_doll_presence.py`, `docs/protocol.md`, `docs/parent-api.md`.
+
+---
+
+## Step 11: Tools to measure real voices  (2026-11-27)
+
+**Goal.** Every number so far uses a synthetic adult voice. Phase 7 needs accuracy and word error rate with real people, children above all.
+
+**What was built.**
+- `server/scripts/record_voices.py`: guided recording with ffmpeg (already installed): shows what to say, records, warns if the microphone is nearly silent, keeps
+  a manifest, saves after every recording and can be resumed. It **refuses to run without `--consent-given`** and identifies speakers by a code only.
+- `benchmarks/scripts/bench_real_voices.py`: evaluates both Whisper models, with and without hotwords, separately for children and adults: tutor-judgement accuracy,
+  wrong answers accepted, right answers rejected, mean word error rate.
+- `doll_server/tools/voices.py` (tested): balanced prompts, the manifest, word error rate (digits and number words compared fairly), per-group evaluation,
+  the ffmpeg command and a recording level check.
+- `docs/real-voice-testing.md`: consent, how to record, how to measure, how to report honestly (microphone differs from the doll's).
+
+**How it was checked.** 24 unit tests for the tools. The microphone listing was run on this PC and found the Realtek microphone; the consent safeguard was
+checked. The whole evaluation pipeline was run on stand-in recordings made with two synthetic voices in a temporary folder (then deleted); those numbers prove only
+that the tools work and are NOT results. No real person was recorded (the microphone was not used).
+
+**Problems found and fixed.** The word-error normaliser silently dropped numbers of 100 or more (a "100" vanished), found by a test and fixed (hundreds are now spelled
+out); a recording of "a hundred" would otherwise have looked wrong.
+
+**Open.** The recordings themselves must be made by people (you, your friends, children with a parent's consent). Recordings are made with the PC microphone; a second
+measurement through the doll's own microphone is needed once the hardware exists.
+
+**Files.** `server/scripts/record_voices.py`, `benchmarks/scripts/bench_real_voices.py`, `server/src/doll_server/tools/`, `server/tests/unit/test_voices_tools.py`, `docs/real-voice-testing.md`.

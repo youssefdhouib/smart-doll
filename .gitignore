@@ -49,3 +49,6 @@ Thumbs.db
 server/logs/
 server/data/*.db
 server/data/*.db-*
+
+# Recordings of real people (children need parental consent): never committed
+server/tests/samples/real/
