@@ -11,7 +11,7 @@ def make(stt=None, llm=None, tts=None):
 
 
 def test_full_turn_runs_every_step_in_order():
-    conv, stt, llm, tts = make()
+    conv, _, llm, tts = make()
     result = conv.respond(PCM, 16_000)
 
     assert result.transcript == "what is two plus three"

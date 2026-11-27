@@ -1,5 +1,47 @@
-"""Entry point: builds the FastAPI app and wires engines into the core.
+"""Entry point and composition root: the ONLY place that chooses the concrete engines.
 
-The ONLY place that knows which concrete engines are used (composition root).
-Run: uvicorn doll_server.main:app --reload
+Run:  uvicorn doll_server.main:create_app --factory --host 0.0.0.0 --port 8000
 """
+
+from __future__ import annotations
+
+import logging
+
+from fastapi import FastAPI
+
+from .api.http import build_router
+from .config import Settings
+from .core.conversation import Conversation
+
+log = logging.getLogger("doll_server")
+
+
+def build_conversation(settings: Settings) -> Conversation:
+    from .engines.ollama_llm import OllamaLLM
+    from .engines.piper_tts import PiperTTS
+    from .engines.whisper_stt import WhisperSTT
+
+    stt = WhisperSTT(
+        settings.stt_model,
+        download_root=settings.models_dir / "whisper",
+        device=settings.stt_device,
+        compute_type=settings.stt_compute_type,
+    )
+    llm = OllamaLLM(
+        settings.llm_model,
+        host=settings.ollama_host,
+        max_tokens=settings.llm_max_tokens,
+        temperature=settings.llm_temperature,
+    )
+    tts = PiperTTS(settings.models_dir / "piper" / f"{settings.tts_voice}.onnx")
+    return Conversation(stt, llm, tts)
+
+
+def create_app(settings: Settings | None = None, conversation: Conversation | None = None) -> FastAPI:
+    """Build the app. Tests pass a fake conversation; production builds the real engines."""
+    settings = settings or Settings()
+    if settings.doll_token == "change-me":
+        log.warning("DOLL_TOKEN is the default value: set a secret in .env")
+    app = FastAPI(title="Smart Doll server")
+    app.include_router(build_router(conversation or build_conversation(settings), settings))
+    return app

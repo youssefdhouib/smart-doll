@@ -57,7 +57,7 @@ def resample_pcm16(pcm: bytes, src_rate: int, dst_rate: int = SAMPLE_RATE) -> by
     if src_rate == dst_rate or not pcm:
         return pcm
     src = np.frombuffer(pcm, dtype="<i2").astype(np.float32)
-    n_out = int(round(len(src) * dst_rate / src_rate))
+    n_out = round(len(src) * dst_rate / src_rate)
     x_old = np.linspace(0.0, 1.0, num=len(src), endpoint=False)
     x_new = np.linspace(0.0, 1.0, num=n_out, endpoint=False)
     out = np.interp(x_new, x_old, src)

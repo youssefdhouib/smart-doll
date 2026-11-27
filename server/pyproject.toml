@@ -26,6 +26,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: uses the real models (slow, needs Ollama and downloaded models)"]
+addopts = "-m 'not integration'"
 
 [tool.ruff]
 line-length = 100

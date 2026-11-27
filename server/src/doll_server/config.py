@@ -1,1 +1,52 @@
-"""Settings loaded from .env (model profile, ports, audio format, paths)."""
+"""Settings loaded from environment variables or a .env file.
+
+A model PROFILE picks a matching set of models ("small" fits a 1 GB Raspberry Pi,
+"pc" uses the PC's power). Any single model can still be overridden in .env.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SERVER_DIR = Path(__file__).resolve().parents[2]
+
+PROFILES: dict[str, dict[str, str]] = {
+    "small": {"stt_model": "tiny.en", "llm_model": "qwen2.5:0.5b", "tts_voice": "en_US-lessac-low"},
+    "pc": {"stt_model": "base.en", "llm_model": "qwen2.5:3b", "tts_voice": "en_US-lessac-medium"},
+}
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    model_profile: Literal["small", "pc"] = "pc"
+
+    # None = take the value from the profile
+    stt_model: str | None = None
+    llm_model: str | None = None
+    tts_voice: str | None = None
+
+    stt_device: str = "cpu"
+    stt_compute_type: str = "int8"
+    ollama_host: str = "http://localhost:11434"
+    llm_max_tokens: int = 80
+    llm_temperature: float = 0.6
+
+    models_dir: Path = SERVER_DIR / "models"
+    logs_dir: Path = SERVER_DIR / "logs"
+
+    host: str = "0.0.0.0"
+    port: int = 8000
+    doll_token: str = "change-me"
+    max_audio_seconds: float = 30.0
+
+    @model_validator(mode="after")
+    def _fill_from_profile(self) -> Settings:
+        for name, value in PROFILES[self.model_profile].items():
+            if getattr(self, name) is None:
+                setattr(self, name, value)
+        return self
