@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import logging
 import secrets
-import threading
 import time
 from pathlib import Path
 
@@ -34,7 +33,6 @@ MIN_AUDIO_S = 0.2
 
 def build_router(conversation: Conversation, settings: Settings) -> APIRouter:
     router = APIRouter()
-    one_turn_at_a_time = threading.Lock()  # one doll, one model: never run two turns at once
 
     def check_token(authorization: str | None) -> None:
         expected = f"Bearer {settings.doll_token}"
@@ -54,12 +52,11 @@ def build_router(conversation: Conversation, settings: Settings) -> APIRouter:
             raise HTTPException(status_code=413, detail="audio too long")
 
         pcm = resample_pcm16(pcm, rate, SAMPLE_RATE)
-        with one_turn_at_a_time:
-            try:
-                result = conversation.respond(pcm, SAMPLE_RATE)
-            except Exception:
-                log.exception("conversation turn failed")
-                raise HTTPException(status_code=503, detail="speech engine unavailable") from None
+        try:
+            result = conversation.respond(pcm, SAMPLE_RATE)
+        except Exception:
+            log.exception("conversation turn failed")
+            raise HTTPException(status_code=503, detail="speech engine unavailable") from None
 
         timings = result.timings.as_dict()
         _append_log(settings.logs_dir / "turns.jsonl", {"audio_s": round(seconds, 2), **timings})

@@ -29,13 +29,13 @@ def parts(tmp_path):
 
 
 def test_talk_returns_a_wav_reply_with_timings(parts):
-    client, _, _, tts, _ = parts
+    client, *_ = parts
     r = client.post("/talk", content=speech_wav(), headers=AUTH)
 
     assert r.status_code == 200
     assert r.headers["content-type"] == "audio/wav"
     pcm, rate = audio.wav_to_pcm16(r.content)
-    assert rate == tts.sample_rate and len(pcm) == 200
+    assert rate == audio.SAMPLE_RATE and len(pcm) == 146  # always the protocol rate
     assert "total_ms" in json.loads(r.headers["x-timings"])
 
 
