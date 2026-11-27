@@ -283,7 +283,7 @@ answer and every spoken explanation is judged correct, and a child who only repe
 gets the hint) and the real WebSocket opening.
 
 **Results** (details in `benchmarks/results/results.md`).
-- Answer-checking accuracy with real speech: 91.4 / 93.8 % (tiny / base), **96.3 / 96.9 % with hotwords**.
+- Answer-checking accuracy with real speech, final run: 89.5 / 93.8 % (tiny / base), **94.4 / 95.7 % with hotwords** (earlier runs gave 96.3 / 96.9 %; the spread between runs is 1 to 2 points).
 - Adaptation: strong, average and weak virtual children end at mean question levels 3.98, 3.30 and 2.68 from the same 2.5 start.
 - Time to first sound of a tutor turn: PC profile 1.08 s with a language-model reaction, 0.49 s with ready-made ones;
   small profile on the CPU 0.52 s and 0.27 s. All well under the 3 s target.

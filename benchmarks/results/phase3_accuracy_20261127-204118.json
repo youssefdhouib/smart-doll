@@ -1,0 +1,262 @@
+{
+  "text_only": {
+    "answers": 162,
+    "accuracy_pct": 99.4,
+    "wrong_accepted": 0,
+    "right_rejected": 1,
+    "mistakes": [
+      {
+        "accepted": "elephant",
+        "said": "elefant",
+        "label": 1
+      }
+    ]
+  },
+  "speech_tiny.en": {
+    "answers": 162,
+    "accuracy_pct": 89.5,
+    "wrong_accepted": 0,
+    "right_rejected": 17,
+    "mistakes": [
+      {
+        "accepted": "5",
+        "said": "five",
+        "label": 1
+      },
+      {
+        "accepted": "5",
+        "said": "um five",
+        "label": 1
+      },
+      {
+        "accepted": "4",
+        "said": "4",
+        "label": 1
+      },
+      {
+        "accepted": "8",
+        "said": "eight",
+        "label": 1
+      },
+      {
+        "accepted": "elephant",
+        "said": "elefant",
+        "label": 1
+      },
+      {
+        "accepted": "cold",
+        "said": "it is cold",
+        "label": 1
+      },
+      {
+        "accepted": "honey",
+        "said": "they make honey",
+        "label": 1
+      },
+      {
+        "accepted": "spring",
+        "said": "springs",
+        "label": 1
+      },
+      {
+        "accepted": "b|bee",
+        "said": "b",
+        "label": 1
+      },
+      {
+        "accepted": "b|bee",
+        "said": "bee",
+        "label": 1
+      },
+      {
+        "accepted": "b|bee",
+        "said": "it is b",
+        "label": 1
+      },
+      {
+        "accepted": "a|ay",
+        "said": "a",
+        "label": 1
+      },
+      {
+        "accepted": "a|ay",
+        "said": "ay",
+        "label": 1
+      },
+      {
+        "accepted": "moo",
+        "said": "moo",
+        "label": 1
+      },
+      {
+        "accepted": "moo",
+        "said": "it says moo",
+        "label": 1
+      },
+      {
+        "accepted": "moo",
+        "said": "the cow says moo",
+        "label": 1
+      },
+      {
+        "accepted": "water|sun|sunlight",
+        "said": "sun",
+        "label": 1
+      }
+    ]
+  },
+  "speech_tiny.en_hotwords": {
+    "answers": 162,
+    "accuracy_pct": 94.4,
+    "wrong_accepted": 4,
+    "right_rejected": 5,
+    "mistakes": [
+      {
+        "accepted": "5",
+        "said": "um five",
+        "label": 1
+      },
+      {
+        "accepted": "3",
+        "said": "thirty",
+        "label": 0
+      },
+      {
+        "accepted": "7",
+        "said": "seven days in a week",
+        "label": 1
+      },
+      {
+        "accepted": "7",
+        "said": "seventy",
+        "label": 0
+      },
+      {
+        "accepted": "8",
+        "said": "eighty",
+        "label": 0
+      },
+      {
+        "accepted": "honey",
+        "said": "they make honey",
+        "label": 1
+      },
+      {
+        "accepted": "spring",
+        "said": "springs",
+        "label": 1
+      },
+      {
+        "accepted": "b|bee",
+        "said": "it is b",
+        "label": 1
+      },
+      {
+        "accepted": "b|bee",
+        "said": "see",
+        "label": 0
+      }
+    ]
+  },
+  "speech_base.en": {
+    "answers": 162,
+    "accuracy_pct": 93.8,
+    "wrong_accepted": 1,
+    "right_rejected": 9,
+    "mistakes": [
+      {
+        "accepted": "5",
+        "said": "um five",
+        "label": 1
+      },
+      {
+        "accepted": "5",
+        "said": "three no five",
+        "label": 1
+      },
+      {
+        "accepted": "3",
+        "said": "three",
+        "label": 1
+      },
+      {
+        "accepted": "blue",
+        "said": "not blue it is red",
+        "label": 0
+      },
+      {
+        "accepted": "cold",
+        "said": "it is cold",
+        "label": 1
+      },
+      {
+        "accepted": "spring",
+        "said": "springs",
+        "label": 1
+      },
+      {
+        "accepted": "a|ay",
+        "said": "ay",
+        "label": 1
+      },
+      {
+        "accepted": "moo",
+        "said": "moo",
+        "label": 1
+      },
+      {
+        "accepted": "moo",
+        "said": "it says moo",
+        "label": 1
+      },
+      {
+        "accepted": "water|sun|sunlight",
+        "said": "sun",
+        "label": 1
+      }
+    ]
+  },
+  "speech_base.en_hotwords": {
+    "answers": 162,
+    "accuracy_pct": 95.7,
+    "wrong_accepted": 2,
+    "right_rejected": 5,
+    "mistakes": [
+      {
+        "accepted": "5",
+        "said": "um five",
+        "label": 1
+      },
+      {
+        "accepted": "4",
+        "said": "four legs",
+        "label": 1
+      },
+      {
+        "accepted": "3",
+        "said": "three",
+        "label": 1
+      },
+      {
+        "accepted": "7",
+        "said": "seven days in a week",
+        "label": 1
+      },
+      {
+        "accepted": "blue",
+        "said": "not blue it is red",
+        "label": 0
+      },
+      {
+        "accepted": "cold",
+        "said": "colt",
+        "label": 0
+      },
+      {
+        "accepted": "spring",
+        "said": "springs",
+        "label": 1
+      }
+    ]
+  }
+}

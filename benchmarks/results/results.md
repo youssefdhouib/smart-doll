@@ -78,20 +78,21 @@ the checker judges it. "Hotwords" = Whisper is told the answers the tutor expect
 | Setting | Accuracy | Wrong answers accepted | Right answers rejected |
 | --- | --- | --- | --- |
 | Text only (no speech recognition) | 99.4 % | 0 | 1 |
-| Speech, Whisper tiny.en | 91.4 % | 1 | 13 |
-| Speech, Whisper tiny.en + hotwords | 96.3 % | 4 | 2 |
+| Speech, Whisper tiny.en | 89.5 % | 0 | 17 |
+| Speech, Whisper tiny.en + hotwords | 94.4 % | 4 | 5 |
 | Speech, Whisper base.en | 93.8 % | 1 | 9 |
-| **Speech, Whisper base.en + hotwords (PC profile)** | **96.9 %** | 2 | 3 |
+| **Speech, Whisper base.en + hotwords (PC profile)** | **95.7 %** | 2 | 5 |
 
 - Almost every mistake is the speech recognition mishearing a one-word clip ("five" heard as "Thighs", "moo" as
   "Move", "b" as "See?"), not the checker. Once Whisper hallucinated a loop of digits after "twenty".
-- Hotwords fix most of these (right answers rejected 9 to 3 with base) at the price of a few near-miss false
+- Hotwords fix most of these (right answers rejected 9 to 5 with base, 17 to 5 with tiny) at the price of a few near-miss false
   accepts: "colt" accepted as "cold", with tiny also "seventy" as 7 and "eighty" as 8. Rejecting a right answer
   frustrates a child more than a near-miss counted right, so hotwords are on.
 - A separate check with 60 right and 60 wrong one-word answers from the real question bank: right answers accepted
   75 to 95 % (tiny) and 83 to 97 % (base) with hotwords, **0 of 60 wrong answers accepted**; silence, quiet
   hiss, loud noise and unrelated words never turn into the expected answer (automated test).
-- Results move by 1 to 2 points between runs (Whisper's fallback sampling is random). The test set is synthetic
+- Results move by 1 to 2 points between runs (Whisper's fallback sampling is random): across three runs the PC profile with hotwords
+  scored 96.9 %, 96.9 % and 95.7 % (the last after a fix that stops sound-alike words such as "to" counting as numbers in long sentences), and tiny with hotwords 96.3 % and 94.4 %. The test set is synthetic
   adult speech written by us; real children are measured in the final phase.
 
 ### Does the difficulty adapt?
@@ -174,7 +175,7 @@ guardrails are a safety net, not a promise, and a person should review the doll 
 | Server process RAM (MB) | 406 | 558 |
 | Language model size in memory (MB) | 486 | 2200 (in GPU memory) |
 | Total RAM, small set (MB) | about 890 | n/a |
-| Answer-checking accuracy with speech, hotwords (%) | 96.3 | 96.9 |
+| Answer-checking accuracy with speech, hotwords (%) | 94.4 | 95.7 |
 | Tutor turn, first sound, median (ms), language model reaction | 517 | 1082 |
 
 The small set needs about 890 MB for the models alone, which is more than the 1 GB spec budget
@@ -188,7 +189,7 @@ very tight. Use 2 GB or more, or drop the Python overhead (for example the C++ w
 | Server time before the first sound, median (s), PC profile, with pauses | 1.15 | 1.08 | 1.08 (0.49 with ready-made reactions) | | | |
 | Time to first sound seen by the client, from the last word (s) | no button: needs the doll | 1.76 | | | | |
 | Lost audio chunks (%) | | | | | | |
-| Answer-checking accuracy, with speech recognition (%) | not applicable (free chat) | not applicable | 96.9 (text only 99.4) | | | |
+| Answer-checking accuracy, with speech recognition (%) | not applicable (free chat) | not applicable | 95.7 (text only 99.4) | | | |
 | Word error rate, children (%) | | | | | | |
 | Sleep current (mA) | | | | | | |
 | Listening current (mA) | | | | | | |
