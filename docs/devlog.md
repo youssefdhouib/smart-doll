@@ -490,3 +490,17 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 (`real-voice-testing.md`), preferably also through the doll's own microphone.
 
 **Files.** `server/src/doll_server/tools/{augment.py,tts_generate.py}`, `server/scripts/generate_voices_elevenlabs.py`, `benchmarks/scripts/bench_stress.py`, `benchmarks/results/stress_*.json`, tests, `docs/real-voice-testing.md`.
+
+---
+
+## Step 13: Synthetic child voices through the ElevenLabs website  (2026-11-27)
+
+**Why.** The API call returned HTTP 402 (the plan does not allow library voices through the API). The website works on the same account, so the voices are made there instead.
+
+**What was built.**
+- `tools/split_audio.py`: cuts ONE long export into one clip per sentence by finding the pauses (tries 2.0 s down to 0.6 s, uses the first setting that gives exactly the expected count; refuses otherwise, because a wrong count would put a clip under the wrong sentence). `alignment_score` checks afterwards, with Whisper tiny, that clips mostly match their own sentence.
+- `scripts/make_sentence_file.py`: writes `sentences.txt` (60 sentences, each followed by a 3 s pause tag) to paste into the website.
+- `scripts/split_voice_export.py`: export in, 60 `NN.wav` plus `manifest.csv` out, same format as the API route, so `bench_real_voices.py` works unchanged.
+- 19 unit tests (silent gaps, quiet words, clicks, missing sentence, shifted alignment). Full suite: 657 passed.
+
+**Limit.** Still an AI imitating a child, not a child. Results are an optimistic estimate.

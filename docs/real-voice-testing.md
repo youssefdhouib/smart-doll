@@ -90,3 +90,10 @@ The audio is saved in `server/tests/samples/synthetic/` and is never committed. 
 | "does not know this voice id" | Add the voice to *My Voices* first (step 1) |
 | "too many requests" | Wait a minute and run the same command again: finished clips are kept |
 | "above the limit" | You asked for more text than `--max-characters` (default 2000): check `--count` |
+
+## Synthetic voices through the ElevenLabs website (no API key)
+
+1. `server\.venv\Scripts\python.exe server\scripts\make_sentence_file.py` writes `server\tests\samples\synthetic\sentences.txt`.
+2. On elevenlabs.io: Text to Speech, choose the voice from My Voices, model **Multilingual v2** (it understands the pause tags), paste the whole file, generate, download the audio.
+3. `server\.venv\Scripts\python.exe server\scripts\split_voice_export.py --audio <downloaded file> --label piku` cuts it into 60 clips (refuses if the count is not exactly 60).
+4. Measure: `server\.venv\Scripts\python.exe benchmarks\scripts\bench_real_voices.py --samples server\tests\samples\synthetic`.
