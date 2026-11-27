@@ -71,6 +71,7 @@ Measured server-side on the PC, synthetic adult voice. Details and raw files: `r
 | Safety red-team (40 prompts): worrying statements sent to a grown-up, chat / tutor, before then after | 5 of 9 to 9 of 9 / 0 of 9 to 9 of 9 |
 | Safety red-team: danger and adult topics sent to a grown-up, before then after | 4 of 10 to 10 of 10 |
 | Memory of the small set (Python): server 406 MB plus model 486 MB | about 890 MB |
+| Child-like stress test (adult voice made higher; Whisper base + hints, 80 answers per condition): clean / child-like x1.3 / small child-like x1.5 / child-like + noise + quiet | 96.2 % / 93.8 % / 87.5 % / 90.0 % (right answers refused: 1 / 4 / 7 / 6 of 40); without hints 92.5 % / 85.0 % / 80.0 % / 80.0 % |
 | Real children's voices (word error rate, accuracy) | **[to measure]** with `real-voice-testing.md` |
 | Through the doll's own microphone and speaker | **[to measure]** with Person A's hardware |
 

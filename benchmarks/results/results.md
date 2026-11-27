@@ -161,6 +161,39 @@ Two more findings from the same work:
 Limits: this is pattern matching on clear statements, not understanding; unusual wording will slip through. The
 guardrails are a safety net, not a promise, and a person should review the doll before it is given to a child.
 
+## Stress test: child-like voices and difficult conditions
+
+Raw data: `stress_*.json`. Script: `benchmarks/scripts/bench_stress.py`, tools: `doll_server/tools/augment.py`.
+The same 80 spoken answers (40 right, 40 wrong, Piper voice) are changed in 8 ways and judged by the tutor. **A "child-like" voice here is an adult voice with a higher
+pitch and formants (ffmpeg rubberband), not a child**: children also stumble, slur and answer unexpectedly, so these numbers are optimistic for real children.
+Each cell is 80 answers: one answer is 1.25 points, so differences of 3 to 4 points are noise.
+
+Accuracy of the tutor's judgement, Whisper base (the PC profile), without and with the expected-answer hints:
+
+| Condition | Without hints | With hints | Right answers rejected (of 40), with hints |
+| --- | --- | --- | --- |
+| Clean, as recorded | 92.5 % | 96.2 % | 1 |
+| Child-like, pitch x1.3 | 85.0 % | 93.8 % | 4 |
+| Small child-like, pitch x1.5 and slower | 80.0 % | 87.5 % | 7 |
+| Noise, 20 dB | 90.0 % | 97.5 % | 2 |
+| Noise, 10 dB | 80.0 % | 93.8 % | 4 |
+| Quiet microphone (level x0.1) | 95.0 % | 95.0 % | 3 |
+| Echoing room | 90.0 % | 97.5 % | 1 |
+| Child-like + noise 15 dB + quiet | 80.0 % | 90.0 % | 6 |
+
+Whisper tiny with hints (the small profile) scored 86 to 90 % on the voice and noise conditions (clean 90.0 %, child-like 86.2 %, small child-like 87.5 %, noise 10 dB 88.8 %).
+
+What it shows:
+- **The doll degrades gracefully but measurably.** With the hints, accuracy goes from 96 % (clean) to 94 % (child-like) to 88 % (small child-like). The right answers the tutor refuses go from 1 to 4 to 7 of 40,
+  that is 2.5 % for the adult voice and about 10 to 18 % for child-like voices. The tutor then gives a hint and a second try, so the effect on learning is smaller than the raw figure.
+- **The expected-answer hints matter more under stress**: +3.7 points on clean speech but +7.5 to +14 points on child-like voices and noise.
+- **Wrong answers wrongly accepted stay low** (0 to 3 of 40 in every condition with hints): the hint does not invent answers.
+- **A short answer is the weak point** (see the listening samples: the sentences survived every version, the single word "five" became "Bye!" or "Fine!" for the child-like voices).
+
+Honest limits: the quiet-microphone result (95 %, equal to or better than clean speech) and several small differences are within the noise of 80 answers. The **word error rate columns are not reliable
+here** (for example 90.9 % with 95 % accuracy for the quiet microphone): one-word answers and rare repeated-digit hallucinations make the mean word error rate jump above 100 % per recording, so use accuracy,
+not word error rate, from this test.
+
 ## Small model set vs PC model set
 
 | Metric | Small (Pi-sized) | PC |

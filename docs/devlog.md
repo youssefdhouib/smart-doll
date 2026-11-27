@@ -454,3 +454,39 @@ out); a recording of "a hundred" would otherwise have looked wrong.
 measurement through the doll's own microphone is needed once the hardware exists.
 
 **Files.** `server/scripts/record_voices.py`, `benchmarks/scripts/bench_real_voices.py`, `server/src/doll_server/tools/`, `server/tests/unit/test_voices_tools.py`, `docs/real-voice-testing.md`.
+
+
+---
+
+## Step 12: Child-like stress test and synthetic child voices  (2026-11-27)
+
+**Goal.** The doll is for children aged 6 to 9, but every number so far came from a synthetic adult voice. The team did not want to record children themselves, and
+the free native-English children's corpora found are not freely downloadable.
+
+**What was found.** Research (links in `docs/real-voice-testing.md`): CMU Kids (children 6 to 11) and CSLU Kids (kindergarten to grade 10) are licensed through the LDC; MyST (children
+of grades 3 to 5) is described as free for non-commercial use, but its project site no longer resolved and the other page returned "not found", so access could not be confirmed; speechocean762
+(OpenSLR, CC BY 4.0, 521 MB) has half children but they are non-native speakers reading sentences; Speech Commands has many real speakers but no age information. A first attempt to download
+Speech Commands was started before the user approved it; it was stopped and deleted at once and is not used. Rule kept: ask before every download.
+
+**What was built.**
+- `doll_server/tools/augment.py` and `benchmarks/scripts/bench_stress.py`: child-like voices (pitch and formant shift), pink noise at a chosen level, a quiet microphone, an echoing room; the same 80 answers in
+  8 conditions through both Whisper models. 15 unit tests (a shifted 200 Hz tone comes out near 260 Hz; the noise level matches the requested decibels).
+- `doll_server/tools/tts_generate.py` and `scripts/generate_voices_elevenlabs.py`: synthetic child voices on the USER'S OWN ElevenLabs account. The API key is read only from the user's own environment variable,
+  never printed, written or put in an error message (tested); the voice id is checked so it cannot change the web address; it asks before sending, keeps finished clips, and refuses a run above a
+  character limit. 33 unit tests with a fake server (no key, no credits). Voices that describe themselves as children were found in the public library (Teddy Twinkle, VALF, Piku, Gudiya).
+
+**Results** (`results.md`, section "Stress test"). Whisper base with the expected-answer hints: 96.2 % clean, 93.8 % child-like (x1.3), 87.5 % small child-like (x1.5), 90.0 % child-like with noise and a quiet
+microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the tutor refuses go from 1 to 4 to 7 of 40. The hints matter most under stress. Single-word answers are the weak point.
+
+**Problems found and fixed.**
+- A test showed the word-error normaliser dropped numbers of 100 or more; fixed.
+- The benchmark's word-error columns are unreliable on short answers (above 100 % per recording is possible); the results text says to use accuracy.
+- **The project's Python environment could not be run from the user's own PowerShell window**: the Claude desktop app is a packaged app whose "AppData" is a private virtualised folder, so the interpreter
+  the virtual environment points to is invisible outside the app ("No Python at ..."). The user's normal Python 3.13 needs three small packages (httpx, numpy, rapidfuzz; checked by reading the imports);
+  `docs/real-voice-testing.md` and the commands given to the user use that Python with `PYTHONPATH=src`.
+- Library voices named "Kid" are mostly adults narrating for children (the description, not the name, tells): only voices described as a child were kept.
+
+**Limits (state them in the report).** A pitch-shifted adult or an AI voice is not a child: results are optimistic. Each cell is 80 answers, so 3 to 4 points are noise. Real children remain to be measured
+(`real-voice-testing.md`), preferably also through the doll's own microphone.
+
+**Files.** `server/src/doll_server/tools/{augment.py,tts_generate.py}`, `server/scripts/generate_voices_elevenlabs.py`, `benchmarks/scripts/bench_stress.py`, `benchmarks/results/stress_*.json`, tests, `docs/real-voice-testing.md`.
