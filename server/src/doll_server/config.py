@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     tts_voice: str | None = None
 
+    warm_up: bool = True  # run every model once at startup, so the first turn is not 7 s slower
     stt_device: str = "cpu"
     stt_compute_type: str = "int8"
     ollama_host: str = "http://localhost:11434"
@@ -39,6 +40,15 @@ class Settings(BaseSettings):
 
     models_dir: Path = SERVER_DIR / "models"
     logs_dir: Path = SERVER_DIR / "logs"
+
+    # What the doll does: "tutor" runs the lesson (questions, answers, levels); "chat" is the free
+    # conversation of Phases 1 and 2 (used as the benchmark baseline).
+    tutor_mode: Literal["chat", "tutor"] = "tutor"
+    tutor_subjects: list[str] = ["math", "reading", "science"]
+    tutor_child: str = "child"  # the name the results are saved under (one doll, one child for now)
+    tutor_llm_feedback: bool = True  # False = ready-made sentences only (faster, no model call)
+    db_path: Path = SERVER_DIR / "data" / "tutor.db"
+    questions_seed: Path = SERVER_DIR / "data" / "questions_seed.json"
 
     host: str = "0.0.0.0"
     port: int = 8000

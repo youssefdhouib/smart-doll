@@ -21,6 +21,7 @@ def build_conversation(settings: Settings) -> Conversation:
     from .engines.ollama_llm import OllamaLLM
     from .engines.piper_tts import PiperTTS
     from .engines.whisper_stt import WhisperSTT
+    from .tutor.safety import make_filter
 
     stt = WhisperSTT(
         settings.stt_model,
@@ -36,7 +37,26 @@ def build_conversation(settings: Settings) -> Conversation:
         num_gpu=settings.llm_num_gpu,
     )
     tts = PiperTTS(settings.models_dir / "piper" / f"{settings.tts_voice}.onnx")
-    return Conversation(stt, llm, tts)
+    safety = make_filter()  # every sentence is checked before it is spoken, in both modes
+
+    if settings.tutor_mode == "chat":
+        return Conversation(stt, llm, tts, sentence_filter=safety)
+
+    from .storage.db import Database
+    from .tutor.questions import QuestionBank
+    from .tutor.session import TutorResponder
+
+    db = Database(settings.db_path)
+    added = db.seed_from_file(settings.questions_seed)
+    log.info("question bank ready (%d new questions)", added)
+    tutor = TutorResponder(
+        db,
+        QuestionBank(db),
+        llm if settings.tutor_llm_feedback else None,
+        subjects=settings.tutor_subjects,
+        child_name=settings.tutor_child,
+    )
+    return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety)
 
 
 def create_app(settings: Settings | None = None, conversation: Conversation | None = None) -> FastAPI:
@@ -44,7 +64,11 @@ def create_app(settings: Settings | None = None, conversation: Conversation | No
     settings = settings or Settings()
     if settings.doll_token == "change-me":
         log.warning("DOLL_TOKEN is the default value: set a secret in .env")
-    conversation = conversation or build_conversation(settings)
+    if conversation is None:
+        conversation = build_conversation(settings)
+        if settings.warm_up:
+            conversation.warm_up()
+            log.info("models warmed up")
     app = FastAPI(title="Smart Doll server")
     app.include_router(build_router(conversation, settings))
     app.include_router(build_ws_router(conversation, settings))

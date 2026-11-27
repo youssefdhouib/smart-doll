@@ -131,6 +131,21 @@ def test_stream_fallback_when_the_model_says_nothing_usable():
     assert len(list(conv.stream(PCM, 16_000))) == 1
 
 
+# ---- the opening and the warm-up --------------------------------------------------------------
+
+
+def test_free_chat_has_no_opening_the_child_speaks_first():
+    conv, _, llm, tts = make()
+    assert list(conv.start_session()) == []
+    assert llm.prompts == [] and tts.spoken == []
+
+
+def test_warm_up_runs_every_engine_once_without_speaking_to_anybody():
+    conv, stt, llm, tts = make()
+    conv.warm_up()
+    assert len(stt.calls) == 1 and len(llm.prompts) == 1 and tts.spoken == ["Hello."]
+
+
 # ---- one model, one turn at a time ----------------------------------------------------------
 
 
@@ -138,7 +153,7 @@ def test_two_turns_never_run_at_the_same_time():
     active, overlap = 0, []
 
     class CountingSTT(FakeSTT):
-        def transcribe(self, pcm16, sample_rate):
+        def transcribe(self, pcm16, sample_rate, hotwords=()):
             nonlocal active
             active += 1
             overlap.append(active)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from ..core.audio import SAMPLE_RATE, pcm16_to_float32, resample_pcm16
@@ -25,7 +26,7 @@ class WhisperSTT:
         )
         self._language = "en" if model.endswith(".en") else None
 
-    def transcribe(self, pcm16: bytes, sample_rate: int) -> str:
+    def transcribe(self, pcm16: bytes, sample_rate: int, hotwords: Sequence[str] = ()) -> str:
         pcm16 = resample_pcm16(pcm16, sample_rate, SAMPLE_RATE)
         segments, _ = self._model.transcribe(
             pcm16_to_float32(pcm16),
@@ -33,5 +34,6 @@ class WhisperSTT:
             beam_size=1,
             vad_filter=True,  # silence -> empty text instead of invented words
             condition_on_previous_text=False,
+            hotwords=" ".join(hotwords) or None,
         )
         return " ".join(s.text.strip() for s in segments).strip()

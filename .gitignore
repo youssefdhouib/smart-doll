@@ -45,5 +45,7 @@ app/local.properties
 .DS_Store
 Thumbs.db
 
-# Server runtime logs (timings per turn)
+# Server runtime logs (timings per turn) and the children's results database
 server/logs/
+server/data/*.db
+server/data/*.db-*

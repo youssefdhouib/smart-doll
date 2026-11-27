@@ -17,7 +17,7 @@ pytestmark = pytest.mark.integration
 
 @pytest.fixture(scope="module")
 def settings(tmp_path_factory) -> Settings:
-    s = Settings(model_profile="small", doll_token="secret", _env_file=None)
+    s = Settings(model_profile="small", doll_token="secret", tutor_mode="chat", _env_file=None)
     s.logs_dir = tmp_path_factory.mktemp("logs")
     if not (s.models_dir / "piper" / f"{s.tts_voice}.onnx").exists():
         pytest.skip("models not downloaded (python scripts/download_models.py small)")

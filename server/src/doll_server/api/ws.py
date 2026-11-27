@@ -19,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..config import Settings
 from ..core.audio import SAMPLE_RATE, duration_s
-from ..core.conversation import Conversation
+from ..core.conversation import Conversation, StreamedTurn
 from ..core.endpointing import EndOfSpeechDetector
 from .http import append_turn_log
 
@@ -58,7 +58,9 @@ def build_ws_router(conversation: Conversation, settings: Settings) -> APIRouter
             detector.reset()
             if not pcm:
                 return
-            silent_turns = 0 if await _reply(websocket, conversation, pcm, settings) else silent_turns + 1
+            turn = conversation.stream(pcm, SAMPLE_RATE)
+            heard = await _stream(websocket, turn, settings, duration_s(pcm), announce=True)
+            silent_turns = 0 if heard else silent_turns + 1
             if silent_turns >= settings.max_silent_turns:
                 await websocket.send_json({"type": "idle"})
                 idle = True
@@ -82,6 +84,8 @@ def build_ws_router(conversation: Conversation, settings: Settings) -> APIRouter
                         audio.clear()
                         detector.reset()
                         silent_turns, idle = 0, False
+                        # a new lesson begins: the doll speaks first (greeting + question in tutor mode)
+                        await _stream(websocket, conversation.start_session(), settings, 0.0, announce=False)
                     elif kind == "end" and not idle:
                         await run_turn()
         except WebSocketDisconnect:
@@ -105,15 +109,16 @@ def _message_type(text: str) -> str:
     return str(value.get("type", "")) if isinstance(value, dict) else ""
 
 
-async def _reply(
-    websocket: WebSocket, conversation: Conversation, pcm: bytes, settings: Settings
+async def _stream(
+    websocket: WebSocket, turn: StreamedTurn, settings: Settings, audio_s: float, announce: bool
 ) -> bool:
-    """Run one turn and stream its audio out. Always leaves the connection usable.
+    """Send a turn's sentences as audio. Always leaves the connection usable.
 
+    announce: tell the doll "thinking" first (an answer to the child); the doll's own opening has no wait.
     Returns False when the child said nothing (so the caller can stop nagging after a while).
     """
-    await websocket.send_json({"type": "thinking"})
-    turn = conversation.stream(pcm, SAMPLE_RATE)
+    if announce:
+        await websocket.send_json({"type": "thinking"})
     sentences = iter(turn)
     started = False
     try:
@@ -123,12 +128,13 @@ async def _reply(
                 started = True
             for i in range(0, len(sentence.audio), REPLY_CHUNK_BYTES):
                 await websocket.send_bytes(sentence.audio[i : i + REPLY_CHUNK_BYTES])
-        await websocket.send_json({"type": "reply_end"})
-        append_turn_log(
-            settings.logs_dir / "turns.jsonl",
-            {"mode": "ws", "audio_s": round(duration_s(pcm), 2), **turn.timings.as_dict()},
-        )
-        return bool(turn.transcript)
+        if started:
+            await websocket.send_json({"type": "reply_end"})
+            append_turn_log(
+                settings.logs_dir / "turns.jsonl",
+                {"mode": "ws" if announce else "ws_open", "audio_s": round(audio_s, 2), **turn.timings.as_dict()},
+            )
+        return bool(turn.transcript) or not announce
     except WebSocketDisconnect:
         raise
     except Exception:

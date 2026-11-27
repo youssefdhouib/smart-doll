@@ -45,6 +45,18 @@ Set `MODEL_PROFILE` in `.env`. Any single model can still be overridden there.
 | `small` | whisper tiny.en | qwen2.5:0.5b | Piper lessac low | Fits a 1 GB Raspberry Pi |
 | `pc` | whisper base.en | qwen2.5:3b | Piper lessac medium | Best quality on the PC |
 
+## What the doll does (`TUTOR_MODE`)
+
+- `tutor` (default): runs a lesson. It asks a question from the bank (`data/questions_seed.json`, 60
+  questions: math, reading, science, levels 1 to 5), checks the spoken answer **in code**, gives a hint after a
+  first mistake, reveals the answer after a second one, and adapts the difficulty with an Elo rating per subject.
+  The language model only phrases one short kind sentence and never sees what the child said.
+  The child can say "repeat", "hint", "I don't know", "skip" or "stop".
+- `chat`: free conversation with the language model (the Phase 1 and 2 baseline).
+
+Results (which question, right or wrong, the level) are saved in `data/tutor.db`. Nothing the child said is stored.
+Every sentence passes a safety word filter before it is spoken, in both modes.
+
 ## API
 
 | Endpoint | Description |

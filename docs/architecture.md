@@ -43,6 +43,28 @@ doll microphone --binary frames--> api/ws.py --> EndOfSpeechDetector (700 ms of 
 doll speaker <--frames of 64 ms-- api/ws.py   (the first sentence is heard while the next is still being written)
 ```
 
+### The tutor (Phase 3)
+
+What the doll says comes from a `Responder` plugged into `Conversation`: `ChatResponder` (free chat) or
+`TutorResponder` (the lesson). The conversation does the listening, sentence cutting, safety check and speaking.
+
+```
+child's words --> Whisper (leaning towards the expected answers) --> text
+                                                                       |
+                                       TutorResponder (tutor/session.py)
+                       commands?  -> intents.py: stop / repeat / hint / I don't know / skip
+                       answer?    -> checker.py: right or wrong, IN CODE
+                       level      -> elo.py + storage/db.py (SQLite, results only)
+                       next question -> questions.py (near the child's level, failed ones come back)
+                       reaction   -> ONE sentence from the language model (never shown the child's words)
+                                     or a ready-made sentence if the model fails
+                                                                       |
+every sentence --> safety.py blocklist --> Piper --> the doll's speaker
+```
+
+Why this split: a 0.5B to 3B model is not reliable enough to judge answers or to be trusted with a child, so
+code decides everything that matters and the model only adds warmth.
+
 Phase 1 (`POST /talk`) runs the same steps but returns only when the whole reply is ready; it is kept
 as the baseline of the benchmarks. Both modes share the engines and one lock (one doll, one model).
 

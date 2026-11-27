@@ -192,6 +192,72 @@ def test_an_engine_failure_sends_an_error_and_the_connection_survives(tmp_path):
         assert read_reply(ws)[0][-1]["type"] == "reply_end"
 
 
+def test_a_start_message_begins_a_new_lesson(tmp_path):
+    class SpyResponder:
+        resets = 0
+
+        def reply(self, transcript):
+            return iter(["Hello there."])
+
+        def not_heard(self):
+            return NOT_HEARD
+
+        def opening(self):
+            return iter(())
+
+        def expected_answers(self):
+            return ()
+
+        def reset(self):
+            SpyResponder.resets += 1
+
+    settings = Settings(doll_token="secret", logs_dir=tmp_path)
+    conversation = Conversation(FakeSTT(), None, FakeTTS(), responder=SpyResponder())
+    client = TestClient(create_app(settings, conversation))
+    with client.websocket_connect(URL) as ws:
+        ws.send_text(json.dumps({"type": "start"}))
+        ws.send_text(json.dumps({"type": "hello"}))
+        assert ws.receive_json() == {"type": "ready"}  # the start message was handled before this one
+    assert SpyResponder.resets == 1
+
+
+def test_start_makes_the_doll_speak_first_when_the_responder_has_an_opening(tmp_path):
+    class Greeter:
+        def opening(self):
+            yield "Hi there. "
+            yield "What is one plus one?"
+
+        def reply(self, transcript):
+            return iter(["Hello."])
+
+        def not_heard(self):
+            return NOT_HEARD
+
+        def expected_answers(self):
+            return ()
+
+        def reset(self):
+            pass
+
+    settings = Settings(doll_token="secret", logs_dir=tmp_path)
+    client = TestClient(create_app(settings, Conversation(FakeSTT(), None, FakeTTS(), responder=Greeter())))
+    with client.websocket_connect(URL) as ws:
+        ws.send_text(json.dumps({"type": "start"}))
+        events, frames = read_reply(ws)
+    assert [e["type"] for e in events] == ["reply_start", "reply_end"]  # no "thinking": nobody asked anything
+    assert len(b"".join(frames)) == 2 * 146  # two sentences
+    line = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[-1])
+    assert line["mode"] == "ws_open"
+
+
+def test_start_is_silent_in_free_chat(parts):
+    client, *_ = parts
+    with client.websocket_connect(URL) as ws:
+        ws.send_text(json.dumps({"type": "start"}))
+        ws.send_text(json.dumps({"type": "hello"}))
+        assert ws.receive_json() == {"type": "ready"}  # nothing was sent for "start"
+
+
 def test_garbage_text_messages_are_ignored(parts):
     client, *_ = parts
     with client.websocket_connect(URL) as ws:

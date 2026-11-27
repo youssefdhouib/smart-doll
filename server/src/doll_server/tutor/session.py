@@ -1,0 +1,194 @@
+"""The tutor: runs a lesson with one child. It plugs into the conversation as a Responder.
+
+One question at a time:  ask -> the child answers -> right / wrong
+    right                 -> praise, new question (score 1 if first try without help, else 0.5)
+    wrong, first try      -> kind words + the question's hint, the child tries again
+    wrong, second try     -> the answer is explained, new question (score 0)
+The child can also say "repeat", "hint", "I don't know", "skip" or "stop" (core of tutor/intents.py).
+
+Who decides what:  CODE decides everything that matters (is it right, the level, the next question,
+what is revealed). The language model only phrases ONE short kind sentence of reaction, and it is
+never shown what the child said, only whether it was right, so it cannot be talked into anything.
+Without a language model (or if it fails) ready-made sentences are used.
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+from collections.abc import Iterator
+
+from ..core.interfaces import LanguageModel
+from ..core.responders import NOT_HEARD
+from ..core.sentences import SentenceSplitter
+from ..storage.db import Database
+from . import elo
+from .checker import check_answer
+from .intents import detect_intent
+from .questions import Question, QuestionBank
+
+log = logging.getLogger("doll_server.tutor")
+
+MAX_TRIES = 2
+MAX_FEEDBACK_WORDS = 20
+
+SYSTEM_PROMPT = (
+    "You are a warm, cheerful doll who teaches a child aged 6 to 9. "
+    "Reply with exactly ONE short sentence of at most 12 words. "
+    "Use simple words. No questions, no lists, no emojis. Never say the answer."
+)
+_FACTS = {
+    "right_first": "Write one short cheerful sentence of praise: the child answered correctly.",
+    "right_hint": "Write one short sentence of praise: the child answered correctly after a hint.",
+    "try_again": "Write one short kind sentence: the answer was not right yet, so the child should try again.",
+    "revealed": "Write one short kind sentence of encouragement: the child did not find it this time.",
+}
+_TEMPLATES = {
+    "right_first": ["Great job!", "Well done!", "That is right!", "Excellent!", "You got it!"],
+    "right_hint": ["Yes, that is right! Good thinking.", "Correct! You figured it out."],
+    "try_again": ["Not quite, but you can do it.", "Good try! Let us try once more.", "Almost! Give it another go."],
+    "revealed": ["Good try!", "That was a tricky one.", "Do not worry, we will practice."],
+}
+GREETING = "Hi! Let us learn together."
+GOODBYE = "Goodbye! See you soon."
+NEXT = "Let us try another one."
+
+
+class TutorResponder:
+    def __init__(
+        self,
+        db: Database,
+        bank: QuestionBank,
+        llm: LanguageModel | None = None,
+        subjects: list[str] | None = None,
+        child_name: str = "child",
+        rng: random.Random | None = None,
+    ) -> None:
+        self._db = db
+        self._bank = bank
+        self._llm = llm
+        self._subjects = subjects or ["math", "reading", "science"]
+        self._child = db.child_id(child_name)
+        self._rng = rng or random.Random()
+        self._question: Question | None = None
+        self._tries = 0
+        self._hint_used = False
+
+    # ---- the Responder interface ----------------------------------------------------------
+
+    @property
+    def current_question(self) -> Question | None:
+        return self._question
+
+    def reset(self) -> None:
+        self._question = None
+
+    def not_heard(self) -> str:
+        if self._question is None:
+            return NOT_HEARD
+        return f"I did not hear you. {self._question.text}"
+
+    def expected_answers(self) -> tuple[str, ...]:
+        """The answers to the question being asked: the speech recognition leans towards them."""
+        return self._question.answers if self._question else ()
+
+    def opening(self) -> Iterator[str]:
+        """The lesson starts by itself: greeting and first question."""
+        if self._question is None:
+            yield f"{GREETING} "
+            yield self._ask_next()
+
+    def reply(self, transcript: str) -> Iterator[str]:
+        if self._question is None:
+            yield from self._start(transcript)
+            return
+        q = self._question
+        intent = detect_intent(transcript)
+        if intent == "stop":
+            self._question = None
+            yield GOODBYE
+        elif intent == "repeat":
+            yield q.text
+        elif intent == "hint":
+            yield from self._give_hint(q)
+        elif intent == "unknown":
+            yield from (self._reveal(q, 0.0) if self._hint_used else self._give_hint(q))
+        elif intent == "skip":
+            yield from self._reveal(q, 0.0)
+        else:
+            yield from self._answer(q, transcript)
+
+    # ---- one step of the lesson --------------------------------------------------------------
+
+    def _start(self, transcript: str) -> Iterator[str]:
+        if detect_intent(transcript) == "stop":
+            yield GOODBYE
+            return
+        yield f"{GREETING} "
+        yield self._ask_next()
+
+    def _ask_next(self) -> str:
+        self._question = self._bank.next_question(self._child, self._subjects)
+        self._tries = 0
+        self._hint_used = False
+        return self._question.text
+
+    def _answer(self, q: Question, transcript: str) -> Iterator[str]:
+        self._tries += 1
+        if check_answer(transcript, q.kind, q.answers).correct:
+            score = 0.5 if (self._tries > 1 or self._hint_used) else 1.0
+            yield self._feedback("right_first" if score == 1.0 else "right_hint") + " "
+            self._resolve(q, score)
+            yield self._ask_next()
+        elif self._tries < MAX_TRIES:
+            yield self._feedback("try_again") + " "
+            yield from self._give_hint(q)
+        else:
+            yield from self._reveal(q, 0.0)
+
+    def _give_hint(self, q: Question) -> Iterator[str]:
+        self._hint_used = True
+        yield f"Here is a hint. {q.hint} "
+
+    def _reveal(self, q: Question, score: float) -> Iterator[str]:
+        yield self._feedback("revealed") + " "
+        yield f"{q.explanation} "
+        self._resolve(q, score)
+        yield f"{NEXT} "
+        yield self._ask_next()
+
+    def _resolve(self, q: Question, score: float) -> None:
+        """The question is finished: update the child's level and save the result."""
+        rating, attempts = self._db.rating(self._child, q.subject)
+        new_rating = elo.update(rating, q.difficulty, score, attempts)
+        self._db.record_attempt(self._child, q.id, q.subject, score, self._tries, new_rating)
+
+    # ---- the doll's reaction --------------------------------------------------------------
+
+    def _feedback(self, kind: str) -> str:
+        """One short sentence: from the language model when there is one, else a ready-made one."""
+        if self._llm is not None:
+            sentence = self._one_sentence(self._question.text if self._question else "", kind)
+            if sentence:
+                return sentence
+        return self._rng.choice(_TEMPLATES[kind])
+
+    def _one_sentence(self, question: str, kind: str) -> str | None:
+        facts = f"The question was: {question}\n{_FACTS[kind]}"
+        splitter = SentenceSplitter()
+        try:
+            for piece in self._llm.stream(SYSTEM_PROMPT, facts):  # type: ignore[union-attr]
+                if done := splitter.feed(piece):
+                    return self._acceptable(done[0])
+            rest = splitter.flush()
+        except Exception:  # the lesson must go on even if the model is down
+            log.exception("feedback model failed, using a ready-made sentence")
+            return None
+        return self._acceptable(rest) if rest else None
+
+    @staticmethod
+    def _acceptable(sentence: str) -> str | None:
+        words = sentence.split()
+        if not words or len(words) > MAX_FEEDBACK_WORDS or "?" in sentence:
+            return None  # the doll must not ask its own questions or ramble
+        return sentence if sentence[-1] in ".!" else sentence + "."

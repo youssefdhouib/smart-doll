@@ -4,6 +4,8 @@ Two modes share the same engines:
 - respond(): Phase 1, the whole reply is made before anything is returned (the benchmark baseline).
 - stream():  Phase 2, the reply is spoken sentence by sentence while the model is still writing.
 
+What the doll SAYS comes from a Responder (free chat or the tutor); this class does the listening,
+the cutting into sentences, the safety check and the speaking.
 Depends only on the interfaces in core/interfaces.py, so it runs with fake engines in tests.
 All audio leaves this module as 16 kHz mono 16-bit PCM (the protocol format).
 """
@@ -13,19 +15,16 @@ from __future__ import annotations
 import re
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 
 from .audio import SAMPLE_RATE, resample_pcm16
-from .interfaces import LanguageModel, SpeechToText, TextToSpeech
+from .interfaces import LanguageModel, Responder, SpeechToText, TextToSpeech
+from .responders import DEFAULT_SYSTEM_PROMPT, NOT_HEARD, ChatResponder
 from .sentences import SentenceSplitter
 
-DEFAULT_SYSTEM_PROMPT = (
-    "You are a friendly talking doll who helps a child aged 6 to 9 learn. "
-    "Answer in one or two short, simple sentences. "
-    "Never use lists, symbols, emojis or markdown, because your answer is read aloud."
-)
-NOT_HEARD = "I did not hear you. Can you say it again?"
+__all__ = ["DEFAULT_SYSTEM_PROMPT", "NOT_HEARD", "Conversation", "Sentence", "StreamedTurn", "Timings", "TurnResult"]
+
 NO_ANSWER = "Hmm, let me think about that again."
 
 # Everything the voice cannot pronounce well: markdown, emojis, brackets, code marks.
@@ -41,8 +40,10 @@ def clean_for_speech(text: str) -> str:
 class Timings:
     """Milliseconds spent in each step of one turn (used for the benchmarks).
 
-    ttfa_ms = time to first audio: from the end of the child's speech to the first sound of the
-    reply being ready. In batch mode it equals total_ms; streaming is what makes it smaller.
+    llm_* are the time until the responder produced its first text and its last text (with the tutor
+    and templated feedback this is close to zero because no language model is called).
+    ttfa_ms = time to first audio: from the end of the child's speech to the first sound of the reply
+    being ready. In batch mode it equals total_ms; streaming is what makes it smaller.
     """
 
     stt_ms: float = 0.0
@@ -88,15 +89,49 @@ class Conversation:
     def __init__(
         self,
         stt: SpeechToText,
-        llm: LanguageModel,
+        llm: LanguageModel | None,
         tts: TextToSpeech,
         system_prompt: str = DEFAULT_SYSTEM_PROMPT,
+        responder: Responder | None = None,
+        sentence_filter: Callable[[str], str] | None = None,
     ) -> None:
+        if responder is None and llm is None:
+            raise ValueError("give a language model or a responder")
         self._stt = stt
         self._llm = llm
         self._tts = tts
-        self._system_prompt = system_prompt
+        self._responder = responder or ChatResponder(llm, system_prompt)  # type: ignore[arg-type]
+        self._filter = sentence_filter or (lambda sentence: sentence)
         self._lock = threading.Lock()  # one doll, one model: never run two turns at once
+
+    def warm_up(self) -> None:
+        """Run every engine once so the first real turn is not slow (models load on first use)."""
+        with self._lock:
+            self._stt.transcribe(bytes(SAMPLE_RATE * 2), SAMPLE_RATE)
+            if self._llm is not None:
+                for _ in self._llm.stream("Answer with one word.", "Hello"):
+                    pass
+            self._tts.synthesize("Hello.")
+
+    def start_session(self) -> StreamedTurn:
+        """The doll woke up: forget the old lesson and speak the opening (a greeting and a first
+        question in tutor mode, nothing in free chat). Iterate the result to get the sentences."""
+        turn = StreamedTurn()
+        turn._sentences = self._run_opening(turn)
+        return turn
+
+    def _run_opening(self, turn: StreamedTurn) -> Iterator[Sentence]:
+        t = turn.timings
+        with self._lock:
+            self._responder.reset()
+            start = time.perf_counter()
+            for text in self._reply_sentences(self._responder.opening(), t, fallback=False):
+                audio = self._speak(text, t)
+                turn.spoken_text = f"{turn.spoken_text} {text}".strip()
+                if not t.ttfa_ms:
+                    t.ttfa_ms = _ms_since(start)
+                yield Sentence(text, audio)
+            t.total_ms = _ms_since(start)
 
     # ---- Phase 1: whole reply at once ---------------------------------------------------
 
@@ -106,20 +141,20 @@ class Conversation:
             t = Timings()
             start = time.perf_counter()
 
-            transcript = self._stt.transcribe(pcm, sample_rate).strip()
+            transcript = self._stt.transcribe(pcm, sample_rate, self._responder.expected_answers()).strip()
             t.stt_ms = _ms_since(start)
 
             if not transcript:
-                reply_text = NOT_HEARD  # nothing understood: do not waste a model call
+                reply_text = self._responder.not_heard()  # nothing understood: no model call
             else:
                 llm_start = time.perf_counter()
                 pieces: list[str] = []
-                for piece in self._llm.stream(self._system_prompt, transcript):
+                for piece in self._responder.reply(transcript):
                     if not pieces:
                         t.llm_first_token_ms = _ms_since(llm_start)
                     pieces.append(piece)
                 t.llm_ms = _ms_since(llm_start)
-                reply_text = clean_for_speech("".join(pieces)) or NO_ANSWER
+                reply_text = self._filter_text(clean_for_speech("".join(pieces))) or NO_ANSWER
 
             audio = self._speak(reply_text, t)
             t.ttfa_ms = t.total_ms = _ms_since(start)
@@ -137,10 +172,13 @@ class Conversation:
         t = turn.timings
         with self._lock:
             start = time.perf_counter()
-            turn.transcript = self._stt.transcribe(pcm, sample_rate).strip()
+            turn.transcript = self._stt.transcribe(pcm, sample_rate, self._responder.expected_answers()).strip()
             t.stt_ms = _ms_since(start)
 
-            texts = self._reply_sentences(turn.transcript, t) if turn.transcript else iter([NOT_HEARD])
+            if turn.transcript:
+                texts = self._reply_sentences(self._responder.reply(turn.transcript), t)
+            else:
+                texts = iter([self._responder.not_heard()])
             for text in texts:
                 audio = self._speak(text, t)
                 turn.spoken_text = f"{turn.spoken_text} {text}".strip()
@@ -149,28 +187,36 @@ class Conversation:
                 yield Sentence(text, audio)
             t.total_ms = _ms_since(start)
 
-    def _reply_sentences(self, transcript: str, t: Timings) -> Iterator[str]:
-        """Cleaned sentences of the model's answer, released as soon as each one is complete."""
+    def _reply_sentences(self, pieces: Iterable[str], t: Timings, fallback: bool = True) -> Iterator[str]:
+        """Cleaned, safe sentences of a reply, released as soon as each one is complete."""
         splitter = SentenceSplitter()
-        llm_start = time.perf_counter()
+        reply_start = time.perf_counter()
         first = True
         spoke = False
-        for piece in self._llm.stream(self._system_prompt, transcript):
+        for piece in pieces:
             if first:
-                t.llm_first_token_ms = _ms_since(llm_start)
+                t.llm_first_token_ms = _ms_since(reply_start)
                 first = False
             for sentence in splitter.feed(piece):
-                if text := clean_for_speech(sentence):
+                if text := self._filter(clean_for_speech(sentence)):
                     spoke = True
                     yield text
-        t.llm_ms = _ms_since(llm_start)
-        if (rest := splitter.flush()) and (text := clean_for_speech(rest)):
+        t.llm_ms = _ms_since(reply_start)
+        if (rest := splitter.flush()) and (text := self._filter(clean_for_speech(rest))):
             spoke = True
             yield text
-        if not spoke:
+        if fallback and not spoke:
             yield NO_ANSWER
 
     # ---- shared -------------------------------------------------------------------------
+
+    def _filter_text(self, text: str) -> str:
+        """The safety filter, sentence by sentence: one bad sentence must not erase the good ones."""
+        splitter = SentenceSplitter()
+        sentences = splitter.feed(f"{text} ")
+        if rest := splitter.flush():
+            sentences.append(rest)
+        return " ".join(self._filter(sentence) for sentence in sentences)
 
     def _speak(self, text: str, t: Timings) -> bytes:
         start = time.perf_counter()
