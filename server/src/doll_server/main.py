@@ -32,6 +32,7 @@ def build_conversation(settings: Settings) -> Conversation:
         host=settings.ollama_host,
         max_tokens=settings.llm_max_tokens,
         temperature=settings.llm_temperature,
+        num_gpu=settings.llm_num_gpu,
     )
     tts = PiperTTS(settings.models_dir / "piper" / f"{settings.tts_voice}.onnx")
     return Conversation(stt, llm, tts)

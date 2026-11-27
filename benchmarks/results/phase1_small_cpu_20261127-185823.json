@@ -1,0 +1,32 @@
+{
+  "label": "small_cpu",
+  "server": {
+    "status": "ok",
+    "profile": "small",
+    "stt": "tiny.en",
+    "llm": "qwen2.5:0.5b",
+    "tts": "en_US-lessac-low"
+  },
+  "machine": {
+    "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "os": "Windows-10-10.0.26200-SP0",
+    "python": "3.11.18"
+  },
+  "turns": 200,
+  "median_ms": {
+    "stt_ms": 278.4,
+    "llm_first_token_ms": 61.0,
+    "llm_ms": 166.8,
+    "tts_ms": 61.1,
+    "total_ms": 513.1,
+    "round_trip_ms": 534.2
+  },
+  "p95_ms": {
+    "stt_ms": 304.7,
+    "llm_first_token_ms": 74.7,
+    "llm_ms": 269.8,
+    "tts_ms": 116.1,
+    "total_ms": 647.5,
+    "round_trip_ms": 676.6
+  }
+}

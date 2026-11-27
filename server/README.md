@@ -1,6 +1,6 @@
 # Smart Doll server (Person B)
 
-The PC "brain": receives the child's voice, understands it, decides the tutor's answer and sends back speech.
+The PC "brain": receives the child's voice, understands it, decides the answer and sends back speech.
 
 ## Architecture
 
@@ -11,17 +11,58 @@ api/  ──►  core/  ◄──  engines/
 ```
 
 - `core/` is pure logic and imports nothing from the other folders.
-- `engines/` implement the interfaces in `core/interfaces.py` (whisper, Qwen via Ollama, Piper).
+- `engines/` implement the interfaces in `core/interfaces.py` (faster-whisper, Qwen via Ollama, Piper).
 - `api/` is a thin HTTP / WebSocket layer.
 - `main.py` is the only place that chooses which engines to use.
 
 ## Setup
 
+Needs Python 3.11+, [Ollama](https://ollama.com) running, and about 3 GB of disk for the models.
+
 ```powershell
+cd server
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-copy .env.example .env
-python scripts/download_models.py
-uvicorn doll_server.main:app --reload
+copy .env.example .env            # then change DOLL_TOKEN
+python scripts/download_models.py pc      # or: small | all
 ```
+
+## Run
+
+```powershell
+uvicorn doll_server.main:create_app --factory --host 0.0.0.0 --port 8000
+```
+
+The first turn is slow (Qwen loads into memory). Allow the port through the Windows Firewall so the doll can connect.
+
+## Model profiles
+
+Set `MODEL_PROFILE` in `.env`. Any single model can still be overridden there.
+
+| Profile | Speech to text | Language model | Voice | Use |
+| --- | --- | --- | --- | --- |
+| `small` | whisper tiny.en | qwen2.5:0.5b | Piper lessac low | Fits a 1 GB Raspberry Pi |
+| `pc` | whisper base.en | qwen2.5:3b | Piper lessac medium | Best quality on the PC |
+
+## API
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /health` | Status and the models in use. No token needed. |
+| `POST /talk` | Body: WAV (16-bit PCM, any rate, 0.2 to 30 s). Header `Authorization: Bearer <DOLL_TOKEN>`. Returns the spoken reply as WAV, with step timings in the `X-Timings` header. |
+
+Errors: `401` wrong token, `400` invalid or too short audio, `413` too long, `503` a speech engine failed.
+
+## Tests
+
+```powershell
+pytest                       # fast unit tests, fake engines, no models needed
+pytest -m integration        # real models (small profile), needs Ollama + downloads
+python tests/test_client.py tests/samples/q01.wav     # act as the doll
+```
+
+## Logs and benchmarks
+
+Every turn appends its step timings (never the child's words) to `logs/turns.jsonl`.
+The Phase 1 benchmark is `benchmarks/scripts/bench_phase1.py`; results go to `benchmarks/results/`.

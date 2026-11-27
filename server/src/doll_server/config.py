@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     ollama_host: str = "http://localhost:11434"
     llm_max_tokens: int = 80
     llm_temperature: float = 0.6
+    llm_num_gpu: int | None = None  # 0 = CPU only (to mimic a Raspberry Pi); None = automatic
 
     models_dir: Path = SERVER_DIR / "models"
     logs_dir: Path = SERVER_DIR / "logs"

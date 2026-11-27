@@ -13,12 +13,15 @@ class OllamaLLM:
         max_tokens: int = 80,
         temperature: float = 0.6,
         keep_alive: str = "30m",
+        num_gpu: int | None = None,
     ) -> None:
         import ollama
 
         self._client = ollama.Client(host=host)
         self._model = model
-        self._options = {"num_predict": max_tokens, "temperature": temperature}
+        self._options: dict[str, float | int] = {"num_predict": max_tokens, "temperature": temperature}
+        if num_gpu is not None:
+            self._options["num_gpu"] = num_gpu
         self._keep_alive = keep_alive
 
     def stream(self, system_prompt: str, user_text: str) -> Iterator[str]:
