@@ -52,3 +52,6 @@ server/data/*.db-*
 
 # Recordings of real people (children need parental consent): never committed
 server/tests/samples/real/
+
+# Synthetic voices made with a cloud text-to-speech account (never committed)
+server/tests/samples/synthetic/
