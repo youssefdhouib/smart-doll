@@ -44,3 +44,6 @@ app/local.properties
 .idea/
 .DS_Store
 Thumbs.db
+
+# Server runtime logs (timings per turn)
+server/logs/
