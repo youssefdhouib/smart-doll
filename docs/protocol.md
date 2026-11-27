@@ -41,6 +41,7 @@ Binary frames carry audio. Text frames carry JSON control messages.
 | `{"type":"hello"}` | Optional. The server answers `ready`. |
 | `{"type":"start"}` | A new conversation starts: forget any audio not yet answered, leave `idle`, and **begin a new lesson**. The server answers at once with `reply_start`, the greeting and the first question as audio, then `reply_end` (no `thinking`, nobody asked anything). In free-chat mode it sends nothing. Send it when the doll wakes up (wake word or shake), then play the reply, then stream the microphone. |
 | `{"type":"end"}` | Optional: the doll forces the end of the question (for example a button release). |
+| `{"type":"status","battery":87}` | Optional: the battery level, a whole number 0 to 100 (anything else is ignored). Send it when the doll wakes and about every 5 minutes. The parent app shows it. |
 | binary PCM | The microphone, streamed continuously. **The server decides when the child has finished** (700 ms of silence), so the doll does not need to. |
 
 ### Server -> doll
@@ -64,8 +65,16 @@ Binary frames carry audio. Text frames carry JSON control messages.
 3. After `idle`, send `start` before streaming again. `start` makes the doll speak first (greeting and a
    question), so the child never has to say a magic word to begin.
 4. The server needs a few seconds at startup to load its models. Connect only after `GET /health` answers.
-5. One connection can carry many turns. Reconnect with the same token if it drops.
-6. Never rely on the text of `error`; show a generic failure.
+5. One connection can carry many turns. **Reconnect with the same token if it drops** (Wi-Fi lost, server restarted). The server keeps the
+   lesson, so a doll that reconnects and just keeps streaming continues the same question; a doll that wakes up from sleep sends `start`
+   for a new lesson. A lesson in progress is lost only if the server itself restarts.
+6. **Only one doll connection at a time.** A new connection replaces an old one (which may be dead without the server knowing yet): the
+   old one is closed with close code **4000**. If the doll receives 4000 it must NOT reconnect straight away (another connection took
+   over), or two connections would keep kicking each other out.
+7. **Heartbeat:** the server sends a WebSocket ping every 20 seconds and drops the connection if no pong comes back within 20 seconds.
+   The ESP32 WebSocket client must answer pings (most libraries, including the ESP-IDF `esp_websocket_client`, do it by default).
+   A doll that loses Wi-Fi or whose battery dies therefore shows as offline in the parent app within about 40 seconds.
+8. Never rely on the text of `error`; show a generic failure.
 
 ### Example turn
 

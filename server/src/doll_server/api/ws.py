@@ -1,6 +1,6 @@
 """Phase 2: WebSocket /ws streams audio in and the spoken reply out, sentence by sentence.
 
-Doll -> server:  text {"type":"hello"|"start"|"end"}   binary = 16 kHz 16-bit mono PCM chunks
+Doll -> server:  text {"type":"hello"|"start"|"end"|"status"}   binary = 16 kHz 16-bit mono PCM chunks
 Server -> doll:  text {"type":"ready"|"thinking"|"reply_start"|"reply_end"|"idle"|"error"}   binary = reply PCM
 
 The server decides when the child has stopped speaking (core/endpointing.py), so the doll just
@@ -9,6 +9,7 @@ streams the microphone. Details and examples: docs/protocol.md.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import secrets
@@ -21,6 +22,7 @@ from ..config import Settings
 from ..core.audio import SAMPLE_RATE, duration_s
 from ..core.conversation import Conversation, StreamedTurn
 from ..core.endpointing import EndOfSpeechDetector
+from ..doll_status import DollStatus
 from .http import append_turn_log
 
 log = logging.getLogger("doll_server.ws")
@@ -28,8 +30,13 @@ log = logging.getLogger("doll_server.ws")
 REPLY_CHUNK_BYTES = 2048  # 64 ms of audio per frame: small enough for the doll's buffer
 
 
-def build_ws_router(conversation: Conversation, settings: Settings) -> APIRouter:
+REPLACED = 4000  # close code: another connection from the doll took over this one
+
+
+def build_ws_router(conversation: Conversation, settings: Settings, status: DollStatus | None = None) -> APIRouter:
     router = APIRouter()
+    status = status or DollStatus()
+    current: list[WebSocket] = []  # the one live connection (there is one doll)
 
     def new_detector() -> EndOfSpeechDetector:
         return EndOfSpeechDetector(
@@ -45,6 +52,13 @@ def build_ws_router(conversation: Conversation, settings: Settings) -> APIRouter
             await websocket.close(code=1008)  # policy violation: wrong or missing token
             return
         await websocket.accept()
+
+        # One doll: a new connection replaces an old one that may be dead (Wi-Fi lost, battery out) but not noticed yet.
+        for old in current:
+            with contextlib.suppress(Exception):
+                await old.close(code=REPLACED)
+        current[:] = [websocket]
+        status.connect()
 
         detector = new_detector()
         audio = bytearray()
@@ -70,6 +84,7 @@ def build_ws_router(conversation: Conversation, settings: Settings) -> APIRouter
                 message = await websocket.receive()
                 if message["type"] == "websocket.disconnect":
                     break
+                status.touch()
                 if (data := message.get("bytes")) is not None:
                     if idle:
                         continue
@@ -88,8 +103,14 @@ def build_ws_router(conversation: Conversation, settings: Settings) -> APIRouter
                         await _stream(websocket, conversation.start_session(), settings, 0.0, announce=False)
                     elif kind == "end" and not idle:
                         await run_turn()
+                    elif kind == "status":
+                        status.set_battery(_battery(text))
         except WebSocketDisconnect:
             pass
+        finally:
+            if current and current[0] is websocket:  # a replaced connection must not mark the new one offline
+                current.clear()
+                status.disconnect()
 
     return router
 
@@ -99,6 +120,15 @@ def _authorised(websocket: WebSocket, token: str) -> bool:
     header = websocket.headers.get("authorization", "")
     given = header.removeprefix("Bearer ") if header.startswith("Bearer ") else websocket.query_params.get("token", "")
     return secrets.compare_digest(given, token)
+
+
+def _battery(text: str) -> Any:
+    """The battery level in a {"type":"status","battery":87} message, or None."""
+    try:
+        value: Any = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return value.get("battery") if isinstance(value, dict) else None
 
 
 def _message_type(text: str) -> str:

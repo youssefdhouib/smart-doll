@@ -14,6 +14,7 @@ from .api.parent import build_parent_router
 from .api.ws import build_ws_router
 from .config import Settings
 from .core.conversation import Conversation
+from .doll_status import DollStatus
 from .parent.service import ParentService
 from .storage.db import Database
 
@@ -88,8 +89,9 @@ def create_app(
             conversation.warm_up()
             log.info("models warmed up")
     app = FastAPI(title="Smart Doll server")
+    doll = app.state.doll_status = DollStatus()  # shared: the doll's connection writes it, the parent API reads it
     app.include_router(build_router(conversation, settings))
-    app.include_router(build_ws_router(conversation, settings))
+    app.include_router(build_ws_router(conversation, settings, doll))
     if db is not None:
-        app.include_router(build_parent_router(ParentService(db, settings.tutor_child), settings))
+        app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings))
     return app

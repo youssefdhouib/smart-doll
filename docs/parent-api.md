@@ -33,6 +33,7 @@ Base address: `http://<pc-ip>:8000/api/v1`
 ```json
 {
   "child": "child",
+  "doll": {"online": true, "last_seen": "2026-11-27T19:02:11+00:00", "battery_percent": 64},
   "today": {"minutes": 12.5, "questions": 9, "limit_minutes": 30},
   "subjects": [
     {"subject": "math", "level": 3, "rating": 1120, "answered": 14, "average_score": 0.82},
@@ -46,6 +47,8 @@ Base address: `http://<pc-ip>:8000/api/v1`
 - `level` is 1 (easy) to 5 (hard): what the child is being asked now. `rating` is the finer number behind it.
 - `average_score`: 1 = right first time, 0.5 = right after a hint, 0 = wrong. `null` = not played yet.
 - `limit_minutes`: `null` = no limit.
+- `doll`: `online` is true while the doll is connected (a doll that lost its Wi-Fi shows offline within about 40 seconds); `last_seen` is
+  UTC or `null` if it never connected; `battery_percent` is the last level the doll reported (kept after it goes offline) or `null`.
 
 ### `PUT /settings`
 

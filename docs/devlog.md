@@ -397,3 +397,33 @@ No encryption on the local network. The Android app itself is Person C's work.
 
 **Files.** `server/src/doll_server/{parent/,api/parent.py,tutor/validation.py,storage/,tutor/session.py,tutor/questions.py,main.py,config.py}`,
 `server/tests/unit/test_{parent_service,parent_api,parent_settings,validation}.py`, `docs/parent-api.md`.
+
+---
+
+## Step 10: The doll sleeping and reconnecting (Phase 4 support)  (2026-11-27)
+
+**Goal.** In Phase 4 the doll sleeps, wakes on a shake or the wake word, and loses and regains its Wi-Fi. The server must cope, and the parent
+must be able to see whether the doll is alive.
+
+**What was built.**
+- `doll_status.py`: in-memory status of the doll (connected, last time heard, last battery level the doll reported).
+- WebSocket: **one doll connection at a time**; a new connection replaces an old one that may be dead without the server knowing yet (the old one is
+  closed with code 4000, and does not mark the doll offline); every message counts as a sign of life; a new optional message `status` carries the
+  battery level (anything but a whole number from 0 to 100 is ignored).
+- The parent app's `/overview` now has a `doll` block (online, last_seen, battery_percent).
+- Documented for Person A in `docs/protocol.md`: reconnect rules (same token, the server keeps the lesson, `start` for a new one after sleep), the 4000 close
+  code and why the doll must not reconnect at once, and the heartbeat. The ping and pong is already done by the server library (every 20 s, drop after 20 s without an answer,
+  so a doll that lost power shows as offline within about 40 s); the doll's WebSocket client must answer pings.
+
+**Design decisions.**
+- Presence is kept in memory only: it describes the present moment. Last known battery is kept after the doll goes offline, so the app can show "64 %, offline".
+- The lesson state also stays in memory: it survives a dropped connection, not a server restart (acceptable: the child just gets a new question).
+- "One doll" is a deliberate limit of the prototype (one child, one doll). A second doll would need an identifier in `hello`.
+
+**How it was checked.** 566 unit tests (24 new: the status object, online while connected and offline after, a refused connection never looks like a doll,
+battery levels kept and nonsense ignored, a new connection replaces the old with close code 4000 without marking the doll offline, a lesson continuing on the
+same question after a lost connection, and the parent app showing the doll's presence). The connection tests were run 8 times in a row to rule out flakiness.
+
+**Not done.** The real ESP32 behaviour (ping answers, reconnect timing, deep-sleep wake) can only be checked with Person A's firmware.
+
+**Files.** `server/src/doll_server/{doll_status.py,api/ws.py,parent/service.py,main.py}`, `server/tests/unit/test_doll_presence.py`, `docs/protocol.md`, `docs/parent-api.md`.

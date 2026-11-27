@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from ..doll_status import DollStatus
 from ..storage.db import Database
 from ..tutor.elo import INITIAL_RATING, difficulty_for_level
 from ..tutor.guardrails import ALERT_KINDS
@@ -39,8 +40,9 @@ class ValidationError(ValueError):
 
 
 class ParentService:
-    def __init__(self, db: Database, child_name: str = "child") -> None:
+    def __init__(self, db: Database, child_name: str = "child", doll: DollStatus | None = None) -> None:
         self._db = db
+        self._doll = doll or DollStatus()
         self._name = child_name
         self._child = db.child_id(child_name)
 
@@ -53,6 +55,7 @@ class ParentService:
         recent = self.alerts(limit=200)
         return {
             "child": self._name,
+            "doll": self._doll.snapshot(),
             "today": {
                 "minutes": today["minutes"],
                 "questions": today["questions"],
