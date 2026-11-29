@@ -1,6 +1,9 @@
 {
   "name": "wake",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "dependencies": [
+    { "name": "esp-micro-speech-features" }
+  ],
   "build": {
     "includeDir": "include",
     "srcDir": "."

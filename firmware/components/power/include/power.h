@@ -3,23 +3,24 @@
 #include <cstdint>
 
 /**
- * Power, Battery ADC Telemetry, RGB Status LED, and Light Sleep component.
+ * Power, Battery ADC Telemetry, RGB Status LED, and Buttonless Acoustic Sniff-Sleep component.
  *
  * - Reads battery voltage on ADC1 (GPIO 1) with 16-sample moving average for 2 x 100k divider
  * - Bench USB auto-detection: ADC < 300 mV reports usb_powered=true & battery=100%
  * - Controls onboard WS2812 RGB LED on GPIO 48
- * - Enters ESP32-S3 Light Sleep with GPIO 0 active-LOW wakeup
+ * - Scales CPU between 80 MHz (Wi-Fi-off Stage-1 Sniff Sleep) and 240 MHz (Neural Verify / Active)
+ *   so the sleeping doll wakes up 100% by voice with zero physical button wiring.
  */
 
 enum class LedStatus : uint8_t {
     OFF = 0,
-    CONNECTING,     // Cyan
-    KWS_LISTEN,     // Dim Blue (awake, listening for wake/button)
-    STREAMING,      // Solid Red (streaming mic to server)
+    CONNECTING,     // Cyan (blinking)
+    KWS_LISTEN,     // Dim Blue (awake, listening for "Hey Jarvis")
+    STREAMING,      // Solid Red (streaming child's question)
     THINKING,       // Solid Purple (server STT/LLM/TTS)
     SPEAKING,       // Solid Green (playing TTS audio)
     ERROR_BLINK,    // Blinking Red
-    PARKED_AMBER,   // Dim Amber (replaced by code 4000; press button to reconnect)
+    PARKED_AMBER,   // Dim Amber (replaced by code 4000; say "Hey Jarvis" to reconnect)
 };
 
 struct BatteryTelemetry {
@@ -34,4 +35,11 @@ void powerSetAudioRail(bool enabled);
 void powerSetLed(LedStatus status);
 void powerUpdateLed();
 BatteryTelemetry powerReadBattery();
-void powerEnterLightSleep();
+
+/** Drops CPU to 80 MHz and turns off LED for Wi-Fi-off Stage-1 Acoustic Sniff Sleep. */
+void powerEnterSniffSleepMode();
+
+/** Boosts CPU back to 240 MHz for Stage-2 neural wake verification or active Wi-Fi turns. */
+void powerExitSniffSleepMode();
+
+uint32_t powerGetCpuFreqMhz();

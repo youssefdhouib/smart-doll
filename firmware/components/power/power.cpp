@@ -2,8 +2,6 @@
 #include "config.h"
 
 #include <Arduino.h>
-#include <driver/gpio.h>
-#include <esp_sleep.h>
 
 namespace {
 
@@ -54,6 +52,8 @@ void renderLed(LedStatus status, bool blink_phase) {
 }  // namespace
 
 void powerInit() {
+    setCpuFrequencyMhz(CPU_FREQ_ACTIVE_MHZ);
+
     if (PIN_AUDIO_PWR_EN >= 0) {
         pinMode(PIN_AUDIO_PWR_EN, OUTPUT);
         powerSetAudioRail(true);
@@ -63,8 +63,8 @@ void powerInit() {
     analogSetPinAttenuation(PIN_BATTERY_ADC, ADC_11db);
 
     powerSetLed(LedStatus::CONNECTING);
-    DOLL_LOG("power", "Power & ADC1 battery monitor ready (ADC=GPIO %d, LED=GPIO %d)",
-             PIN_BATTERY_ADC, PIN_RGB_LED);
+    DOLL_LOG("power", "Power ready (CPU=%lu MHz, ADC=GPIO %d, LED=GPIO %d)",
+             static_cast<unsigned long>(getCpuFrequencyMhz()), PIN_BATTERY_ADC, PIN_RGB_LED);
 }
 
 void powerSetAudioRail(bool enabled) {
@@ -125,32 +125,23 @@ BatteryTelemetry powerReadBattery() {
     return reading;
 }
 
-void powerEnterLightSleep() {
-    DOLL_LOG("power", "Entering Light Sleep (press GPIO %d to wake)...", PIN_WAKE_BUTTON);
-    if (Serial) {
-        Serial.flush();
-    }
-
+void powerEnterSniffSleepMode() {
     powerSetLed(LedStatus::OFF);
-    powerSetAudioRail(false);
-
-    // Configure GPIO 0 (active-LOW BOOT / belly switch) as Light Sleep wakeup source
-    gpio_wakeup_enable(static_cast<gpio_num_t>(PIN_WAKE_BUTTON), GPIO_INTR_LOW_LEVEL);
-    esp_sleep_enable_gpio_wakeup();
-
-    esp_light_sleep_start();
-
-    // Disable GPIO wakeup after resume to avoid spurious interrupts while awake
-    gpio_wakeup_disable(static_cast<gpio_num_t>(PIN_WAKE_BUTTON));
-    powerSetAudioRail(true);
-
-    // Wait briefly so the wake button press does not immediately double-trigger an action
-    const uint32_t wake_ms = millis();
-    while (digitalRead(PIN_WAKE_BUTTON) == LOW && (millis() - wake_ms) < 500UL) {
-        delay(10);
+    if (getCpuFrequencyMhz() != CPU_FREQ_SNIFF_MHZ) {
+        setCpuFrequencyMhz(CPU_FREQ_SNIFF_MHZ);
     }
-    delay(WAKE_BUTTON_DEBOUNCE_MS);
+    DOLL_LOG("power", "Entered Acoustic Sniff Sleep (CPU=%lu MHz, Wi-Fi OFF, mic sniffing)",
+             static_cast<unsigned long>(getCpuFrequencyMhz()));
+}
 
-    powerSetLed(LedStatus::CONNECTING);
-    DOLL_LOG("power", "Woke up from Light Sleep");
+void powerExitSniffSleepMode() {
+    if (getCpuFrequencyMhz() != CPU_FREQ_ACTIVE_MHZ) {
+        setCpuFrequencyMhz(CPU_FREQ_ACTIVE_MHZ);
+    }
+    DOLL_LOG("power", "Boosted CPU to %lu MHz for neural wake / active session",
+             static_cast<unsigned long>(getCpuFrequencyMhz()));
+}
+
+uint32_t powerGetCpuFreqMhz() {
+    return getCpuFrequencyMhz();
 }

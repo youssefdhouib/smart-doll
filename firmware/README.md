@@ -12,9 +12,10 @@ ESP32-S3-DevKitC-1 N16R8 (`16 MB` Quad Flash, `8 MB` Octal/OPI PSRAM) firmware b
 | `components/audio_out` | `I2S_NUM_0` One-Line DAC PDM TX on `GPIO 6` (default for RC filter + `LM386` / `FIT0449`), optional external `PCM5102` I2S DAC mode, `512 KB` OPI PSRAM ring buffer, and dynamic WAV header stripper |
 | `components/net` | Wi-Fi STA, `GET /health` readiness gate, WebSocket `/ws` client, RFC6455 Ping/Pong heartbeat, exponential backoff reconnect (`1 s → 2 s → 5 s`), and close code `4000` handling |
 | `components/protocol` | Zero-allocation JSON encoder/decoder matching `docs/protocol.md` (`hello`, `start`, `end`, `status`, `ready`, `thinking`, `reply_start`, `reply_end`, `idle`, `error`) |
-| `components/wake` | `GPIO 0` debounced push-to-talk / barge-in button + offline acoustic wake detector |
-| `components/power` | `ADC1` (`GPIO 1`) battery voltage telemetry with bench USB auto-detection, `GPIO 48` RGB status LED, and Light Sleep with `GPIO 0` wake |
-| `tools/` | `simulate_wifi_doll.py` — hardware-free Python protocol homogeneity verifier |
+| `components/wake` | On-device INT8 neural wake word (**`"Hey Jarvis"`**, `microWakeWord v2` on Core 0 via bundled `esp-tflite-micro` + `esp-nn` + `esp-micro-speech-features`), hands-free post-wake VAD, Stage-1 acoustic sniff, and optional onboard `GPIO 0` bench shortcut |
+| `components/esp-micro-speech-features` | Vendored Apache-2.0 40-channel Mel spectrogram frontend (`30 ms` window, `10 ms` step) matching `microWakeWord v2` training |
+| `components/power` | `ADC1` (`GPIO 1`) battery voltage telemetry with bench USB auto-detection, `GPIO 48` RGB status LED, and `80 MHz / 240 MHz` CPU scaling for buttonless Two-Stage Acoustic Sniff Sleep |
+| `tools/` | `simulate_wifi_doll.py` (protocol verifier) & `test_wake_word_offline.py` (offline `"Hey Jarvis"` vs. decoy speech & loud clap discrimination gate) |
 
 Rule: `main/` decides, `components/` do the work. Components never call each other directly.
 

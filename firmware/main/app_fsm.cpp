@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <cstdio>
+#include <cstring>
 
 #include "audio_in.h"
 #include "audio_out.h"
@@ -19,10 +20,19 @@ PsramRingBuffer g_uplink_ring;
 int16_t g_mic_frame[AUDIO_FRAME_SAMPLES];
 uint8_t g_ws_tx_chunk[AUDIO_FRAME_BYTES];
 
-bool g_send_start_on_connect = true;  // True on boot/wake; false on mid-lesson reconnect (Rule #5)
+// 300 ms pre-roll circular buffer for Two-Stage Acoustic Sniff Sleep (Stage 1 -> Stage 2)
+int16_t g_preroll_frames[SNIFF_PREROLL_FRAMES][AUDIO_FRAME_SAMPLES];
+size_t g_preroll_write_idx = 0;
+size_t g_preroll_count = 0;
+bool g_sniff_stage2_verifying = false;
+uint32_t g_sniff_verify_until_ms = 0;
+
+bool g_send_start_on_connect = false;  // True when woken by "Hey Jarvis" from sleep/parked
+bool g_enter_kws_on_connect = true;    // True on initial cold boot -> listen for "Hey Jarvis"
 bool g_reply_end_received = false;
 bool g_server_idle_pending = false;
 bool g_ptt_started_turn = false;
+bool g_vad_end_sent = false;
 
 uint32_t g_state_entered_ms = 0;
 uint32_t g_last_activity_ms = 0;
@@ -71,6 +81,28 @@ void transitionTo(DollState next) {
     }
 }
 
+void pushPrerollFrame(const int16_t* frame) {
+    memcpy(g_preroll_frames[g_preroll_write_idx], frame, AUDIO_FRAME_BYTES);
+    g_preroll_write_idx = (g_preroll_write_idx + 1U) % SNIFF_PREROLL_FRAMES;
+    if (g_preroll_count < SNIFF_PREROLL_FRAMES) {
+        ++g_preroll_count;
+    }
+}
+
+void flushPrerollIntoNeuralWake() {
+    if (g_preroll_count == 0) {
+        return;
+    }
+    const size_t start_idx =
+        (g_preroll_write_idx + SNIFF_PREROLL_FRAMES - g_preroll_count) % SNIFF_PREROLL_FRAMES;
+    for (size_t i = 0; i < g_preroll_count; ++i) {
+        const size_t idx = (start_idx + i) % SNIFF_PREROLL_FRAMES;
+        wakeFeedPcmFrame(g_preroll_frames[idx], AUDIO_FRAME_SAMPLES);
+    }
+    g_preroll_count = 0;
+    g_preroll_write_idx = 0;
+}
+
 void sendBatteryStatusNow() {
     const BatteryTelemetry batt = powerReadBattery();
     char msg[64];
@@ -83,13 +115,59 @@ void sendBatteryStatusNow() {
     }
 }
 
-void beginNewLessonTurn(bool via_ptt_button) {
+void enterKwsListen() {
+    audioOutStopAndSilence();
+    g_uplink_ring.reset();
+    audioInFlushDma();
+    g_ptt_started_turn = false;
+    g_vad_end_sent = false;
+    g_last_activity_ms = millis();
+
+    powerExitSniffSleepMode();
+    wakeResetNeural();
+    wakeSetNeuralActive(true);
+    transitionTo(DollState::KWS_LISTEN);
+}
+
+void enterSniffSleep() {
+    audioOutStopAndSilence();
+    g_uplink_ring.reset();
+    netDisconnectForSleep();
+
+    wakeSetNeuralActive(false);
+    wakeResetSniff();
+    g_preroll_write_idx = 0;
+    g_preroll_count = 0;
+    g_sniff_stage2_verifying = false;
+
+    powerEnterSniffSleepMode();
+    audioInFlushDma();
+    transitionTo(DollState::SLEEPING);
+}
+
+void enterParkedReplaced() {
+    audioOutStopAndSilence();
+    g_uplink_ring.reset();
+    // Disconnect Wi-Fi so this parked doll never reconnects until user speaks "Hey Jarvis"
+    netDisconnectForSleep();
+
+    powerExitSniffSleepMode();
+    wakeResetNeural();
+    wakeSetNeuralActive(true);
+    audioInFlushDma();
+    transitionTo(DollState::PARKED_REPLACED);
+}
+
+void beginNewLessonTurn(bool via_boot_button) {
+    wakeSetNeuralActive(false);  // Pause Core-0 CNN while streaming/speaking
     g_uplink_ring.reset();
     audioOutStopAndSilence();
     audioInFlushDma();
+    wakeVadReset();
     g_reply_end_received = false;
     g_server_idle_pending = false;
-    g_ptt_started_turn = via_ptt_button;
+    g_ptt_started_turn = via_boot_button;
+    g_vad_end_sent = false;
     g_last_activity_ms = millis();
 
     if (netSendText(protocolFormatStart())) {
@@ -98,12 +176,32 @@ void beginNewLessonTurn(bool via_ptt_button) {
     }
 }
 
-void beginStreamingMic(bool via_ptt_button) {
+void beginStreamingMic(bool via_boot_button) {
+    wakeSetNeuralActive(false);
     g_uplink_ring.reset();
     audioInFlushDma();
-    g_ptt_started_turn = via_ptt_button;
+    wakeVadReset();
+    g_ptt_started_turn = via_boot_button;
+    g_vad_end_sent = false;
     g_last_activity_ms = millis();
     transitionTo(DollState::STREAMING);
+}
+
+void flushRemainingUplinkAndSendEnd(const char* reason) {
+    if (g_vad_end_sent) {
+        return;
+    }
+    while (g_uplink_ring.size() >= AUDIO_BYTES_PER_SAMPLE) {
+        const size_t even_avail = g_uplink_ring.size() & ~static_cast<size_t>(1U);
+        const size_t popped = g_uplink_ring.pop(g_ws_tx_chunk, min(even_avail, sizeof(g_ws_tx_chunk)));
+        if (popped == 0 || !netSendBinary(g_ws_tx_chunk, popped)) {
+            break;
+        }
+    }
+    g_vad_end_sent = true;
+    g_ptt_started_turn = false;
+    netSendText(protocolFormatEnd());
+    DOLL_LOG("fsm", "%s -> sent {\"type\":\"end\"}", reason);
 }
 
 // ============================================================================
@@ -118,13 +216,16 @@ void onWsConnected() {
     sendBatteryStatusNow();
 
     if (g_send_start_on_connect) {
-        // Fresh boot or wakeup from sleep: wait for user wake OR start immediately?
-        // Enter KWS_LISTEN so child can press button or speak to start a lesson;
-        // if woken directly from sleep via GPIO 0 press, start the lesson immediately!
+        // Woken by "Hey Jarvis" from Sniff Sleep or PARKED_REPLACED -> begin new lesson (Rule #5)
         g_send_start_on_connect = false;
+        g_enter_kws_on_connect = false;
         beginNewLessonTurn(false);
+    } else if (g_enter_kws_on_connect) {
+        // Initial cold boot -> sit quietly in KWS_LISTEN waiting for "Hey Jarvis"
+        g_enter_kws_on_connect = false;
+        enterKwsListen();
     } else {
-        // Reconnect after Wi-Fi blip: continue in-progress lesson without sending "start" (Rule #5)
+        // Mid-lesson Wi-Fi reconnect -> continue active lesson without sending "start" (Rule #5)
         beginStreamingMic(false);
     }
 }
@@ -134,15 +235,17 @@ void onWsDisconnected(uint16_t close_code) {
     g_uplink_ring.reset();
     g_reply_end_received = false;
 
-    if (g_state == DollState::SLEEPING) {
+    if (g_state == DollState::SLEEPING || g_state == DollState::PARKED_REPLACED) {
         return;
     }
 
     if (close_code == WS_CLOSE_REPLACED_BY_NEWER || close_code == WS_CLOSE_WRONG_TOKEN) {
-        transitionTo(DollState::PARKED_REPLACED);
+        enterParkedReplaced();
     } else {
         // Mid-lesson network drop: do NOT send "start" on reconnect (Rule #5)
         g_send_start_on_connect = false;
+        g_enter_kws_on_connect = (g_state == DollState::KWS_LISTEN);
+        wakeSetNeuralActive(false);
         transitionTo(DollState::CONNECTING);
     }
 }
@@ -160,6 +263,7 @@ void onWsText(const char* text, size_t len) {
             // Rule #1: stop streaming mic immediately once server starts preparing reply
             g_uplink_ring.reset();
             g_ptt_started_turn = false;
+            g_vad_end_sent = true;
             transitionTo(DollState::THINKING);
             break;
 
@@ -167,6 +271,7 @@ void onWsText(const char* text, size_t len) {
             // Rule #1: stop streaming mic and open playback pipeline
             g_uplink_ring.reset();
             g_ptt_started_turn = false;
+            g_vad_end_sent = true;
             g_reply_end_received = false;
             audioOutBeginReply(ev.sample_rate_hz);
             transitionTo(DollState::SPEAKING);
@@ -179,18 +284,18 @@ void onWsText(const char* text, size_t len) {
         case ServerEventType::IDLE:
             g_server_idle_pending = true;
             if (g_state != DollState::SPEAKING) {
-                transitionTo(DollState::SLEEPING);
+                enterSniffSleep();
             }
             break;
 
         case ServerEventType::ERROR:
-            // Rule #8: never rely on error text; show generic failure, finish reply, keep connection
+            // Rule #8: never rely on error text; show generic failure, keep connection
             audioOutStopAndSilence();
             g_reply_end_received = true;
             g_error_blink_active = true;
             g_error_blink_until_ms = millis() + kErrorBlinkDurationMs;
             powerSetLed(LedStatus::ERROR_BLINK);
-            transitionTo(DollState::KWS_LISTEN);
+            enterKwsListen();
             break;
 
         default:
@@ -201,7 +306,6 @@ void onWsText(const char* text, size_t len) {
 void onWsBinary(const uint8_t* data, size_t len) {
     g_last_activity_ms = millis();
     if (g_state != DollState::SPEAKING) {
-        // Defensive fallback if binary audio ever arrives before reply_start
         g_uplink_ring.reset();
         audioOutBeginReply(AUDIO_SAMPLE_RATE_HZ);
         transitionTo(DollState::SPEAKING);
@@ -229,7 +333,6 @@ void serviceErrorBlinkTimeout() {
 
 bool appFsmInit() {
     powerInit();
-    wakeInit();
 
     if (!g_uplink_ring.allocate(UPLINK_RING_BUFFER_BYTES, true)) {
         DOLL_LOG("fsm", "FATAL: Failed to allocate %u-byte uplink ring buffer", UPLINK_RING_BUFFER_BYTES);
@@ -246,6 +349,12 @@ bool appFsmInit() {
         return false;
     }
 
+    if (!wakeInit()) {
+        DOLL_LOG("fsm", "FATAL: Neural wake-word initialization failed");
+        powerSetLed(LedStatus::ERROR_BLINK);
+        return false;
+    }
+
     NetCallbacks cbs;
     cbs.on_ws_connected = onWsConnected;
     cbs.on_ws_disconnected = onWsDisconnected;
@@ -253,7 +362,8 @@ bool appFsmInit() {
     cbs.on_ws_binary = onWsBinary;
     netInit(cbs);
 
-    g_send_start_on_connect = true;
+    g_send_start_on_connect = false;
+    g_enter_kws_on_connect = true;
     g_last_activity_ms = millis();
     transitionTo(DollState::CONNECTING);
     return true;
@@ -272,46 +382,63 @@ void appFsmTick() {
             delay(5);
             break;
 
-        case DollState::PARKED_REPLACED:
-            // Rule #6: Stay parked after code 4000 until user explicitly presses button
-            if (btn_ev == WakeEvent::BUTTON_PRESSED) {
-                DOLL_LOG("fsm", "Manual button wake from PARKED_REPLACED -> reconnecting");
+        case DollState::PARKED_REPLACED: {
+            // Rule #6: Stay parked with Wi-Fi OFF after code 4000; wake hands-free via "Hey Jarvis"
+            const size_t got = audioInReadSamples(g_mic_frame, AUDIO_FRAME_SAMPLES, 25);
+            if (got > 0) {
+                wakeFeedPcmFrame(g_mic_frame, got);
+            }
+
+            float conf = 0.0f;
+            if (wakePollNeuralDetection(&conf) || btn_ev == WakeEvent::BUTTON_PRESSED) {
+                DOLL_LOG("fsm", "Wake trigger in PARKED_REPLACED (conf=%.2f) -> reconnecting", conf);
+                wakeSetNeuralActive(false);
                 g_send_start_on_connect = true;
+                g_enter_kws_on_connect = false;
                 netRequestReconnectNow();
                 transitionTo(DollState::CONNECTING);
-            } else {
-                delay(10);
             }
             break;
+        }
 
         case DollState::KWS_LISTEN: {
+            if (!netIsWsConnected()) {
+                wakeSetNeuralActive(false);
+                g_enter_kws_on_connect = true;
+                transitionTo(DollState::CONNECTING);
+                break;
+            }
+
             if (btn_ev == WakeEvent::BUTTON_PRESSED) {
-                DOLL_LOG("fsm", "Hardware button wake in KWS_LISTEN");
+                DOLL_LOG("fsm", "Optional BOOT button shortcut in KWS_LISTEN");
                 beginNewLessonTurn(true);
                 break;
             }
 
-            // Read 20 ms mic frame locally for offline acoustic wake (not sent to server yet)
+            // Stream 20 ms mic frames exclusively to Core-0 neural "Hey Jarvis" engine (NOT to server)
             const size_t got = audioInReadSamples(g_mic_frame, AUDIO_FRAME_SAMPLES, 25);
             if (got > 0) {
-                const float rms = audioInComputeRms(g_mic_frame, got);
-                const float zcr = audioInComputeZcr(g_mic_frame, got);
-                if (wakeFeedAudioFeatures(rms, zcr) == WakeEvent::ACOUSTIC_WAKE) {
-                    beginNewLessonTurn(false);
-                    break;
-                }
+                wakeFeedPcmFrame(g_mic_frame, got);
+            }
+
+            float conf = 0.0f;
+            if (wakePollNeuralDetection(&conf)) {
+                DOLL_LOG("fsm", "Hands-free '%s' wake in KWS_LISTEN (conf=%.2f)", WAKE_WORD_PHRASE, conf);
+                beginNewLessonTurn(false);
+                break;
             }
 
             if ((millis() - g_last_activity_ms) >= IDLE_SLEEP_TIMEOUT_MS) {
-                DOLL_LOG("fsm", "Idle timeout (%lu ms) reached -> sleeping", IDLE_SLEEP_TIMEOUT_MS);
-                transitionTo(DollState::SLEEPING);
+                DOLL_LOG("fsm", "Inactivity timeout (%lu ms) -> entering Acoustic Sniff Sleep",
+                         IDLE_SLEEP_TIMEOUT_MS);
+                enterSniffSleep();
             }
             break;
         }
 
         case DollState::WAIT_GREETING:
             // Tutor mode answers `start` immediately with `reply_start` -> SPEAKING.
-            // Free-chat mode sends nothing -> fall through to STREAMING after brief window.
+            // Free-chat mode sends nothing -> transition to STREAMING after brief window.
             if ((millis() - g_state_entered_ms) >= kGreetingWaitWindowMs) {
                 beginStreamingMic(g_ptt_started_turn);
             } else {
@@ -325,44 +452,45 @@ void appFsmTick() {
                 break;
             }
 
-            // Capture 20 ms (640 B) chunk from INMP441 and push into 256 KB OPI PSRAM ring buffer
+            // Capture 20 ms (640 B) frame from INMP441 and push through 256 KB OPI PSRAM ring buffer
             const size_t got = audioInReadSamples(g_mic_frame, AUDIO_FRAME_SAMPLES, 25);
             if (got > 0) {
                 g_uplink_ring.push(
                     reinterpret_cast<const uint8_t*>(g_mic_frame),
                     got * sizeof(int16_t));
-            }
 
-            // Stream buffered 640-byte chunks over WebSocket binary frames
-            while (g_uplink_ring.size() >= AUDIO_FRAME_BYTES) {
-                const size_t popped = g_uplink_ring.pop(g_ws_tx_chunk, AUDIO_FRAME_BYTES);
-                if (popped > 0) {
-                    if (!netSendBinary(g_ws_tx_chunk, popped)) {
-                        break;
-                    }
-                    g_last_activity_ms = millis();
-                }
-            }
-
-            // If user triggered with PTT button and released, send {"type":"end"} immediately
-            if (g_ptt_started_turn && btn_ev == WakeEvent::BUTTON_RELEASED) {
-                // Flush any remaining partial aligned frame before "end"
-                const size_t rem = g_uplink_ring.size() & ~static_cast<size_t>(1U);
-                if (rem > 0) {
-                    const size_t popped = g_uplink_ring.pop(g_ws_tx_chunk, min(rem, sizeof(g_ws_tx_chunk)));
+                // Stream 640-byte chunks continuously over WebSocket binary frames
+                while (g_uplink_ring.size() >= AUDIO_FRAME_BYTES) {
+                    const size_t popped = g_uplink_ring.pop(g_ws_tx_chunk, AUDIO_FRAME_BYTES);
                     if (popped > 0) {
-                        netSendBinary(g_ws_tx_chunk, popped);
+                        if (!netSendBinary(g_ws_tx_chunk, popped)) {
+                            break;
+                        }
+                        g_last_activity_ms = millis();
                     }
                 }
-                g_ptt_started_turn = false;
-                netSendText(protocolFormatEnd());
-                DOLL_LOG("fsm", "PTT released -> sent {\"type\":\"end\"}");
+
+                // Hands-free post-wake Voice Activity Detector (cooperates with server endpointing)
+                if (!g_vad_end_sent) {
+                    const float rms = audioInComputeRms(g_mic_frame, got);
+                    const VadStatus vad = wakeVadUpdate(rms, AUDIO_FRAME_MS);
+                    if (vad == VadStatus::END_OF_SPEECH) {
+                        flushRemainingUplinkAndSendEnd("Hands-free VAD end-of-speech");
+                    } else if (vad == VadStatus::NO_SPEECH_TIMEOUT) {
+                        flushRemainingUplinkAndSendEnd("Post-wake no-speech timeout (4.0 s)");
+                    }
+                }
+            }
+
+            // Optional bench BOOT button release forces immediate turn completion
+            if (g_ptt_started_turn && btn_ev == WakeEvent::BUTTON_RELEASED) {
+                flushRemainingUplinkAndSendEnd("Bench BOOT button release");
             }
             break;
         }
 
         case DollState::THINKING:
-            // Rule #1: never stream microphone while server is preparing reply
+            // Rule #1: never stream mic while server is preparing reply
             if (btn_ev == WakeEvent::BUTTON_PRESSED) {
                 beginNewLessonTurn(true);
             } else {
@@ -371,15 +499,13 @@ void appFsmTick() {
             break;
 
         case DollState::SPEAKING:
-            // Barge-in override: pressing button cancels playback and starts fresh
             if (btn_ev == WakeEvent::BUTTON_PRESSED) {
-                DOLL_LOG("fsm", "Button barge-in during SPEAKING");
+                DOLL_LOG("fsm", "Bench BOOT barge-in during SPEAKING");
                 audioOutStopAndSilence();
                 beginNewLessonTurn(true);
                 break;
             }
 
-            // Drain 512 KB OPI PSRAM ring buffer smoothly into I2S_NUM_0 (GPIO 6 PDM / DAC)
             if (audioOutHasBufferedAudio()) {
                 audioOutServicePlayback();
             } else if (g_reply_end_received) {
@@ -389,9 +515,9 @@ void appFsmTick() {
 
                 if (g_server_idle_pending) {
                     g_server_idle_pending = false;
-                    transitionTo(DollState::SLEEPING);
+                    enterSniffSleep();
                 } else {
-                    // Resume listening automatically for the child's next answer (Rule #1)
+                    // Automatically resume listening hands-free for the child's answer (Rule #1)
                     beginStreamingMic(false);
                 }
             } else {
@@ -399,21 +525,66 @@ void appFsmTick() {
             }
             break;
 
-        case DollState::SLEEPING:
-            audioOutStopAndSilence();
-            g_uplink_ring.reset();
-            netDisconnectForSleep();
+        case DollState::SLEEPING: {
+            // Optional bench shortcut still wakes immediately
+            if (btn_ev == WakeEvent::BUTTON_PRESSED) {
+                DOLL_LOG("fsm", "Bench BOOT button wake from SLEEPING");
+                wakeSetNeuralActive(false);
+                powerExitSniffSleepMode();
+                g_send_start_on_connect = true;
+                g_enter_kws_on_connect = false;
+                netRequestReconnectNow();
+                transitionTo(DollState::CONNECTING);
+                break;
+            }
 
-            // Blocks in ESP32-S3 Light Sleep until GPIO 0 active-LOW wakeup
-            powerEnterLightSleep();
+            // Blocking 20 ms DMA read lets FreeRTOS idle cleanly between frames
+            const size_t got = audioInReadSamples(g_mic_frame, AUDIO_FRAME_SAMPLES, 25);
+            if (got == 0) {
+                break;
+            }
 
-            // On wakeup: reconnect Wi-Fi + server and send {"type":"start"} for a new lesson (Rule #5)
-            wakeResetAcoustic();
-            g_send_start_on_connect = true;
-            g_last_activity_ms = millis();
-            netRequestReconnectNow();
-            transitionTo(DollState::CONNECTING);
+            if (!g_sniff_stage2_verifying) {
+                // Stage 1: 80 MHz, Wi-Fi OFF, Neural OFF -> ultra-light RMS acoustic sniff + pre-roll
+                pushPrerollFrame(g_mic_frame);
+                const float rms = audioInComputeRms(g_mic_frame, got);
+                if (wakeFeedSniffFrame(rms)) {
+                    DOLL_LOG("fsm", "Stage-1 acoustic sniff triggered (rms=%.1f) -> 240 MHz Stage-2 neural verify",
+                             rms);
+                    powerExitSniffSleepMode();
+                    wakeResetNeural();
+                    wakeSetNeuralActive(true);
+                    flushPrerollIntoNeuralWake();
+                    g_sniff_stage2_verifying = true;
+                    g_sniff_verify_until_ms = millis() + SNIFF_VERIFY_WINDOW_MS;
+                }
+            } else {
+                // Stage 2: 240 MHz, Wi-Fi still OFF -> verify "Hey Jarvis" over 3,000 ms window
+                wakeFeedPcmFrame(g_mic_frame, got);
+
+                float conf = 0.0f;
+                if (wakePollNeuralDetection(&conf)) {
+                    DOLL_LOG("fsm", "Stage-2 '%s' CONFIRMED (conf=%.2f) -> turning Wi-Fi ON & reconnecting",
+                             WAKE_WORD_PHRASE, conf);
+                    wakeSetNeuralActive(false);
+                    g_sniff_stage2_verifying = false;
+                    g_send_start_on_connect = true;
+                    g_enter_kws_on_connect = false;
+                    netRequestReconnectNow();
+                    transitionTo(DollState::CONNECTING);
+                } else if (static_cast<int32_t>(millis() - g_sniff_verify_until_ms) >= 0) {
+                    // False sound (door slam / cough / chatter) -> drop straight back to 80 MHz Sniff Sleep!
+                    DOLL_LOG("fsm", "Stage-2 verify window expired (no wake word) -> back to 80 MHz Sniff Sleep");
+                    wakeSetNeuralActive(false);
+                    wakeResetSniff();
+                    g_sniff_stage2_verifying = false;
+                    g_preroll_count = 0;
+                    g_preroll_write_idx = 0;
+                    powerEnterSniffSleepMode();
+                }
+            }
             break;
+        }
     }
 }
 
