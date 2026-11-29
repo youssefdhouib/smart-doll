@@ -27,11 +27,13 @@ server/models/*
 ai/dataset/raw/*
 !ai/dataset/raw/.gitkeep
 
-# ESP-IDF build output
+# ESP-IDF & PlatformIO build output and local Wi-Fi secrets
 firmware/build/
+firmware/.pio/
 firmware/sdkconfig
 firmware/sdkconfig.old
 firmware/managed_components/
+firmware/include/wifi_secrets.h
 
 # Android
 app/**/build/

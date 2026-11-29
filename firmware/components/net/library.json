@@ -1,0 +1,13 @@
+{
+  "name": "net",
+  "version": "1.0.0",
+  "dependencies": [
+    { "name": "Network" },
+    { "name": "WiFi" },
+    { "name": "HTTPClient" }
+  ],
+  "build": {
+    "includeDir": "include",
+    "srcDir": "."
+  }
+}
