@@ -1,28 +1,39 @@
-# Firmware (Person A)
+# Firmware (Person A — ESP32-S3 N16R8)
 
-ESP32-S3 N16R8 code, built with ESP-IDF.
+ESP32-S3-DevKitC-1 N16R8 (`16 MB` Quad Flash, `8 MB` Octal/OPI PSRAM) firmware built with PlatformIO + Arduino-ESP32 / ESP-IDF 5 drivers, implementing the full WebSocket protocol in [`docs/protocol.md`](../docs/protocol.md).
 
 ## Layout
 
 | Folder | Job |
 | --- | --- |
-| `main/` | Starts everything, runs the state machine (sleep, listen, stream, speak) |
-| `components/audio_in` | INMP441 microphone (I2S0) |
-| `components/audio_out` | PCM5102 DAC + PAM8403 amplifier (I2S1) |
-| `components/net` | Wi-Fi + WebSocket client |
-| `components/wake` | WakeNet wake word + MPU6050 |
-| `components/power` | Deep sleep, CPU clock, audio power switch |
-| `components/protocol` | Message format, must match `docs/protocol.md` |
+| `main/` | Entry point (`main.cpp`) and deterministic state machine (`app_fsm.cpp`) |
+| `include/` | `config.h`, `psram_ring_buffer.h`, `wifi_secrets.example.h` (copy to gitignored `wifi_secrets.h`) |
+| `components/audio_in` | `INMP441` MEMS microphone on `I2S_NUM_1` (`GPIO 42/40/41`, `16 kHz` `16-bit` mono PCM) |
+| `components/audio_out` | `I2S_NUM_0` One-Line DAC PDM TX on `GPIO 6` (default for RC filter + `LM386` / `FIT0449`), optional external `PCM5102` I2S DAC mode, `512 KB` OPI PSRAM ring buffer, and dynamic WAV header stripper |
+| `components/net` | Wi-Fi STA, `GET /health` readiness gate, WebSocket `/ws` client, RFC6455 Ping/Pong heartbeat, exponential backoff reconnect (`1 s → 2 s → 5 s`), and close code `4000` handling |
+| `components/protocol` | Zero-allocation JSON encoder/decoder matching `docs/protocol.md` (`hello`, `start`, `end`, `status`, `ready`, `thinking`, `reply_start`, `reply_end`, `idle`, `error`) |
+| `components/wake` | `GPIO 0` debounced push-to-talk / barge-in button + offline acoustic wake detector |
+| `components/power` | `ADC1` (`GPIO 1`) battery voltage telemetry with bench USB auto-detection, `GPIO 48` RGB status LED, and Light Sleep with `GPIO 0` wake |
+| `tools/` | `simulate_wifi_doll.py` — hardware-free Python protocol homogeneity verifier |
 
-Rule: `main/` decides, components do the work. Components never call each other directly.
+Rule: `main/` decides, `components/` do the work. Components never call each other directly.
+
+## Setup & Build (PlatformIO)
+
+1. Copy credentials template and fill in your Wi-Fi SSID, password, PC IP, and `DOLL_TOKEN` (from `server/.env`):
+   ```powershell
+   copy firmware\include\wifi_secrets.example.h firmware\include\wifi_secrets.h
+   ```
+2. Compile the `ESP32-S3 N16R8` image (`qio_opi`):
+   ```powershell
+   pio run -d firmware
+   ```
+3. Flash and monitor (replace `COM3` with your port):
+   ```powershell
+   pio run -d firmware -t upload --upload-port COM3
+   pio device monitor -p COM3 -b 115200
+   ```
 
 ## Wiring
 
-See the wiring table in the project plan (section 3). Pins to avoid on the N16R8: 26-37, 19, 20, 43, 44, 0, 3, 45, 46.
-
-## Build
-
-```
-idf.py set-target esp32s3
-idf.py build flash monitor
-```
+See [`docs/wiring-esp32s3.md`](../docs/wiring-esp32s3.md) for the complete pin-by-pin wiring diagram (`INMP441`, `GPIO 6` PDM + `1 kΩ`/`10 nF` RC filter + `LM386` / `FIT0449` speaker amp, `GPIO 0` switch, `GPIO 48` LED, and optional `2 × 100 kΩ` LiPo battery voltage divider).

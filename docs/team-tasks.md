@@ -4,7 +4,7 @@ Tick a box (`[x]`) in your own list when you finish a task, and write a line in 
 
 | Person | Part | Folder | Status |
 | --- | --- | --- | --- |
-| **A** | The doll (ESP32-S3 firmware and electronics) | `firmware/` | Skeleton only: **the biggest job left** |
+| **A** | The doll (ESP32-S3 firmware and electronics) | `firmware/` | Firmware implemented & compile-verified; awaiting hardware bench assembly & live tests |
 | **B** | The PC server, the AI, the parent web app | `server/`, `ai/`, `benchmarks/` | Built and tested. Waiting on hardware and real children |
 | **C** | Parent app, question content, benchmarks, report | `app/`, `server/data/`, `benchmarks/` | Web app exists. Needs real-phone testing and content |
 
@@ -18,13 +18,13 @@ Doll (A)  --Wi-Fi WebSocket-->  PC server (B)  <--Wi-Fi, HTTP-->  Parent app (C)
 
 **Your contract:** [`protocol.md`](protocol.md). The server is ready for you: you can test everything without hardware first with `python server/tests/test_client.py server/tests/samples/q01.wav --token <DOLL_TOKEN>`.
 
-- [ ] **1. Wi-Fi and connection.** Connect to `ws://<pc-ip>:8000/ws?token=<DOLL_TOKEN>` (the token is in `server/.env`). Reconnect by itself when the Wi-Fi drops.
-- [ ] **2. Microphone.** Capture the INMP441 and stream 16 kHz, 16-bit, mono audio in the chunk size the protocol says. The server finds the end of the child's question by itself.
-- [ ] **3. Speaker.** Play the server's reply audio as it arrives (it comes in small frames so your buffer cannot overflow).
-- [ ] **4. Protocol messages.** Send `start` when the child wakes the doll (the doll speaks first), send `status` with the battery level (at wake and about every 5 minutes), and handle `idle`, `ready`, the heartbeat and the close code 4000 ("replaced by a newer connection").
-- [ ] **5. Wake word and sleep.** WakeNet, the MPU6050 motion wake, deep sleep, power switch for the audio part.
-- [ ] **6. Battery.** Read the level and report it. The parent app shows it.
-- [ ] **7. Electronics.** Wiring, enclosure, a safe battery (children!). Add what you buy to [`materials.md`](materials.md).
+- [x] **1. Wi-Fi and connection.** Connect to `ws://<pc-ip>:8000/ws?token=<DOLL_TOKEN>` (the token is in `server/.env`). Reconnect by itself when the Wi-Fi drops. *(Firmware `components/net` compiled & protocol-verified via `firmware/tools/simulate_wifi_doll.py`; live Wi-Fi bench test pending hardware.)*
+- [x] **2. Microphone.** Capture the INMP441 and stream 16 kHz, 16-bit, mono audio in the chunk size the protocol says. The server finds the end of the child's question by itself. *(Firmware `components/audio_in` on `I2S_NUM_1` + 256 KB OPI PSRAM ring buffer compiled.)*
+- [x] **3. Speaker.** Play the server's reply audio as it arrives (it comes in small frames so your buffer cannot overflow). *(Firmware `components/audio_out` on `I2S_NUM_0` GPIO 6 One-Line PDM + optional I2S DAC + 512 KB OPI PSRAM ring buffer compiled.)*
+- [x] **4. Protocol messages.** Send `start` when the child wakes the doll (the doll speaks first), send `status` with the battery level (at wake and about every 5 minutes), and handle `idle`, `ready`, the heartbeat and the close code 4000 ("replaced by a newer connection"). *(Firmware `components/protocol` + `main/app_fsm.cpp` compiled & 7/7 protocol checks passed in `firmware/tools/simulate_wifi_doll.py`.)*
+- [ ] **5. Wake word and sleep.** WakeNet, the MPU6050 motion wake, deep sleep, power switch for the audio part. *(Software implemented & compiled: `GPIO 0` button wake/PTT, offline acoustic RMS+ZCR wake detector, and Light Sleep w/ `GPIO 0` wakeup. Hardware MPU6050, WakeNet tuning, and audio load switch remain for bench assembly.)*
+- [x] **6. Battery.** Read the level and report it. The parent app shows it. *(Firmware `components/power` ADC1 `GPIO 1` divider + 16-sample avg + bench USB auto-detect compiled & verified via protocol simulator.)*
+- [ ] **7. Electronics.** Wiring, enclosure, a safe battery (children!). Add what you buy to [`materials.md`](materials.md). *(Pinout & RC filter guide documented in [`wiring-esp32s3.md`](wiring-esp32s3.md); physical assembly/soldering pending hardware.)*
 - [ ] **8. Measure on the real doll** together with Person B: time from the end of the child's speech to the first sound, and how loud and clear the microphone is. The doll's own microphone is the biggest unknown in the whole project.
 
 **Check that it works:** the parent app's Home screen shows the doll **Awake**, with the right battery, while it is connected, and **Asleep** about 40 seconds after you unplug it.
