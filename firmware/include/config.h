@@ -69,10 +69,17 @@
 #define PIN_SPEAKER_PDM_OUT         6
 
 // Optional External I2S DAC pins on I2S_NUM_0 (used only when SPEAKER_OUTPUT_MODE == MODE_EXTERNAL_I2S_DAC)
-#define PIN_DAC_BCK                 15
-#define PIN_DAC_WS                  16
+// (Avoids GPIOs 15/16/17 which drive our 3 breadboard status LEDs, and 35/36/37 used by OPI PSRAM)
+#define PIN_DAC_BCK                 12
+#define PIN_DAC_WS                  13
 #define PIN_DAC_DOUT                7
-#define PIN_DAC_XSMT                17
+#define PIN_DAC_XSMT                14
+
+// 3 External Breadboard Status LEDs (each through 220 ohm resistor to GND)
+#define ENABLE_EXTERNAL_STATUS_LEDS 1
+#define PIN_LED_GREEN               16      // Listening / Ready (confirmed breadboard pin)
+#define PIN_LED_YELLOW              15      // Thinking / Connecting (confirmed breadboard pin)
+#define PIN_LED_RED                 17      // Speaking / Error (confirmed breadboard pin)
 
 // Optional onboard PCB BOOT button (GPIO 0, Active-LOW) — bench convenience only, no external switch needed
 #define ENABLE_BOOT_BUTTON_SHORTCUT 1
@@ -145,7 +152,8 @@
 // ============================================================================
 #define INMP441_SHIFT_BITS          14
 #define INMP441_SETTLE_DISCARD_MS   50UL
-#define SPEAKER_DIGITAL_GAIN        1.0f
+// Clean unclipped gain for PAM8403 (24 dB fixed gain on 3.3 V rail); tunable live in Parent App #debug
+#define SPEAKER_DIGITAL_GAIN        0.35f
 
 #define BATTERY_REPORT_INTERVAL_MS  300000UL // Report battery every 5 minutes
 #define HEALTH_CHECK_TIMEOUT_MS     2000U

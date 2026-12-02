@@ -25,7 +25,7 @@ constexpr uint8_t kWsOpPong = 0x0A;
 
 constexpr size_t kWsRxBufSize = 4096U;
 constexpr size_t kWsTxBufSize = AUDIO_FRAME_BYTES + 16U;
-constexpr uint32_t kWsReadTimeoutMs = 250UL;
+constexpr uint32_t kWsReadTimeoutMs = 2000UL;
 constexpr uint32_t kWsServerSilentDropMs = 45000UL;  // Server pings every 20 s
 
 NetCallbacks g_cb;
@@ -43,6 +43,7 @@ uint32_t g_wifi_start_ms = 0;
 uint32_t g_next_retry_ms = 0;
 uint32_t g_last_rx_ms = 0;
 uint8_t g_backoff_step = 0;     // 0 -> 1 s, 1 -> 2 s, >=2 -> 5 s
+char g_active_host[64] = SERVER_HOST;
 
 uint32_t currentBackoffMs() {
     if (g_backoff_step == 0) {
@@ -167,10 +168,10 @@ void handleDisconnect(uint16_t close_code) {
     }
 }
 
-bool checkServerHealth() {
+bool probeHealthHost(const char* host) {
     HTTPClient http;
     char url[128];
-    snprintf(url, sizeof(url), "http://%s:%u/health", SERVER_HOST, static_cast<unsigned int>(SERVER_PORT));
+    snprintf(url, sizeof(url), "http://%s:%u/health", host, static_cast<unsigned int>(SERVER_PORT));
 
     http.setConnectTimeout(HEALTH_CHECK_TIMEOUT_MS);
     http.setTimeout(HEALTH_CHECK_TIMEOUT_MS);
@@ -182,17 +183,37 @@ bool checkServerHealth() {
     http.end();
 
     if (status == 200) {
-        DOLL_LOG("net", "GET /health -> 200 OK");
+        DOLL_LOG("net", "GET http://%s:%u/health -> 200 OK", host, static_cast<unsigned int>(SERVER_PORT));
         return true;
     }
-    DOLL_LOG("net", "GET /health -> %d (server not ready yet)", status);
+    DOLL_LOG("net", "GET http://%s:%u/health -> %d", host, static_cast<unsigned int>(SERVER_PORT), status);
+    return false;
+}
+
+bool checkServerHealth() {
+    if (probeHealthHost(SERVER_HOST)) {
+        strncpy(g_active_host, SERVER_HOST, sizeof(g_active_host) - 1);
+        g_active_host[sizeof(g_active_host) - 1] = '\0';
+        return true;
+    }
+
+    // Fallback for Windows Mobile Hotspot (e.g., PC gateway 192.168.137.1)
+    const String gw = WiFi.gatewayIP().toString();
+    if (gw.length() > 0 && gw != SERVER_HOST && gw != "0.0.0.0") {
+        if (probeHealthHost(gw.c_str())) {
+            strncpy(g_active_host, gw.c_str(), sizeof(g_active_host) - 1);
+            g_active_host[sizeof(g_active_host) - 1] = '\0';
+            DOLL_LOG("net", "Using Wi-Fi gateway host %s (Mobile Hotspot fallback)", g_active_host);
+            return true;
+        }
+    }
     return false;
 }
 
 bool connectWebSocket() {
     g_tcp.stop();
-    if (!g_tcp.connect(SERVER_HOST, SERVER_PORT, HEALTH_CHECK_TIMEOUT_MS)) {
-        DOLL_LOG("net", "TCP connect to %s:%u failed", SERVER_HOST, static_cast<unsigned int>(SERVER_PORT));
+    if (!g_tcp.connect(g_active_host, SERVER_PORT, HEALTH_CHECK_TIMEOUT_MS)) {
+        DOLL_LOG("net", "TCP connect to %s:%u failed", g_active_host, static_cast<unsigned int>(SERVER_PORT));
         return false;
     }
     g_tcp.setNoDelay(true);
@@ -217,7 +238,7 @@ bool connectWebSocket() {
         "Sec-WebSocket-Version: 13\r\n"
         "\r\n",
         DOLL_TOKEN,
-        SERVER_HOST,
+        g_active_host,
         static_cast<unsigned int>(SERVER_PORT),
         DOLL_TOKEN,
         reinterpret_cast<const char*>(ws_key));

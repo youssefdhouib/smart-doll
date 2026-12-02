@@ -1,7 +1,7 @@
 // Keeps the app's own files (not the child's data) so the app opens at once and can say "can't reach the server"
 // instead of a browser error page. Parent data always comes fresh from the server and is never stored here.
 "use strict";
-const CACHE = "smart-doll-shell-v1";
+const CACHE = "smart-doll-shell-v3";
 const SHELL = ["./", "index.html", "app.js", "style.css", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {

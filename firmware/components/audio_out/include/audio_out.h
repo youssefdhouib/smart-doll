@@ -15,6 +15,19 @@
  * stripping so neither raw PCM nor WAV-wrapped replies cause speaker pops.
  */
 
+struct AudioOutReplyStats {
+    uint32_t rx_frames = 0;
+    uint32_t rx_bytes = 0;
+    int32_t rx_peak = 0;
+    uint32_t ring_drops = 0;
+    uint32_t played_bytes = 0;
+    uint32_t i2s_errors = 0;
+    int32_t last_i2s_err = 0;
+    uint32_t start_ms = 0;
+    uint32_t play_ms = 0;
+    uint32_t sample_rate_hz = 16000U;
+};
+
 bool audioOutInit();
 void audioOutBeginReply(uint32_t sample_rate_hz);
 size_t audioOutEnqueuePcm(const uint8_t* data, size_t len);
@@ -24,3 +37,6 @@ size_t audioOutBufferedBytes();
 size_t audioOutFreeSpace();
 void audioOutStopAndSilence();
 void audioOutSilence();
+void audioOutSetGain(float gain);
+float audioOutGetGain();
+AudioOutReplyStats audioOutGetReplyStats();

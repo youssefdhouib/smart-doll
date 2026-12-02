@@ -17,6 +17,18 @@ void writeRgb(uint8_t r, uint8_t g, uint8_t b) {
 #endif
 }
 
+void writeExternalLeds(bool green, bool yellow, bool red) {
+#if ENABLE_EXTERNAL_STATUS_LEDS
+    digitalWrite(PIN_LED_GREEN, green ? HIGH : LOW);
+    digitalWrite(PIN_LED_YELLOW, yellow ? HIGH : LOW);
+    digitalWrite(PIN_LED_RED, red ? HIGH : LOW);
+#else
+    (void)green;
+    (void)yellow;
+    (void)red;
+#endif
+}
+
 void renderLed(LedStatus status, bool blink_phase) {
     constexpr uint8_t kBright = RGB_LED_BRIGHTNESS;
     constexpr uint8_t kDim = RGB_LED_BRIGHTNESS / 3;
@@ -24,27 +36,35 @@ void renderLed(LedStatus status, bool blink_phase) {
     switch (status) {
         case LedStatus::OFF:
             writeRgb(0, 0, 0);
+            writeExternalLeds(false, false, false);
             break;
         case LedStatus::CONNECTING:
             writeRgb(0, blink_phase ? kBright : kDim / 2, blink_phase ? kBright : kDim / 2);
+            writeExternalLeds(false, blink_phase, false);
             break;
         case LedStatus::KWS_LISTEN:
             writeRgb(0, 0, kDim);
+            writeExternalLeds(true, false, false);   // Green = Listening
             break;
         case LedStatus::STREAMING:
             writeRgb(kBright, 0, 0);
+            writeExternalLeds(true, false, false);   // Green = Actively listening to child
             break;
         case LedStatus::THINKING:
             writeRgb(kBright, 0, kBright);
+            writeExternalLeds(false, true, false);   // Yellow = Thinking
             break;
         case LedStatus::SPEAKING:
             writeRgb(0, kBright, 0);
+            writeExternalLeds(false, false, true);   // Red = Speaking
             break;
         case LedStatus::ERROR_BLINK:
             writeRgb(blink_phase ? kBright : 0, 0, 0);
+            writeExternalLeds(false, false, blink_phase);  // Blinking Red = Error
             break;
         case LedStatus::PARKED_AMBER:
             writeRgb(kDim, kDim / 2, 0);
+            writeExternalLeds(false, true, false);   // Yellow = Parked
             break;
     }
 }
@@ -53,6 +73,13 @@ void renderLed(LedStatus status, bool blink_phase) {
 
 void powerInit() {
     setCpuFrequencyMhz(CPU_FREQ_ACTIVE_MHZ);
+
+#if ENABLE_EXTERNAL_STATUS_LEDS
+    pinMode(PIN_LED_GREEN, OUTPUT);
+    pinMode(PIN_LED_YELLOW, OUTPUT);
+    pinMode(PIN_LED_RED, OUTPUT);
+    writeExternalLeds(false, false, false);
+#endif
 
     if (PIN_AUDIO_PWR_EN >= 0) {
         pinMode(PIN_AUDIO_PWR_EN, OUTPUT);

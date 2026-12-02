@@ -16,11 +16,13 @@ enum class ServerEventType : uint8_t {
     REPLY_END,
     IDLE,
     ERROR,
+    GAIN,
 };
 
 struct ServerEvent {
     ServerEventType type = ServerEventType::UNKNOWN;
     uint32_t sample_rate_hz = 16000U;
+    uint32_t gain_percent = 35U;
 };
 
 constexpr uint16_t WS_CLOSE_WRONG_TOKEN = 1008U;

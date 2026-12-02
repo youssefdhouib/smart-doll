@@ -31,12 +31,18 @@ bool g_send_start_on_connect = false;  // True when woken by "Hey Jarvis" from s
 bool g_enter_kws_on_connect = true;    // True on initial cold boot -> listen for "Hey Jarvis"
 bool g_reply_end_received = false;
 bool g_server_idle_pending = false;
+bool g_return_to_kws_after_reply = false;
 bool g_ptt_started_turn = false;
 bool g_vad_end_sent = false;
 
 uint32_t g_state_entered_ms = 0;
 uint32_t g_last_activity_ms = 0;
 uint32_t g_last_battery_report_ms = 0;
+
+// Step-by-step live trace counters for current uplink utterance
+uint32_t g_uplink_frames_sent = 0;
+uint32_t g_uplink_bytes_sent = 0;
+float g_uplink_peak_rms = 0.0f;
 
 constexpr uint32_t kGreetingWaitWindowMs = 600UL;
 constexpr uint32_t kErrorBlinkDurationMs = 1500UL;
@@ -115,6 +121,50 @@ void sendBatteryStatusNow() {
     }
 }
 
+void sendPlaybackDebugReport() {
+    const BatteryTelemetry batt = powerReadBattery();
+    const AudioOutReplyStats st = audioOutGetReplyStats();
+    DOLL_LOG("spk",
+             "Playback done: rx=%lu B (%lu frames, peak=%ld) | played=%lu B in %lu ms | drops=%lu | i2s_err=%lu (last=%ld) | sr=%lu Hz | pin=GPIO%d | gain=%.2f",
+             static_cast<unsigned long>(st.rx_bytes),
+             static_cast<unsigned long>(st.rx_frames),
+             static_cast<long>(st.rx_peak),
+             static_cast<unsigned long>(st.played_bytes),
+             static_cast<unsigned long>(st.play_ms),
+             static_cast<unsigned long>(st.ring_drops),
+             static_cast<unsigned long>(st.i2s_errors),
+             static_cast<long>(st.last_i2s_err),
+             static_cast<unsigned long>(st.sample_rate_hz),
+             PIN_SPEAKER_PDM_OUT,
+             static_cast<double>(audioOutGetGain()));
+
+    char msg[320];
+    const int n = snprintf(
+        msg,
+        sizeof(msg),
+        "{\"type\":\"status\",\"battery\":%d,\"debug\":{"
+        "\"rx_bytes\":%lu,\"rx_frames\":%lu,\"rx_peak\":%ld,"
+        "\"ring_drops\":%lu,\"played_bytes\":%lu,\"i2s_errors\":%lu,"
+        "\"last_i2s_err\":%ld,\"play_ms\":%lu,\"sample_rate\":%lu,"
+        "\"gpio_dout\":%d,\"gain\":%.2f,\"state\":\"%s\"}}",
+        batt.percent,
+        static_cast<unsigned long>(st.rx_bytes),
+        static_cast<unsigned long>(st.rx_frames),
+        static_cast<long>(st.rx_peak),
+        static_cast<unsigned long>(st.ring_drops),
+        static_cast<unsigned long>(st.played_bytes),
+        static_cast<unsigned long>(st.i2s_errors),
+        static_cast<long>(st.last_i2s_err),
+        static_cast<unsigned long>(st.play_ms),
+        static_cast<unsigned long>(st.sample_rate_hz),
+        PIN_SPEAKER_PDM_OUT,
+        static_cast<double>(audioOutGetGain()),
+        dollStateName(g_state));
+    if (n > 0 && static_cast<size_t>(n) < sizeof(msg)) {
+        (void)netSendText(msg);
+    }
+}
+
 void enterKwsListen() {
     audioOutStopAndSilence();
     g_uplink_ring.reset();
@@ -183,6 +233,9 @@ void beginStreamingMic(bool via_boot_button) {
     wakeVadReset();
     g_ptt_started_turn = via_boot_button;
     g_vad_end_sent = false;
+    g_uplink_frames_sent = 0;
+    g_uplink_bytes_sent = 0;
+    g_uplink_peak_rms = 0.0f;
     g_last_activity_ms = millis();
     transitionTo(DollState::STREAMING);
 }
@@ -197,11 +250,17 @@ void flushRemainingUplinkAndSendEnd(const char* reason) {
         if (popped == 0 || !netSendBinary(g_ws_tx_chunk, popped)) {
             break;
         }
+        ++g_uplink_frames_sent;
+        g_uplink_bytes_sent += static_cast<uint32_t>(popped);
     }
     g_vad_end_sent = true;
     g_ptt_started_turn = false;
     netSendText(protocolFormatEnd());
-    DOLL_LOG("fsm", "%s -> sent {\"type\":\"end\"}", reason);
+    DOLL_LOG("fsm", "%s -> sent {\"type\":\"end\"} (uplink=%lu B in %lu frames, peak_rms=%.1f)",
+             reason,
+             static_cast<unsigned long>(g_uplink_bytes_sent),
+             static_cast<unsigned long>(g_uplink_frames_sent),
+             static_cast<double>(g_uplink_peak_rms));
 }
 
 // ============================================================================
@@ -269,6 +328,10 @@ void onWsText(const char* text, size_t len) {
 
         case ServerEventType::REPLY_START:
             // Rule #1: stop streaming mic and open playback pipeline
+            g_return_to_kws_after_reply = (g_state == DollState::KWS_LISTEN);
+            if (g_return_to_kws_after_reply) {
+                wakeSetNeuralActive(false);
+            }
             g_uplink_ring.reset();
             g_ptt_started_turn = false;
             g_vad_end_sent = true;
@@ -296,6 +359,10 @@ void onWsText(const char* text, size_t len) {
             g_error_blink_until_ms = millis() + kErrorBlinkDurationMs;
             powerSetLed(LedStatus::ERROR_BLINK);
             enterKwsListen();
+            break;
+
+        case ServerEventType::GAIN:
+            audioOutSetGain(static_cast<float>(ev.gain_percent) / 100.0f);
             break;
 
         default:
@@ -466,13 +533,18 @@ void appFsmTick() {
                         if (!netSendBinary(g_ws_tx_chunk, popped)) {
                             break;
                         }
+                        ++g_uplink_frames_sent;
+                        g_uplink_bytes_sent += static_cast<uint32_t>(popped);
                         g_last_activity_ms = millis();
                     }
                 }
 
                 // Hands-free post-wake Voice Activity Detector (cooperates with server endpointing)
+                const float rms = audioInComputeRms(g_mic_frame, got);
+                if (rms > g_uplink_peak_rms) {
+                    g_uplink_peak_rms = rms;
+                }
                 if (!g_vad_end_sent) {
-                    const float rms = audioInComputeRms(g_mic_frame, got);
                     const VadStatus vad = wakeVadUpdate(rms, AUDIO_FRAME_MS);
                     if (vad == VadStatus::END_OF_SPEECH) {
                         flushRemainingUplinkAndSendEnd("Hands-free VAD end-of-speech");
@@ -512,10 +584,15 @@ void appFsmTick() {
                 audioOutSilence();
                 audioInFlushDma();
                 g_reply_end_received = false;
+                sendPlaybackDebugReport();
 
                 if (g_server_idle_pending) {
                     g_server_idle_pending = false;
+                    g_return_to_kws_after_reply = false;
                     enterSniffSleep();
+                } else if (g_return_to_kws_after_reply) {
+                    g_return_to_kws_after_reply = false;
+                    enterKwsListen();
                 } else {
                     // Automatically resume listening hands-free for the child's answer (Rule #1)
                     beginStreamingMic(false);

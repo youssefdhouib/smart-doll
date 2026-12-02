@@ -119,6 +119,9 @@ ServerEvent protocolParseServerEvent(const char* text, size_t len) {
         ev.type = ServerEventType::IDLE;
     } else if (jsonContainsType(scratch, copy_len, "error")) {
         ev.type = ServerEventType::ERROR;
+    } else if (jsonContainsType(scratch, copy_len, "gain")) {
+        ev.type = ServerEventType::GAIN;
+        ev.gain_percent = jsonExtractUint(scratch, copy_len, "\"percent\"", 35U);
     }
 
     return ev;
@@ -132,6 +135,7 @@ const char* protocolEventTypeName(ServerEventType type) {
         case ServerEventType::REPLY_END:   return "reply_end";
         case ServerEventType::IDLE:        return "idle";
         case ServerEventType::ERROR:       return "error";
+        case ServerEventType::GAIN:        return "gain";
         default:                           return "unknown";
     }
 }
