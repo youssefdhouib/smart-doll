@@ -134,7 +134,7 @@ def run_in_process_protocol_verification(wav_path: Path) -> None:
                     f"({sum(len(f) for f in turn_frames)} B PCM)"
                 )
 
-                # 5. Forced PTT button release via {"type":"end"}
+                # 5. Hands-free VAD / PTT end-of-speech via {"type":"end"}
                 short_voice = pcm_prompt[: 16000]  # 0.5 s audio without trailing silence
                 for off in range(0, len(short_voice), CHUNK_BYTES):
                     ws.send_bytes(short_voice[off : off + CHUNK_BYTES])
@@ -142,7 +142,7 @@ def run_in_process_protocol_verification(wav_path: Path) -> None:
                 ptt_events, ptt_frames = read_reply_until_done(ws)
                 assert [e["type"] for e in ptt_events] == ["thinking", "reply_start", "reply_end"]
                 assert sum(len(f) for f in ptt_frames) > 0
-                print("[5/7] PTT release {\"type\":\"end\"} forced turn verified")
+                print("[5/7] Hands-free VAD {\"type\":\"end\"} forced turn verified")
 
                 # 6. Single-doll replacement: second connection closes first with code 4000 (Rule #6)
                 with client.websocket_connect(ws_url) as ws_newer:

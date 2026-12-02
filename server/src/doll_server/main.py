@@ -16,6 +16,7 @@ from .api.parent import build_parent_router
 from .api.ws import build_ws_router
 from .config import Settings
 from .core.conversation import Conversation
+from .debug_trace import DebugTrace
 from .doll_status import DollStatus
 from .parent.pairing import Pairing
 from .parent.service import ParentService
@@ -93,12 +94,13 @@ def create_app(
             log.info("models warmed up")
     app = FastAPI(title="Smart Doll server")
     doll = app.state.doll_status = DollStatus()  # shared: the doll's connection writes it, the parent API reads it
+    trace = app.state.debug_trace = DebugTrace()  # volatile RAM pipeline trace for live audio/STT/LLM/TTS/speaker debug
     app.include_router(build_router(conversation, settings))
-    app.include_router(build_ws_router(conversation, settings, doll))
+    app.include_router(build_ws_router(conversation, settings, doll, trace))
     if db is not None:
         pairing = app.state.pairing = Pairing(db)
         # A plain print: INFO log lines are not shown under uvicorn, and the parent must see this code.
         print(f"\n  Parent app pairing code: {pairing.new_code()}  (valid 10 minutes, works once)\n  Open http://<this-pc-address>:8000/app/ on the phone\n", flush=True)
-        app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings, pairing))
+        app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings, pairing, trace))
         app.mount("/app", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="parent-app")  # the parent web app
     return app

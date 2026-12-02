@@ -154,6 +154,11 @@ async function home() {
       h("div", { class: "row" }, h("div", {}, h("p", { class: "muted" }, "Time played today"), h("div", { class: "big" }, Math.round(mins), h("small", {}, limit ? ` / ${limit} min` : " min"))),
         h("div", { style: "text-align:right" }, h("p", { class: "muted" }, "Questions"), h("div", { class: "big" }, o.today.questions))),
       limit ? h("div", { class: "thread" + (pct >= 100 ? " full" : pct >= 80 ? " near" : ""), role: "img", "aria-label": `${Math.round(pct)} percent of the daily limit` }, h("span", { style: `width:${pct}%` })) : h("p", { class: "muted", style: "margin-top:8px" }, "No daily limit. You can set one in Settings.")),
+    h("a", { href: "#debug", style: "text-decoration:none;color:inherit" },
+      h("section", { class: "patch" },
+        h("div", { class: "row" },
+          h("div", {}, h("h3", {}, "Live Audio & Pipeline Debug"), h("p", { class: "muted" }, "Inspect mic recording, Whisper STT, LLM reply, Piper TTS, and ESP32 speaker output")),
+          h("strong", { style: "font-size:1.3rem;color:var(--math)" }, "›")))),
     h("h2", {}, "Subjects"), o.subjects.map(subjectPatch));
 }
 
@@ -215,6 +220,7 @@ async function settings() {
 async function more() {
   const link = (href, title, sub) => h("a", { href, style: "text-decoration:none;color:inherit" }, h("section", { class: "patch" }, h("h3", {}, title), h("p", { class: "muted" }, sub)));
   show(h("h1", { style: "margin-top:8px" }, "More"),
+    link("#debug", "Live Pipeline Debug", "Play mic & TTS audio, view Whisper transcript, LLM reply, and ESP32 speaker playback"),
     link("#questions", "Questions", "See the question bank and add your own"),
     link("#phones", "Phones", "Phones that can open this app"),
     h("section", { class: "patch" }, h("h3", {}, "This phone"), h("p", { class: "muted" }, "Sign out here. You can pair again with a new code."),
@@ -268,9 +274,209 @@ async function phones() {
   await load();
 }
 
+async function debug() {
+  let paused = false;
+  let lastSig = "";
+  let currentUrl = null;
+  const statusBox = h("div");
+  const msgBox = h("div");
+  const playerBox = h("section", { class: "patch dbg-player", hidden: true });
+  const turnsBox = h("div");
+  const eventsBox = h("div");
+
+  const playClip = async (turnId, kind, title) => {
+    msgBox.replaceChildren();
+    try {
+      const token = store.get();
+      const res = await fetch(`/api/v1/debug/audio/${turnId}/${kind}`, {
+        headers: token ? { Authorization: "Bearer " + token } : {},
+      });
+      if (!res.ok) throw new Error("Audio clip expired or unavailable");
+      const blob = await res.blob();
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(blob);
+      const audioEl = h("audio", { controls: true, autoplay: true, src: currentUrl });
+      playerBox.hidden = false;
+      playerBox.replaceChildren(
+        h("div", { class: "row" },
+          h("strong", {}, title),
+          h("button", { class: "quiet mini", onclick: () => { audioEl.pause(); playerBox.hidden = true; } }, "Close")),
+        audioEl);
+    } catch (e) {
+      msgBox.replaceChildren(errorBox(e));
+    }
+  };
+
+  const renderTurn = (t) => {
+    const inp = t.input || {};
+    const wh = t.whisper || {};
+    const lm = t.llm || {};
+    const tt = t.tts || {};
+    const spk = t.esp32;
+
+    const micCls = inp.bytes === 0 ? "" : inp.level === "good" ? "ok" : inp.level === "silence" || inp.level === "empty" ? "bad" : "warn";
+    const sttCls = t.mode === "ws" ? (wh.heard ? "ok" : "warn") : "";
+    const llmCls = lm.reply_text ? "ok" : "warn";
+    const ttsCls = tt.bytes > 0 && tt.peak > 100 ? "ok" : "bad";
+
+    let spkCls = "warn";
+    let spkSummary = "Waiting for ESP32 playback report (sent right after Red LED finishes)...";
+    if (spk) {
+      if (spk.rx_bytes === 0) {
+        spkCls = "bad";
+        spkSummary = "ESP32 received 0 bytes from server!";
+      } else if (spk.i2s_errors > 0 || spk.played_bytes === 0) {
+        spkCls = "bad";
+        spkSummary = `ESP32 I2S playback error! played=${spk.played_bytes} B, i2s_errors=${spk.i2s_errors} (err=${spk.last_i2s_err})`;
+      } else if (spk.rx_peak < 100) {
+        spkCls = "warn";
+        spkSummary = `ESP32 played ${spk.played_bytes} B, but signal peak was near-zero (${spk.rx_peak}).`;
+      } else {
+        spkCls = "ok";
+        spkSummary = `ESP32 played ${spk.played_bytes}/${spk.rx_bytes} B to GPIO ${spk.gpio_dout} PDM TX (peak=${spk.rx_peak}, drops=${spk.ring_drops}, i2s_err=0). If still silent, check RC filter / PAM8403 / speaker wiring.`;
+      }
+    }
+
+    const modeLabel = t.mode === "ws" ? "Voice Turn" : t.mode === "ws_open" ? "Lesson Opening" : "Speaker Test Beep";
+    return h("section", { class: "patch" },
+      h("div", { class: "row" },
+        h("h3", {}, `Turn #${t.id} · ${modeLabel}`),
+        h("span", { class: `dbg-tag ${t.status === "done" ? "ok" : t.status === "error" ? "bad" : "warn"}` }, t.status)),
+      h("p", { class: "muted" }, new Date(t.at).toLocaleTimeString()),
+      t.error ? h("div", { class: "error" }, "Error: " + t.error) : null,
+      h("div", { class: "dbg-steps" },
+        t.mode === "ws" ? h("div", { class: `dbg-step ${micCls}` },
+          h("div", { class: "dbg-step-head" },
+            h("strong", {}, "1. Mic Uplink (ESP32 → Server)"),
+            h("span", { class: `dbg-tag ${micCls}` }, `${inp.level || "none"} · ${inp.duration_s ?? 0}s`)),
+          h("p", { class: "dbg-meta" }, `bytes=${inp.bytes ?? 0} | rms=${inp.rms ?? 0} | peak=${inp.peak ?? 0}/32767`),
+          t.has_input_audio ? h("div", { class: "dbg-actions" },
+            h("button", { class: "quiet mini", onclick: () => playClip(t.id, "input", `Turn #${t.id} — Mic Recording Sent to Whisper`) }, "▶ Play My Voice")) : null) : null,
+
+        t.mode === "ws" ? h("div", { class: `dbg-step ${sttCls}` },
+          h("div", { class: "dbg-step-head" },
+            h("strong", {}, "2. Whisper STT"),
+            h("span", { class: `dbg-tag ${sttCls}` }, `${wh.stt_ms ?? 0} ms`)),
+          h("div", { class: "dbg-quote" }, wh.transcript ? `“${wh.transcript}”` : "(nothing heard / silence)")) : null,
+
+        h("div", { class: `dbg-step ${llmCls}` },
+          h("div", { class: "dbg-step-head" },
+            h("strong", {}, "3. Tutor / Qwen LLM Reply"),
+            h("span", { class: `dbg-tag ${llmCls}` }, `${lm.llm_ms ?? 0} ms`)),
+          h("div", { class: "dbg-quote" }, lm.reply_text ? `“${lm.reply_text}”` : "(no text)")),
+
+        h("div", { class: `dbg-step ${ttsCls}` },
+          h("div", { class: "dbg-step-head" },
+            h("strong", {}, "4. Piper TTS → Wi-Fi Downlink"),
+            h("span", { class: `dbg-tag ${ttsCls}` }, `${tt.duration_s ?? 0}s · ${tt.tts_ms ?? 0} ms`)),
+          h("p", { class: "dbg-meta" }, `bytes=${tt.bytes ?? 0} | frames=${tt.ws_frames ?? 0} | rms=${tt.rms ?? 0} | peak=${tt.peak ?? 0} | ttfa=${tt.ttfa_ms ?? 0}ms`),
+          t.has_reply_audio ? h("div", { class: "dbg-actions" },
+            h("button", { class: "quiet mini", onclick: () => playClip(t.id, "reply", `Turn #${t.id} — Doll Audio Sent to ESP32`) }, "▶ Play Doll Reply")) : null),
+
+        h("div", { class: `dbg-step ${spkCls}` },
+          h("div", { class: "dbg-step-head" },
+            h("strong", {}, "5. ESP32 Speaker Output"),
+            h("span", { class: `dbg-tag ${spkCls}` }, spk ? `${spk.played_bytes} B · ${spk.play_ms} ms` : "pending")),
+          h("p", { style: "margin:4px 0" }, spkSummary),
+          spk ? h("p", { class: "dbg-meta" }, `rx=${spk.rx_bytes}B (${spk.rx_frames}f, peak=${spk.rx_peak}) | played=${spk.played_bytes}B | drops=${spk.ring_drops} | i2s_err=${spk.i2s_errors} | sr=${spk.sample_rate}Hz | gain=${spk.gain}`) : null)));
+  };
+
+  const load = async (force = false) => {
+    if (paused && !force) return;
+    const data = await api("/debug/trace");
+    const online = data.doll?.online;
+    pill.hidden = false; pill.className = "pill " + (online ? "on" : "off");
+    pill.replaceChildren(h("span", { class: "led" }), online ? "Awake" : "Asleep");
+
+    const sig = JSON.stringify({ d: data.doll, e: data.esp32, t: data.turns, ev: data.events });
+    if (!force && sig === lastSig) return;
+    lastSig = sig;
+
+    const spk = data.esp32;
+    statusBox.replaceChildren(
+      h("p", { class: "muted" },
+        (online ? "Doll WebSocket: CONNECTED" : "Doll WebSocket: OFFLINE") +
+        (data.doll?.battery_percent != null ? ` · battery ${data.doll.battery_percent}%` : "") +
+        (spk ? ` · last ESP32 playback: ${spk.played_bytes}/${spk.rx_bytes} B (GPIO ${spk.gpio_dout}, i2s_err=${spk.i2s_errors})` : "")));
+
+    turnsBox.replaceChildren(...(data.turns.length
+      ? data.turns.map(renderTurn)
+      : [h("section", { class: "patch empty" }, h("h3", {}, "No turns captured yet"), h("p", {}, "Say “Hey Jarvis” or tap “Send Test Beep” above to trace every step live."))]));
+
+    eventsBox.replaceChildren(
+      h("details", { class: "patch" },
+        h("summary", {}, `Live WebSocket Events (${data.events.length})`),
+        data.events.length
+          ? h("ul", { class: "plain" }, data.events.map((ev) => h("li", {},
+              h("span", { class: "dbg-tag" }, ev.kind), " ",
+              h("span", {}, ev.message), " ",
+              h("span", { class: "muted" }, new Date(ev.at).toLocaleTimeString()))))
+          : h("p", { class: "muted" }, "No events yet.")));
+  };
+
+  const beepBtn = h("button", { class: "mini" }, "Send Test Beep to Speaker");
+  beepBtn.addEventListener("click", async () => {
+    beepBtn.disabled = true; msgBox.replaceChildren();
+    try {
+      const r = await api("/debug/beep", { method: "POST" });
+      msgBox.replaceChildren(h("div", { class: "ok", role: "status" }, `Sent ${r.bytes} B (${r.frames} frames) 440→660→880 Hz chime to doll!`));
+      await load(true);
+    } catch (e) {
+      msgBox.replaceChildren(errorBox(e));
+    }
+    beepBtn.disabled = false;
+  });
+
+  const pauseBtn = h("button", { class: "quiet mini" }, "Pause Refresh");
+  pauseBtn.addEventListener("click", () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "Resume Refresh" : "Pause Refresh";
+  });
+
+  const clearBtn = h("button", { class: "quiet mini" }, "Clear");
+  clearBtn.addEventListener("click", async () => {
+    await api("/debug/clear", { method: "POST" });
+    lastSig = "";
+    await load(true);
+  });
+
+  const gainVal = h("strong", {}, "35%");
+  const gainSlider = h("input", {
+    type: "range", min: "5", max: "100", step: "5", value: "35",
+    "aria-label": "Speaker digital volume",
+    oninput: (e) => { gainVal.textContent = e.target.value + "%"; },
+    onchange: async (e) => {
+      msgBox.replaceChildren();
+      try {
+        const r = await api("/debug/gain?percent=" + encodeURIComponent(e.target.value), { method: "POST" });
+        msgBox.replaceChildren(h("div", { class: "ok", role: "status" }, `Speaker volume set to ${r.percent}% — lower it if voice clips/drowns, raise it if too quiet.`));
+      } catch (err) {
+        msgBox.replaceChildren(errorBox(err));
+      }
+    },
+  });
+
+  show(
+    h("p", {}, h("a", { href: "#home" }, "‹ Home")),
+    h("h1", {}, "Live Pipeline Debug"),
+    h("p", { class: "muted" }, "RAM-only live diagnostics (never saved to database). Verify mic audio, Whisper STT, LLM reply, Piper TTS, and ESP32 speaker playback."),
+    h("section", { class: "patch" },
+      statusBox,
+      h("div", { class: "row", style: "margin-top:8px" }, h("span", { class: "muted" }, "Speaker Volume (clean PAM8403 sweet spot: 20%–45%)"), gainVal),
+      gainSlider,
+      h("div", { class: "dbg-actions" }, beepBtn, pauseBtn, h("button", { class: "quiet mini", onclick: () => load(true) }, "Refresh"), clearBtn),
+      msgBox),
+    playerBox,
+    turnsBox,
+    eventsBox);
+
+  await load(true);
+  timer = setInterval(() => { load(false).catch(() => {}); }, 2500);
+}
+
 // ---- routing ---------------------------------------------------------------------------------------------
 
-const ROUTES = { home, progress, alerts, settings, more, questions, phones, pair };
+const ROUTES = { home, progress, alerts, settings, more, questions, phones, debug, pair };
 async function route() {
   clearInterval(timer);
   view.classList.remove("refreshing");
@@ -278,7 +484,7 @@ async function route() {
   if (!store.get() && name !== "pair") { location.hash = "#pair"; return; }
   const screen = ROUTES[name] || home;
   tabs.hidden = name === "pair";
-  tabs.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + (["questions", "phones"].includes(name) ? "more" : name)));
+  tabs.querySelectorAll("a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + (["questions", "phones", "debug"].includes(name) ? "more" : name)));
   try { await screen(); window.scrollTo(0, 0); if (name === "home") timer = setInterval(() => { view.classList.add("refreshing"); home().catch(() => {}); }, 15000); }
   catch (e) {
     if (e instanceof Unauthorized) { location.hash = "#pair"; return; }

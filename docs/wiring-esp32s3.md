@@ -14,7 +14,7 @@ This guide documents the confirmed Sfax bench and prototype wiring for the **`ES
 | **Microphone (Ears)** | `INMP441` MEMS I2S Mic | `I2S_NUM_1` (Standard Philips RX) | `VDD → 3V3`, `GND → GND`, `L/R → GND` (Left), `SCK → GPIO 42`, `WS → GPIO 40`, `SD → GPIO 41` |
 | **Speaker (Mouth — Default)** | `1 kΩ` + `10 nF` RC Filter → `LM386` (or `FIT0449`) → `8 Ω` Speaker | `I2S_NUM_0` (One-Line DAC PDM TX) | `DOUT → GPIO 6` → `1 kΩ` series → `LM386 IN` (`10 nF` to `GND`, $f_c \approx 15.92\text{ kHz}$) |
 | **Speaker (Optional I2S DAC)** | `GY-PCM5102` + `PAM8403` (`SPEAKER_OUTPUT_MODE = 0`) | `I2S_NUM_0` (Standard Philips TX) | `BCK → GPIO 15`, `WS → GPIO 16`, `DOUT → GPIO 7`, `XSMT → GPIO 17` |
-| **Wake / Push-to-Talk** | Onboard `BOOT` button or parallel doll belly switch | `GPIO 0` (`INPUT_PULLUP`) | Active-LOW (`GPIO 0` ↔ `GND`), `30 ms` debounce, also Light Sleep wakeup source |
+| **Wake Word & VAD (100% Buttonless)** | Embedded INT8 `"Hey Jarvis"` TFLite Micro CNN (`Core 0`) | `I2S_NUM_1` + `8 MB` OPI PSRAM | **Zero external button wiring required**; onboard PCB `BOOT` (`GPIO 0`) is optional bench shortcut only |
 | **Status RGB LED** | Onboard WS2812 Addressable LED | RMT / `rgbLedWrite` | `GPIO 48` |
 | **Battery Monitor (Optional)** | `2 × 100 kΩ` resistor divider from Li-ion `VBAT` | `ADC1_CH0` | Divider midpoint → `GPIO 1` (bench USB mode auto-detected if `< 0.3 V`) |
 
@@ -69,5 +69,17 @@ Li-ion Cell + (3.0 V .. 4.2 V) ──[ 100 kΩ ]──┬──> ESP32-S3 GPIO 1
 | **Solid Purple** | `THINKING` / `WAIT_GREETING` | Server is running STT → Tutor/LLM → TTS (microphone paused) |
 | **Solid Green** | `SPEAKING` | Playing streamed TTS audio from `512 KB` OPI PSRAM ring buffer |
 | **Blinking Red** | `ERROR` | Server reported a speech engine error (connection kept alive) |
-| **Dim Amber** | `PARKED_REPLACED` | Disconnected with close code `4000` (newer connection took over); press `GPIO 0` to reconnect |
-| **Off** | `SLEEPING` | Disconnected cleanly (Parent App shows **Asleep**); press `GPIO 0` to wake |
+| **Dim Amber** | `PARKED_REPLACED` | Disconnected with close code `4000` (newer connection took over); say **`"Hey Jarvis"`** (or tap onboard `BOOT`) to reconnect |
+| **Off** | `SLEEPING` | Wi-Fi OFF (`80 MHz` Acoustic Sniff Sleep — Parent App shows **Asleep**); say **`"Hey Jarvis"`** to wake hands-free (`80 MHz → 240 MHz` neural check) |
+
+---
+
+## 4. Hands-Free Wake Word & Sensitivity Tuning (`firmware/include/config.h`)
+
+* **Spoken Wake Phrase:** **`"Hey Jarvis"`** (embedded `52 KB` INT8 `microWakeWord v2` streaming CNN running on Core 0 with `36 KB` tensor arena + `8 KB` resource-variable arena in OPI PSRAM).
+* **Zero External Button Required:** The doll wakes from `KWS_LISTEN`, `SLEEPING`, and `PARKED_REPLACED` **purely by voice**. The onboard PCB `BOOT` button (`GPIO 0`, `ENABLE_BOOT_BUTTON_SHORTCUT = 1`) is only an optional bench convenience.
+* **Key Tuning Macros in [`firmware/include/config.h`](../firmware/include/config.h):**
+  * `WAKE_PROB_THRESHOLD` (default `0.90f`, manifest `0.97`): lower slightly (e.g. `0.84f`) if children speak softly, raise toward `0.95f` in very noisy rooms.
+  * `WAKE_COOLDOWN_MS` (default `1500UL`): post-trigger refractory window preventing duplicate wakes.
+  * `VAD_END_SILENCE_MS` (`900UL`) & `VAD_HANGOVER_MS` (`300UL`): automatically sends `{"type":"end"}` after the child finishes speaking (`POST_WAKE_SPEECH_START_MS = 4000UL` if silent after wake).
+  * `SNIFF_WAKE_SNR_RATIO` (`3.0f`) & `SNIFF_VERIFY_WINDOW_MS` (`3000UL`): controls Stage-1 (`80 MHz`) acoustic sniff sensitivity and Stage-2 (`240 MHz`) neural wake verification window while Wi-Fi is OFF.

@@ -148,6 +148,29 @@ input[type=range] { padding: 0; min-height: 32px; accent-color: var(--math); bor
 .empty svg { width: 56px; height: 56px; opacity: .8; }
 details summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }
 
+/* Live Debug pipeline trace */
+.dbg-steps { display: grid; gap: 8px; margin-top: 10px; }
+.dbg-step {
+  background: var(--bg); border-radius: 12px; padding: 10px 12px; border-left: 4px solid var(--stitch);
+}
+.dbg-step.ok { border-left-color: var(--good); }
+.dbg-step.warn { border-left-color: var(--warn); }
+.dbg-step.bad { border-left-color: var(--bad); }
+.dbg-step-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dbg-tag {
+  display: inline-block; font-size: .75rem; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: var(--paper); color: var(--muted);
+}
+.dbg-tag.ok { color: var(--good); } .dbg-tag.warn { color: var(--warn); } .dbg-tag.bad { color: var(--bad); }
+.dbg-quote {
+  margin: 6px 0 2px; padding: 8px 10px; border-radius: 8px; background: var(--paper);
+  font-weight: 700; word-break: break-word;
+}
+.dbg-meta { font-size: .82rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.dbg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+button.mini { min-height: 36px; padding: 6px 12px; font-size: .85rem; border-radius: 10px; }
+.dbg-player audio { width: 100%; margin-top: 8px; }
+
 :focus-visible { outline: 3px solid var(--star); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .thread > span { transition: width .5s ease; }

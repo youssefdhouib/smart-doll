@@ -48,7 +48,7 @@
 #define I2S_SPK_DMA_BUF_LEN         AUDIO_FRAME_SAMPLES
 
 // ============================================================================
-// Confirmed Sfax ESP32-S3 N16R8 Pinout
+// Confirmed Sfax ESP32-S3 N16R8 Pinout (Zero External Button Required)
 // ============================================================================
 // INMP441 Digital MEMS Microphone -> I2S_NUM_1 (L/R tied to GND -> Left slot)
 #define PIN_MIC_SCK                 42
@@ -69,12 +69,20 @@
 #define PIN_SPEAKER_PDM_OUT         6
 
 // Optional External I2S DAC pins on I2S_NUM_0 (used only when SPEAKER_OUTPUT_MODE == MODE_EXTERNAL_I2S_DAC)
-#define PIN_DAC_BCK                 15
-#define PIN_DAC_WS                  16
+// (Avoids GPIOs 15/16/17 which drive our 3 breadboard status LEDs, and 35/36/37 used by OPI PSRAM)
+#define PIN_DAC_BCK                 12
+#define PIN_DAC_WS                  13
 #define PIN_DAC_DOUT                7
-#define PIN_DAC_XSMT                17
+#define PIN_DAC_XSMT                14
 
-// Push-to-Talk / Wake Button -> Onboard BOOT button or parallel belly switch (Active-LOW, INPUT_PULLUP)
+// 3 External Breadboard Status LEDs (each through 220 ohm resistor to GND)
+#define ENABLE_EXTERNAL_STATUS_LEDS 1
+#define PIN_LED_GREEN               16      // Listening / Ready (confirmed breadboard pin)
+#define PIN_LED_YELLOW              15      // Thinking / Connecting (confirmed breadboard pin)
+#define PIN_LED_RED                 17      // Speaking / Error (confirmed breadboard pin)
+
+// Optional onboard PCB BOOT button (GPIO 0, Active-LOW) — bench convenience only, no external switch needed
+#define ENABLE_BOOT_BUTTON_SHORTCUT 1
 #define PIN_WAKE_BUTTON             0
 #define WAKE_BUTTON_DEBOUNCE_MS     30UL
 
@@ -100,32 +108,59 @@
 #define DOWNLINK_RING_BUFFER_BYTES  524288U // 512 KB (~16.38 s of 16 kHz 16-bit PCM)
 
 // ============================================================================
-// Audio Conditioning, Wake Detector, Sleep & Network Timings
+// On-Device INT8 Neural Wake Word (microWakeWord v2 "Hey Jarvis" on Core 0)
 // ============================================================================
-// INMP441 24-bit left-aligned in 32-bit slot: >> 14 gives clean +12 dB voice boost over >> 16
+#define WAKE_WORD_PHRASE            "Hey Jarvis"
+#define WAKE_FEATURE_SIZE           40U     // 40-channel Mel filterbank
+#define WAKE_FEATURE_DURATION_MS    30U     // 30 ms analysis window (480 samples)
+#define WAKE_FEATURE_STEP_MS        10U     // 10 ms stride (2 feature slices per 20 ms frame)
+#define WAKE_SLIDING_WINDOW_SIZE    5U      // Matches hey_jarvis.json manifest
+#define WAKE_MIN_WARMUP_SLICES      74U     // Ignore initial startup transient (~0.74 s)
+#define WAKE_PROB_THRESHOLD         0.90f   // Tunable [0.80..0.97]; manifest cutoff is 0.97
+#define WAKE_COOLDOWN_MS            1500UL  // Post-trigger refractory cooldown
+#define WAKE_TENSOR_ARENA_BYTES     36864U  // 36 KB in OPI PSRAM (manifest minimum: 22,860 B)
+#define WAKE_VAR_ARENA_BYTES        8192U   // 8 KB in OPI PSRAM for MicroResourceVariables
+#define WAKE_TASK_CORE              0       // Dedicated Core 0 inference worker
+#define WAKE_TASK_STACK_BYTES       8192U
+#define WAKE_TASK_PRIORITY          3
+#define WAKE_PCM_QUEUE_FRAMES       32U     // 32 x 20 ms = 640 ms Core 1 -> Core 0 queue
+
+// ============================================================================
+// Hands-Free Post-Wake End-of-Speech VAD
+// ============================================================================
+#define POST_WAKE_SPEECH_START_MS   4000UL  // Max wait for child to start talking after wake
+#define VAD_SPEECH_SNR_RATIO        2.5f    // Speech frame RMS > noise_floor * 2.5
+#define VAD_MIN_SPEECH_RMS          320.0f  // Minimum voiced RMS (aligned with server VAD_MIN_RMS=300)
+#define VAD_END_SILENCE_MS          900UL   // Sustained post-speech silence -> send {"type":"end"}
+#define VAD_HANGOVER_MS             300UL   // Bridges brief inter-word pauses
+#define VAD_MAX_UTTERANCE_MS        10000UL // Hard 10 s safety cap per utterance
+
+// ============================================================================
+// Buttonless Two-Stage Acoustic Sniff Sleep (80 MHz Sniff -> 240 MHz Neural Verify)
+// ============================================================================
+#define IDLE_SLEEP_TIMEOUT_MS       180000UL // 180 s inactivity -> enter Sniff Sleep (Wi-Fi OFF)
+#define CPU_FREQ_ACTIVE_MHZ         240U
+#define CPU_FREQ_SNIFF_MHZ          80U
+#define SNIFF_WAKE_SNR_RATIO        3.0f     // Stage 1 energy threshold: 3x ambient noise floor
+#define SNIFF_WAKE_MIN_RMS          400.0f
+#define SNIFF_CONSECUTIVE_FRAMES    2U       // 2 consecutive 20 ms frames -> Stage 2 neural check
+#define SNIFF_VERIFY_WINDOW_MS      3000UL   // 3.0 s neural verification window at 240 MHz
+#define SNIFF_PREROLL_FRAMES        15U      // 300 ms pre-roll ring so first syllable is never clipped
+
+// ============================================================================
+// Audio Conditioning & Network Timings (matching docs/protocol.md)
+// ============================================================================
 #define INMP441_SHIFT_BITS          14
 #define INMP441_SETTLE_DISCARD_MS   50UL
-#define SPEAKER_DIGITAL_GAIN        1.0f
+// Clean unclipped gain for PAM8403 (24 dB fixed gain on 3.3 V rail); tunable live in Parent App #debug
+#define SPEAKER_DIGITAL_GAIN        0.35f
 
-// Dual-mode wake trigger: hardware button is always active; acoustic wake is switchable
-#define ENABLE_ACOUSTIC_WAKE        1
-#define WAKE_RMS_THRESHOLD          650.0f  // Minimum speech RMS above noise floor (matches server VAD >= 300)
-#define WAKE_SNR_RATIO              2.5f    // Frame RMS must exceed noise floor by 2.5x
-#define WAKE_ZCR_MIN                0.02f   // Reject pure DC / sub-bass thumps
-#define WAKE_ZCR_MAX                0.35f   // Reject broadband hiss / high-freq static
-#define WAKE_MIN_ACTIVE_FRAMES      8U      // ~160 ms of voiced energy to trigger hands-free wake
-
-// Protocol & lifecycle timers (matching docs/protocol.md)
 #define BATTERY_REPORT_INTERVAL_MS  300000UL // Report battery every 5 minutes
-#define IDLE_SLEEP_TIMEOUT_MS       120000UL // Enter light sleep after 120 s of inactivity
 #define HEALTH_CHECK_TIMEOUT_MS     2000U
 #define WIFI_CONNECT_TIMEOUT_MS     15000UL
 #define RECONNECT_BACKOFF_MIN_MS    1000UL
 #define RECONNECT_BACKOFF_MID_MS    2000UL
 #define RECONNECT_BACKOFF_MAX_MS    5000UL
-#define WS_HEARTBEAT_PING_MS        15000UL  // Client keepalive (server also pings every 20 s)
-#define WS_HEARTBEAT_PONG_MS        5000UL
-#define WS_HEARTBEAT_RETRIES        2U
 
 // ============================================================================
 // Debug Logging (Non-blocking USB Serial)

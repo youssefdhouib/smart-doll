@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel
 
 from ..config import Settings
+from ..debug_trace import DebugTrace
 from ..parent.pairing import Pairing
 from ..parent.service import ParentService, ValidationError
 
@@ -40,7 +41,12 @@ class NewQuestion(BaseModel):
     explanation: str
 
 
-def build_parent_router(service: ParentService, settings: Settings, pairing: Pairing | None = None) -> APIRouter:
+def build_parent_router(
+    service: ParentService,
+    settings: Settings,
+    pairing: Pairing | None = None,
+    trace: DebugTrace | None = None,
+) -> APIRouter:
     def require_parent(authorization: str | None = Header(default=None)) -> None:
         """The server's own PARENT_TOKEN, or the token a phone got by pairing."""
         if authorization and secrets.compare_digest(authorization, f"Bearer {settings.parent_token}"):
@@ -117,6 +123,49 @@ def build_parent_router(service: ParentService, settings: Settings, pairing: Pai
             return service.add_question(body.model_dump())
         except ValidationError as error:
             raise refused(error) from error
+
+    if trace is not None:
+
+        @router.get("/debug/trace")
+        def debug_trace() -> dict:
+            """In-memory live audio & AI pipeline trace (volatile RAM only, never saved to SQLite)."""
+            return {
+                "doll": service.overview()["doll"],
+                **trace.snapshot(),
+            }
+
+        @router.get("/debug/audio/{turn_id}/{kind}")
+        def debug_audio(turn_id: int, kind: str) -> Response:
+            if kind not in ("input", "reply"):
+                raise HTTPException(status_code=400, detail="kind must be input or reply")
+            wav = trace.get_audio(turn_id, kind)
+            if wav is None:
+                raise HTTPException(status_code=404, detail="audio snapshot expired or unavailable")
+            return Response(content=wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+        @router.post("/debug/beep")
+        async def debug_beep() -> dict:
+            sender = trace.get_beep_sender()
+            if sender is None:
+                raise HTTPException(status_code=409, detail="Doll is not connected on WebSocket")
+            try:
+                return await sender()
+            except Exception as exc:
+                raise HTTPException(status_code=502, detail=f"Failed to send test beep: {exc}") from exc
+
+        @router.post("/debug/gain")
+        async def debug_gain(percent: int = Query(..., ge=5, le=100)) -> dict:
+            sender = trace.get_gain_sender()
+            if sender is None:
+                raise HTTPException(status_code=409, detail="Doll is not connected on WebSocket")
+            try:
+                return await sender(percent)
+            except Exception as exc:
+                raise HTTPException(status_code=502, detail=f"Failed to update gain: {exc}") from exc
+
+        @router.post("/debug/clear", status_code=204)
+        def debug_clear() -> None:
+            trace.clear()
 
     top = APIRouter()
     top.include_router(open_router)  # /pair is open: the code is the proof
