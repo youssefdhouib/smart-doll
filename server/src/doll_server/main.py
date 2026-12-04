@@ -59,7 +59,7 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
 
     if settings.tutor_mode == "chat":
         guard = lambda text: g.reply if (g := check(text)) else None
-        return Conversation(stt, llm, tts, responder=ChatResponder(llm, guard=guard), sentence_filter=safety)
+        return Conversation(stt, llm, tts, responder=ChatResponder(llm, guard=guard), sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms)
 
     from .tutor.questions import QuestionBank
     from .tutor.session import TutorResponder
@@ -75,8 +75,8 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         from .tutor.companion import CompanionResponder
 
         companion = CompanionResponder(tutor, llm, offer_after=settings.talk_offer_after)
-        return Conversation(stt, llm, tts, responder=companion, sentence_filter=safety)
-    return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety)
+        return Conversation(stt, llm, tts, responder=companion, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms)
+    return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms)
 
 
 def create_app(

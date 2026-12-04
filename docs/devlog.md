@@ -615,3 +615,13 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Found, not yet fixed.**
 - When nobody speaks, the doll still sends 8 s of near-silence (rms ~200) and Whisper invents sentences from it, once with a swear word ("Shit. This is it..."). The doll's answer was harmless, but quiet recordings should be treated as "not heard" before speech recognition.
 - During the test the speaker went silent once although the doll reported every reply played with 0 drops and 0 errors: a wire or amplifier power problem, not the code.
+
+## Step 20: Silence is not speech  (2026-12-04)
+
+**Problem.** When nobody spoke, the doll still sent up to 8 s of near-silence and Whisper turned it into invented sentences, once with a swear word. The doll then answered something nobody said.
+
+**What changed (server).** Before speech recognition, the server measures the loudest 100 ms of the recording. If even that is below `STT_MIN_SPEECH_RMS` (600, 16-bit RMS), nobody spoke: Whisper is not run, the turn counts as "not heard" (the doll says its usual "take your time" / "say it again" line, and it counts towards the silent turns that put the doll to sleep). The loudest stretch is used, not the average, so one loud word in a long quiet clip still counts.
+
+**Why 600.** The user's last three real recordings from the doll's mic had a loudest 100 ms of 2057 to 4301; the clips Whisper invented text from averaged about 200 over the whole clip. 600 is twice the end-of-speech threshold (`VAD_MIN_RMS` 300). A child speaking very softly or far from the doll could fall below it; the value can be lowered in `.env`, and 0 turns the check off.
+
+**Checks.** 4 new tests (the loudest window is measured; an 8 s quiet clip with a fake swear-word transcript gives "not heard" without calling Whisper or the language model, in both modes; speech above the cutoff is transcribed; no cutoff = old behaviour). Suite 846 passed. Not yet tried by voice on the doll.

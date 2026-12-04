@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     vad_min_rms: float = 300.0  # quietest sound counted as speech (16-bit RMS); tune with the real mic
     vad_end_silence_ms: int = 1200  # children pause mid-sentence; 700 cut them off in the first voice test
     vad_no_speech_ms: int = 10000  # a little longer than the doll's own 8 s thinking time, so the doll decides
+    # Whisper invents sentences from near-silence (once even a swear word). If the loudest 100 ms of a recording is below
+    # this (16-bit RMS), nobody spoke: the turn counts as "not heard" and Whisper is not run. Real speech from the doll's
+    # mic measured 2000-4300; the clips Whisper invented text from averaged ~200 over the whole clip. 0 = always transcribe.
+    stt_min_speech_rms: float = 600.0
     max_silent_turns: int = 3  # first "take your time", then the question again, then the server sends "idle" and waits for the doll's "start"
 
     # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's

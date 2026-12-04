@@ -1,8 +1,10 @@
 import threading
 import time
 
+import numpy as np
+
 from doll_server.core.audio import SAMPLE_RATE
-from doll_server.core.conversation import NOT_HEARD, Conversation, clean_for_speech
+from doll_server.core.conversation import NOT_HEARD, Conversation, clean_for_speech, loudest_rms
 
 from .fakes import FakeLLM, FakeSTT, FakeTTS
 
@@ -13,6 +15,50 @@ FAKE_AUDIO_16K = 146  # FakeTTS makes 100 samples at 22.05 kHz = 73 samples at 1
 def make(stt=None, llm=None, tts=None):
     stt, llm, tts = stt or FakeSTT(), llm or FakeLLM(), tts or FakeTTS()
     return Conversation(stt, llm, tts), stt, llm, tts
+
+
+def tone(amplitude: int, seconds: float = 1.0) -> bytes:
+    """A square wave: its RMS equals the amplitude."""
+    n = int(16_000 * seconds)
+    return np.array([amplitude if (i // 20) % 2 else -amplitude for i in range(n)], dtype=np.int16).tobytes()
+
+
+# ---- Too quiet to be speech: Whisper is not asked -------------------------------------------
+
+
+def test_the_loudest_window_is_measured_not_the_average():
+    quiet = tone(100, 3.0)
+    one_word = quiet + tone(2000, 0.3) + quiet  # a long quiet clip with one loud word: the average is low
+    assert loudest_rms(quiet, 16_000) == 100.0
+    assert loudest_rms(one_word, 16_000) == 2000.0
+    assert loudest_rms(b"", 16_000) == 0.0
+    assert loudest_rms(tone(700, 0.01), 16_000) == 700.0  # shorter than one window
+
+
+def test_a_near_silent_recording_is_not_heard_and_whisper_is_not_run():
+    stt, llm = FakeSTT("Shit. This is it."), FakeLLM()
+    conv = Conversation(stt, llm, FakeTTS(), min_speech_rms=600)
+
+    result = conv.respond(tone(200, 8.0), 16_000)
+    assert stt.calls == [] and llm.prompts == []
+    assert result.transcript == "" and result.reply_text == NOT_HEARD
+
+    turn = conv.stream(tone(200, 8.0), 16_000)
+    assert [s.text for s in turn] == [NOT_HEARD] and turn.transcript == ""
+    assert stt.calls == []
+
+
+def test_speech_above_the_cutoff_is_transcribed():
+    stt = FakeSTT()
+    conv = Conversation(stt, FakeLLM(), FakeTTS(), min_speech_rms=600)
+    assert conv.respond(tone(200, 2.0) + tone(1500, 0.5), 16_000).transcript == "what is two plus three"
+    assert len(stt.calls) == 1
+
+
+def test_without_a_cutoff_even_silence_is_transcribed():
+    stt = FakeSTT()
+    make(stt=stt)[0].respond(PCM, 16_000)  # PCM is pure silence
+    assert len(stt.calls) == 1
 
 
 # ---- Phase 1: respond() --------------------------------------------------------------------
