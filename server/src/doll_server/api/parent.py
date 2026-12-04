@@ -102,6 +102,14 @@ def build_parent_router(
     def alerts(limit: int = Query(50, ge=1, le=500)) -> list[dict]:
         return service.alerts(limit)
 
+    @router.get("/alerts/{alert_id}/audio")
+    def alert_audio(alert_id: int) -> Response:
+        """The child's voice for this alert (WAV). Only for a paired phone; never cached by the phone's browser."""
+        wav = service.alert_audio(alert_id)
+        if wav is None:
+            raise HTTPException(status_code=404, detail="no recording for this alert")
+        return Response(content=wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
     @router.delete("/alerts/{alert_id}", status_code=204)
     def delete_alert(alert_id: int) -> None:
         if not service.delete_alert(alert_id):

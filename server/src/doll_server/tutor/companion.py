@@ -87,6 +87,9 @@ class CompanionResponder:
     def said_goodbye(self) -> bool:
         return self._bye
 
+    def take_alert_id(self) -> int | None:
+        return self._tutor.take_alert_id()  # the lesson records every alert, in talk and in game
+
     @property
     def mode(self) -> str:
         return self._mode

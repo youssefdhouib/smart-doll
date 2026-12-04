@@ -93,7 +93,10 @@ grown-up; this is how the grown-up finds out. `said` is what speech recognition 
 answered. **Only sentences that raised an alert are stored, never ordinary talk, and each alert is deleted after 30 days.** Older
 alerts may have empty `said`/`reply`. Times are UTC (ISO 8601): show them in the phone's time zone.
 
-`DELETE /alerts/{id}` deletes one alert (`204`, or `404` if there is no such alert); `DELETE /alerts` deletes all of them and returns
+Each alert also has `has_audio`: `GET /alerts/{id}/audio` returns the child's voice for that alert as a WAV (`404` if there is
+none). It is sent with `Cache-Control: no-store`; the app plays it from memory. A recording is deleted with its alert.
+
+`DELETE /alerts/{id}` deletes one alert and its recording (`204`, or `404` if there is no such alert); `DELETE /alerts` deletes all of them and returns
 `{"deleted": n}`.
 
 ## Errors

@@ -645,3 +645,24 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Checks.** 21 new tests (the model's word is read and anything else counts as ordinary; short answers and right quiz answers are not checked; a model failure never stops the doll; phrases first without a model call; one model call per sentence even in the game; the safe reply and an alert with the sentence in talk and game; 30-day deletion; delete one or all, with the phone's token; an old database gets the new columns). 3 tests that checked the old rule "never the child's words" now check the new one. Suite 867 passed.
 
 **Found.** After a power cut, Ollama started by hand crashed once on the first request with "out of GPU memory" (Vulkan); the restart worked. The PC also came back on the home Wi-Fi instead of its hotspot, so the doll cannot reach it until the hotspot is on again.
+
+## Step 22: No alert for "Let's do it", and the child's voice with each alert  (2026-12-04)
+
+**Problem 1, found in the voice test.** The user answered the doll's "talk or play?" with "Let's do it." The fixed phrases found nothing, the model check was asked, and qwen2.5:3b answered `serious`: the doll said "I am so sorry. This is important. Please tell a grown-up..." and a `serious` alert was saved. Without context, a 3B model guesses on very short sentences. Adding 18 short everyday replies to the benchmark reproduced it: "Let's do it", "I did it" and "Okay I will" were called `serious` (4/37 false alerts).
+
+**Tried.** Putting `none` first in the list and telling the model "most of what children say is none; if short or unclear, answer none": worse (5/37 false: "Stop it please" and "Make it scary" also `serious`). Reverted.
+
+**Fix.** Sentences under 5 words are no longer sent to the model. Short cries for help are caught by the fixed phrases instead ("he hits me", "I want to die", "help me", "I am scared", "nobody loves me": a test checks each). The list order stays; the line "most of what children say is none" stays. Result on 58 sentences: **20/21 worrying caught, 1/37 false alert** ("No I don't want to", 5 words, called `isolation`), ~140 ms median.
+
+**Problem 2, asked by the user: the child's voice with the alert, for better traceability** (speech recognition can be wrong, as "Let's do it" showed; the parent can now hear what was really said).
+- When a turn raises an alert, the recording the doll sent for that turn is saved as `server/data/alert_audio/<alert id>.wav` (on the PC only, git-ignored). Ordinary talk is still never recorded.
+- A recording lives exactly as long as its alert: deleted with it by the parent (one or all), or after 30 days (recordings without an alert are removed whenever the alerts are read).
+- API: `GET /api/v1/alerts/{id}/audio` (paired phone only, `no-store`, only this child's alerts); each alert has `has_audio`.
+- Parent app: "▶ Hear what your child said" under the sentence. The phone fetches the recording with its token and plays it from memory; nothing is saved on the phone.
+- `ALERT_AUDIO=false` keeps the words only.
+
+**Bug made and fixed on the way.** Inserting the new method into `Conversation.__init__` cut the line that creates the turn lock, so the whole test suite hung; a per-file run showed `no attribute '_lock'`. Fixed before any commit.
+
+**Checks.** 11 new tests (short replies such as "Let's do it." never reach the model; short cries for help still caught; the voice is kept for an alert turn and not for ordinary turns before or after; the phone hears it only with its token, and deleting the alert deletes it; recordings go with alerts after 30 days and on "delete all"; another child's recording is never served; alerts still work without recordings). Suite 878 passed.
+
+**Privacy.** This stores children's voices on the PC. It needs the parents' written consent like any recording of a child (team rule), and the README/consent text must say so before testing with a child.

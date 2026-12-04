@@ -38,6 +38,7 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
     from .engines.ollama_llm import OllamaLLM
     from .engines.piper_tts import PiperTTS
     from .engines.whisper_stt import WhisperSTT
+    from .storage.recordings import AlertRecordings
     from .tutor.concern import WorryCheck
     from .tutor.safety import make_filter
 
@@ -63,10 +64,11 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         else None
     )
     worry = WorryCheck(judge)
+    recordings = AlertRecordings(settings.alert_audio_dir) if settings.alert_audio else None  # the child's voice, alerts only
 
     if settings.tutor_mode == "chat":
         guard = lambda text: g.reply if (g := worry(text)) else None
-        return Conversation(stt, llm, tts, responder=ChatResponder(llm, guard=guard), sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms)
+        return Conversation(stt, llm, tts, responder=ChatResponder(llm, guard=guard), sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms, recordings=recordings)
 
     from .tutor.questions import QuestionBank
     from .tutor.session import TutorResponder
@@ -83,8 +85,8 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         from .tutor.companion import CompanionResponder
 
         companion = CompanionResponder(tutor, llm, offer_after=settings.talk_offer_after)
-        return Conversation(stt, llm, tts, responder=companion, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms)
-    return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms)
+        return Conversation(stt, llm, tts, responder=companion, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms, recordings=recordings)
+    return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms, recordings=recordings)
 
 
 def create_app(
@@ -118,6 +120,8 @@ def create_app(
         pairing = app.state.pairing = Pairing(db)
         # A plain print: INFO log lines are not shown under uvicorn, and the parent must see this code.
         print(f"\n  Parent app pairing code: {pairing.new_code()}  (valid 10 minutes, works once)\n  Open http://<this-pc-address>:8000/app/ on the phone\n", flush=True)
-        app.include_router(build_parent_router(ParentService(db, settings.tutor_child, doll), settings, pairing, trace))
+        # The alert recordings belong to the conversation that saves them (tests with a fake conversation have none).
+        service = ParentService(db, settings.tutor_child, doll, recordings=getattr(conversation, "recordings", None))
+        app.include_router(build_parent_router(service, settings, pairing, trace))
         app.mount("/app", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="parent-app")  # the parent web app
     return app

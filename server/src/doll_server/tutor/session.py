@@ -82,6 +82,7 @@ class TutorResponder:
         self._session: int | None = None  # the database row of the current wake-up (for the time spent)
         self._silent = 0  # silent turns in a row: the first only gets "take your time", not the whole question
         self._bye = False  # this turn the child said goodbye: the doll goes to sleep after speaking
+        self._alert_id: int | None = None  # the alert raised this turn: the conversation saves the child's voice with it
 
     @property
     def said_goodbye(self) -> bool:
@@ -142,7 +143,7 @@ class TutorResponder:
         if guard:
             # Something worrying, dangerous or private: kind fixed words, no penalty, the question waits.
             if guard.name in ALERT_KINDS:
-                self._db.record_alert(self._child, guard.name, transcript, guard.reply)
+                self.record_alert(guard.name, transcript, guard.reply)
             yield f"{guard.reply} "
             if q is not None:
                 yield f"When you are ready, here is the question again. {q.text}"
@@ -206,7 +207,12 @@ class TutorResponder:
         return self._guard(transcript)
 
     def record_alert(self, kind: str, said: str = "", reply: str = "") -> None:
-        self._db.record_alert(self._child, kind, said, reply)
+        self._alert_id = self._db.record_alert(self._child, kind, said, reply)
+
+    def take_alert_id(self) -> int | None:
+        """The alert raised since the last call, if any (so its recording can be saved with it)."""
+        alert_id, self._alert_id = self._alert_id, None
+        return alert_id
 
     def start_lesson(self, greeting: str) -> Iterator[str]:
         """Start the question game in the middle of a conversation."""

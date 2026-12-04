@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     # After the fixed phrases, the language model also checks each sentence (3 words or more) for worry signs, so the doll
     # answers safely and the parent gets an alert. Adds ~0.2 s per answer (benchmarks/scripts/bench_concern.py).
     worry_check: bool = True
+    # Keep the child's voice with each alert (a WAV in alert_audio_dir, deleted with the alert: by the parent, or after
+    # 30 days). Ordinary talk is never recorded. False = alerts keep the words only.
+    alert_audio: bool = True
+    alert_audio_dir: Path = SERVER_DIR / "data" / "alert_audio"
     max_silent_turns: int = 3  # first "take your time", then the question again, then the server sends "idle" and waits for the doll's "start"
 
     # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's

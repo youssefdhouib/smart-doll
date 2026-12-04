@@ -12,6 +12,7 @@ from typing import Any
 
 from ..doll_status import DollStatus
 from ..storage.db import Database
+from ..storage.recordings import AlertRecordings
 from ..tutor.elo import INITIAL_RATING, difficulty_for_level
 from ..tutor.guardrails import ALERT_KINDS
 from ..tutor.validation import SUBJECTS, clean_question, validate_question
@@ -41,8 +42,11 @@ class ValidationError(ValueError):
 
 
 class ParentService:
-    def __init__(self, db: Database, child_name: str = "child", doll: DollStatus | None = None) -> None:
+    def __init__(
+        self, db: Database, child_name: str = "child", doll: DollStatus | None = None, recordings: AlertRecordings | None = None
+    ) -> None:
         self._db = db
+        self._recordings = recordings
         self._doll = doll or DollStatus()
         self._name = child_name
         self._child = db.child_id(child_name)
@@ -79,14 +83,34 @@ class ParentService:
 
     def alerts(self, limit: int = 50) -> list[dict[str, Any]]:
         """The last 30 days: kind, time, a message for the parent, the child's sentence and the doll's answer."""
-        rows = self._db.alerts(self._child, _clamp(limit, 1, 500))
-        return [{**row, "message": ALERT_MESSAGES.get(row["kind"], "Something worrying came up.")} for row in rows]
+        rows = self._db.alerts(self._child, _clamp(limit, 1, 500))  # also forgets alerts older than 30 days
+        if self._recordings is not None:
+            self._recordings.keep_only(self._db.alert_ids())  # ...and their recordings
+        return [
+            {**row, "message": ALERT_MESSAGES.get(row["kind"], "Something worrying came up."), "has_audio": self._has_audio(row["id"])}
+            for row in rows
+        ]
+
+    def _has_audio(self, alert_id: int) -> bool:
+        return self._recordings is not None and self._recordings.has(alert_id)
+
+    def alert_audio(self, alert_id: int) -> bytes | None:
+        """The child's voice for one of this child's alerts (WAV), or None."""
+        if self._recordings is None or alert_id not in {a["id"] for a in self._db.alerts(self._child, 500)}:
+            return None
+        return self._recordings.load(alert_id)
 
     def delete_alert(self, alert_id: int) -> bool:
-        return self._db.delete_alert(self._child, alert_id)
+        deleted = self._db.delete_alert(self._child, alert_id)
+        if deleted and self._recordings is not None:
+            self._recordings.delete(alert_id)
+        return deleted
 
     def delete_alerts(self) -> int:
-        return self._db.delete_alerts(self._child)
+        deleted = self._db.delete_alerts(self._child)
+        if self._recordings is not None:
+            self._recordings.keep_only(self._db.alert_ids())
+        return deleted
 
     def _subjects(self) -> list[dict[str, Any]]:
         """Level, questions finished and average score per subject; a subject not played yet shows the starting level."""

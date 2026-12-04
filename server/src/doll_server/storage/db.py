@@ -125,15 +125,22 @@ class Database:
             seen.setdefault(row["question_id"], (row["score"], age))
         return seen
 
-    def record_alert(self, child_id: int, kind: str, said: str = "", reply: str = "") -> None:
-        """Note that something worrying came up, with the child's sentence and the doll's answer (for the parent)."""
+    def record_alert(self, child_id: int, kind: str, said: str = "", reply: str = "") -> int:
+        """Note that something worrying came up, with the child's sentence and the doll's answer (for the parent).
+        Returns the alert's id (its recording, if any, is saved under that id)."""
         now = datetime.now(UTC)
         with self._transaction() as conn:
-            conn.execute(
+            cursor = conn.execute(
                 "INSERT INTO alerts (child_id, at, kind, said, reply) VALUES (?, ?, ?, ?, ?)",
                 (child_id, now.isoformat(timespec="seconds"), kind, said[:MAX_ALERT_TEXT], reply[:MAX_ALERT_TEXT]),
             )
             _forget_old_alerts(conn, now)
+            return int(cursor.lastrowid)
+
+    def alert_ids(self) -> set[int]:
+        """The ids of every alert still kept (any child): a recording without one of these is deleted."""
+        with self._lock:
+            return {r["id"] for r in self._conn.execute("SELECT id FROM alerts")}
 
     def alerts(self, child_id: int, limit: int = 50) -> list[dict[str, Any]]:
         """The alerts of the last 30 days, newest first: [{"id", "at", "kind", "said", "reply"}]."""

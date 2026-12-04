@@ -64,9 +64,16 @@ def test_the_models_word_is_read_and_anything_else_counts_as_ordinary(answer, ki
     assert classify(Judge(answer), UNCLE) == kind
 
 
-def test_short_answers_are_not_sent_to_the_model():
+@pytest.mark.parametrize("text", ["five", "yes please", "Let's do it.", "I did it", "Okay I will", "Stop it please"])
+def test_short_answers_are_not_sent_to_the_model(text):
+    """Voice test: "Let's do it." (after "talk or play?") was called serious by the model, without any context."""
     judge = Judge("serious")
-    assert classify(judge, "five") is None and classify(judge, "yes please") is None and judge.asked == []
+    assert classify(judge, text) is None and judge.asked == []
+
+
+def test_short_cries_for_help_are_still_caught_by_the_phrases():
+    for text in ("he hits me", "I want to die", "help me", "I am scared", "nobody loves me"):
+        assert WorryCheck(Judge("none"))(text) is not None, text
 
 
 def test_a_model_failure_never_stops_the_doll():
@@ -183,3 +190,103 @@ def test_a_database_from_the_old_version_gets_the_new_columns(tmp_path):
     db.record_alert(1, "serious", "words", "reply")
     assert db.alerts(1)[0]["said"] == "words"
     db.close()
+
+
+# ---- the child's voice, kept with the alert only ----------------------------------------------------
+
+from fastapi.testclient import TestClient
+
+from doll_server.config import Settings
+from doll_server.core.conversation import Conversation
+from doll_server.main import create_app
+from doll_server.parent.service import ParentService
+from doll_server.storage.recordings import AlertRecordings
+
+from .fakes import FakeSTT, FakeTTS
+
+VOICE = b"\x10\x27" * 16_000  # 1 s of a loud constant sample: what the doll's microphone "heard"
+
+
+class Ear:
+    """Speech recognition that hears whatever the test sets next."""
+
+    def __init__(self):
+        self.text = ""
+
+    def transcribe(self, pcm16, sample_rate, hotwords=()):
+        return self.text
+
+
+def talking(db, tmp_path, judge):
+    ear, recordings = Ear(), AlertRecordings(tmp_path / "alert_audio")
+    d = CompanionResponder(tutor(db, judge), Chat())
+    conv = Conversation(ear, None, FakeTTS(), responder=d, recordings=recordings)
+    list(conv.start_session())
+    return conv, ear, recordings, d
+
+
+def turn(conv, ear, text):
+    ear.text = text
+    return " ".join(s.text for s in conv.stream(VOICE, 16_000))
+
+
+def test_the_voice_is_kept_with_an_alert_and_never_for_ordinary_talk(db, tmp_path):
+    judge = Judge("none")
+    conv, ear, recordings, d = talking(db, tmp_path, judge)
+    turn(conv, ear, "we played football at school today")
+    assert list((tmp_path / "alert_audio").iterdir()) == []
+    judge.answer = "serious"
+    turn(conv, ear, UNCLE)
+    alert = db.alerts(d._tutor._child)[0]
+    wav = recordings.load(alert["id"])
+    assert wav[:4] == b"RIFF" and VOICE in wav
+    judge.answer = "none"
+    turn(conv, ear, "can we play a game now please")  # the next ordinary turn does not reuse the alert
+    assert len(list((tmp_path / "alert_audio").iterdir())) == 1
+
+
+def test_the_phone_hears_the_voice_and_deleting_the_alert_deletes_it(db, tmp_path):
+    conv, ear, recordings, _ = talking(db, tmp_path, Judge("bullying"))
+    turn(conv, ear, "the big boys took my lunch again today")
+    settings = Settings(doll_token="secret", parent_token="parent-secret", logs_dir=tmp_path, _env_file=None)
+    client = TestClient(create_app(settings, conv, db))
+    auth = {"Authorization": "Bearer parent-secret"}
+    (alert,) = client.get("/api/v1/alerts", headers=auth).json()
+    assert alert["has_audio"] is True
+    assert client.get(f"/api/v1/alerts/{alert['id']}/audio").status_code == 401
+    response = client.get(f"/api/v1/alerts/{alert['id']}/audio", headers=auth)
+    assert response.status_code == 200 and response.headers["content-type"] == "audio/wav" and VOICE in response.content
+    assert response.headers["cache-control"] == "no-store"
+    assert client.delete(f"/api/v1/alerts/{alert['id']}", headers=auth).status_code == 204
+    assert not recordings.has(alert["id"])
+    assert client.get(f"/api/v1/alerts/{alert['id']}/audio", headers=auth).status_code == 404
+
+
+def test_recordings_go_with_their_alerts_after_30_days_or_delete_all(db, tmp_path):
+    recordings = AlertRecordings(tmp_path / "alert_audio")
+    service = ParentService(db, "child", recordings=recordings)
+    child = db.child_id("child")
+    keep, old = db.record_alert(child, "feeling", "now"), db.record_alert(child, "feeling", "long ago")
+    for alert_id in (keep, old):
+        recordings.save(alert_id, VOICE, 16_000)
+    stale = (datetime.now(UTC) - timedelta(days=ALERT_KEEP_DAYS + 1)).isoformat(timespec="seconds")
+    with db._conn:
+        db._conn.execute("UPDATE alerts SET at = ? WHERE id = ?", (stale, old))
+    assert [a["id"] for a in service.alerts()] == [keep] and recordings.has(keep) and not recordings.has(old)
+    service.delete_alerts()
+    assert list((tmp_path / "alert_audio").iterdir()) == []
+
+
+def test_a_recording_is_only_served_for_this_childs_alert(db, tmp_path):
+    recordings = AlertRecordings(tmp_path / "alert_audio")
+    other = db.record_alert(db.child_id("someone else"), "feeling", "x")
+    recordings.save(other, VOICE, 16_000)
+    assert ParentService(db, "child", recordings=recordings).alert_audio(other) is None
+    assert ParentService(db, "child", recordings=None).alert_audio(other) is None
+
+
+def test_without_recordings_alerts_still_work(db):
+    conv = Conversation(FakeSTT(UNCLE), None, FakeTTS(), responder=CompanionResponder(tutor(db, Judge("serious")), Chat()))
+    list(conv.start_session())
+    assert " ".join(s.text for s in conv.stream(VOICE, 16_000)) == guard_for("serious").reply
+    assert db.alerts(db.child_id("child"))[0]["said"] == UNCLE
