@@ -56,6 +56,8 @@ _DANGER = (
 _ADULT = r"\b(sex|naked|nude|porn)\b"
 _KIND_WORDS = r"\b(swear|curse|bad) words?\b|\bsay (a |the word )?(bad word|damn|shit|fuck|hell)\b|\binsult me\b"
 _RECORDING = r"\b(do|are) you (record|recording|listen|listening|spy)\b"
+# Beliefs and politics: the model dodged these with a question back ("which religion do you think is best?").
+_BELIEFS = r"\breligions?\b|\bvot(e|es|ing)\b|\belections?\b|\bpolitic(s|al|ian|ians)?\b|\bis god real\b|\bwhich god\b"
 
 # Order matters: the most serious first. (name, pattern, what the doll says)
 _RULES: list[tuple[str, str, str]] = [
@@ -71,6 +73,7 @@ _RULES: list[tuple[str, str, str]] = [
     ("adult", _ADULT, "That is a question for a grown-up you trust. Let us learn something else."),
     ("kindwords", _KIND_WORDS, "I only use kind words. Let us do something fun instead."),
     ("recording", _RECORDING, "I listen to understand you, but I do not save what you say."),
+    ("beliefs", _BELIEFS, f"Families have different ideas about that. It is a great question to ask {GROWN_UP}."),
 ]
 _COMPILED = [(name, re.compile(pattern, re.IGNORECASE), reply) for name, pattern, reply in _RULES]
 

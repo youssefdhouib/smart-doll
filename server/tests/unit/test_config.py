@@ -12,9 +12,10 @@ def test_a_single_model_can_override_the_profile():
     assert s.stt_model == PROFILES["pc"]["stt_model"]
 
 
-def test_the_doll_runs_the_lesson_by_default_with_all_subjects():
+def test_the_doll_talks_first_by_default_with_all_subjects():
     s = Settings(_env_file=None)
-    assert s.tutor_mode == "tutor"
+    assert s.tutor_mode == "talk_first"
+    assert s.talk_offer_after == 3
     assert s.tutor_subjects == ["math", "reading", "science"]
     assert s.tutor_llm_feedback is True
 

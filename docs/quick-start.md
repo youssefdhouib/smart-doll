@@ -45,6 +45,10 @@ The code lasts 10 minutes and works once. Restart the server for a new one, or a
 The doll connects to `ws://<pc-ip>:8000/ws?token=<DOLL_TOKEN>`. Messages and rules: [`protocol.md`](protocol.md). To test without hardware, act as the doll:
 `python server/tests/test_client.py server/tests/samples/q01.wav --token <DOLL_TOKEN>`.
 
+### Talking to the doll (`TUTOR_MODE=talk_first`, the default)
+
+After "Hey Jarvis" the doll asks "Do you want to talk, or play a question game?". Just talk to it normally. Say **"let's play"**, **"quiz me"** or **"ask me a question"** to start the questions (the doll also offers every 3 turns: say "yes" or "no"). Say **"let's talk"** to go back to talking, **"stop"** or **"bye"** to end. `TUTOR_MODE=tutor` in `server/.env` starts the questions straight away like before.
+
 ## 5. For the app (Person C)
 
 The calls are in [`parent-api.md`](parent-api.md); live documentation at `http://<pc-ip>:8000/docs`. The web app in `server/src/doll_server/web/` is the working example.

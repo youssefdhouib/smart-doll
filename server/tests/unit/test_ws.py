@@ -46,7 +46,7 @@ def read_reply(ws) -> tuple[list[dict], list[bytes]]:
 @pytest.fixture
 def parts(tmp_path):
     stt, llm, tts = FakeSTT(), FakeLLM(["Two plus three is five. ", "Great job!"]), FakeTTS()
-    settings = Settings(doll_token="secret", logs_dir=tmp_path, max_audio_seconds=3, vad_no_speech_ms=1000)
+    settings = Settings(doll_token="secret", logs_dir=tmp_path, max_audio_seconds=3, vad_no_speech_ms=1000, vad_end_silence_ms=700)
     client = TestClient(create_app(settings, Conversation(stt, llm, tts)))
     return client, stt, llm, tts, tmp_path
 
@@ -136,6 +136,49 @@ def test_a_start_message_wakes_the_server_up_again(tmp_path):
         read_reply(ws)
         assert ws.receive_json() == {"type": "idle"}
     assert len(tts.spoken) == 2
+
+
+class ByeResponder:
+    """Says goodbye (and asks to sleep) when the child says "bye"."""
+
+    said_goodbye = False
+
+    def reply(self, transcript):
+        self.said_goodbye = "bye" in transcript.lower()
+        return iter(["Goodbye! See you soon." if self.said_goodbye else "Okay."])
+
+    def not_heard(self):
+        return NOT_HEARD
+
+    def opening(self):
+        return iter(())
+
+    def expected_answers(self):
+        return ()
+
+    def reset(self):
+        pass
+
+
+def test_after_the_goodbye_the_server_tells_the_doll_to_sleep(tmp_path):
+    settings = Settings(doll_token="secret", logs_dir=tmp_path, vad_no_speech_ms=1000, vad_end_silence_ms=700)
+    stt = FakeSTT(text="Bye bye!")
+    client = TestClient(create_app(settings, Conversation(stt, None, FakeTTS(), responder=ByeResponder())))
+    with client.websocket_connect(URL) as ws:
+        send_audio(ws, SPEECH_THEN_PAUSE)
+        events, _ = read_reply(ws)
+        assert events[-1]["type"] == "reply_end"  # the goodbye is spoken first
+        assert ws.receive_json() == {"type": "idle"}  # then the doll goes to sleep
+
+
+def test_no_sleep_after_an_ordinary_turn(tmp_path):
+    settings = Settings(doll_token="secret", logs_dir=tmp_path, vad_no_speech_ms=1000, vad_end_silence_ms=700)
+    client = TestClient(create_app(settings, Conversation(FakeSTT(text="Hello"), None, FakeTTS(), responder=ByeResponder())))
+    with client.websocket_connect(URL) as ws:
+        send_audio(ws, SPEECH_THEN_PAUSE)
+        read_reply(ws)
+        ws.send_text(json.dumps({"type": "hello"}))
+        assert ws.receive_json() == {"type": "ready"}  # no "idle" came before this
 
 
 def test_a_spoken_answer_resets_the_silent_turn_counter(parts):

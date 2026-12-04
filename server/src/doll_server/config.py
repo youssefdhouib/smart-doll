@@ -41,9 +41,12 @@ class Settings(BaseSettings):
     models_dir: Path = SERVER_DIR / "models"
     logs_dir: Path = SERVER_DIR / "logs"
 
-    # What the doll does: "tutor" runs the lesson (questions, answers, levels); "chat" is the free
-    # conversation of Phases 1 and 2 (used as the benchmark baseline).
-    tutor_mode: Literal["chat", "tutor"] = "tutor"
+    # What the doll does after the wake word:
+    #   "talk_first" asks "talk or play?": free talk, and the question game when the child wants it (tutor/companion.py)
+    #   "tutor" starts the lesson at once (questions, answers, levels)
+    #   "chat" is the bare free conversation of Phases 1 and 2 (used as the benchmark baseline)
+    tutor_mode: Literal["talk_first", "tutor", "chat"] = "talk_first"
+    talk_offer_after: int = 3  # in talk_first mode, the doll offers the game after this many talking turns
     tutor_subjects: list[str] = ["math", "reading", "science"]
     tutor_child: str = "child"  # the name the results are saved under (one doll, one child for now)
     tutor_llm_feedback: bool = True  # False = ready-made sentences only (faster, no model call)
@@ -58,9 +61,13 @@ class Settings(BaseSettings):
 
     # End-of-speech detection for the WebSocket (core/endpointing.py)
     vad_min_rms: float = 300.0  # quietest sound counted as speech (16-bit RMS); tune with the real mic
-    vad_end_silence_ms: int = 700
-    vad_no_speech_ms: int = 8000
-    max_silent_turns: int = 2  # then the server sends "idle" and waits for the doll's "start"
+    vad_end_silence_ms: int = 1200  # children pause mid-sentence; 700 cut them off in the first voice test
+    vad_no_speech_ms: int = 10000  # a little longer than the doll's own 8 s thinking time, so the doll decides
+    # Whisper invents sentences from near-silence (once even a swear word). If the loudest 100 ms of a recording is below
+    # this (16-bit RMS), nobody spoke: the turn counts as "not heard" and Whisper is not run. Real speech from the doll's
+    # mic measured 2000-4300; the clips Whisper invented text from averaged ~200 over the whole clip. 0 = always transcribe.
+    stt_min_speech_rms: float = 600.0
+    max_silent_turns: int = 3  # first "take your time", then the question again, then the server sends "idle" and waits for the doll's "start"
 
     # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's
     # Debug screen can replay them. Switch it on only while testing the hardware, with your own voice, never with a child.

@@ -20,8 +20,9 @@ PsramRingBuffer g_uplink_ring;
 int16_t g_mic_frame[AUDIO_FRAME_SAMPLES];
 uint8_t g_ws_tx_chunk[AUDIO_FRAME_BYTES];
 
-// 300 ms pre-roll circular buffer for Two-Stage Acoustic Sniff Sleep (Stage 1 -> Stage 2)
-int16_t g_preroll_frames[SNIFF_PREROLL_FRAMES][AUDIO_FRAME_SAMPLES];
+// 1 s pre-roll circular buffer for Two-Stage Acoustic Sniff Sleep (Stage 1 -> Stage 2), in PSRAM (32 KB)
+using PrerollFrame = int16_t[AUDIO_FRAME_SAMPLES];
+PrerollFrame* g_preroll_frames = nullptr;
 size_t g_preroll_write_idx = 0;
 size_t g_preroll_count = 0;
 bool g_sniff_stage2_verifying = false;
@@ -88,6 +89,17 @@ void transitionTo(DollState next) {
 }
 
 void pushPrerollFrame(const int16_t* frame) {
+    if (g_preroll_frames == nullptr) {
+        g_preroll_frames = static_cast<PrerollFrame*>(
+            heap_caps_malloc(sizeof(PrerollFrame) * SNIFF_PREROLL_FRAMES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (g_preroll_frames == nullptr) {
+            g_preroll_frames = static_cast<PrerollFrame*>(
+                heap_caps_malloc(sizeof(PrerollFrame) * SNIFF_PREROLL_FRAMES, MALLOC_CAP_8BIT));
+        }
+        if (g_preroll_frames == nullptr) {
+            return;  // no pre-roll: the wake word still works, just less well
+        }
+    }
     memcpy(g_preroll_frames[g_preroll_write_idx], frame, AUDIO_FRAME_BYTES);
     g_preroll_write_idx = (g_preroll_write_idx + 1U) % SNIFF_PREROLL_FRAMES;
     if (g_preroll_count < SNIFF_PREROLL_FRAMES) {
@@ -96,9 +108,11 @@ void pushPrerollFrame(const int16_t* frame) {
 }
 
 void flushPrerollIntoNeuralWake() {
-    if (g_preroll_count == 0) {
+    if (g_preroll_count == 0 || g_preroll_frames == nullptr) {
         return;
     }
+    DOLL_LOG("fsm", "Feeding %u ms of pre-roll to the wake-word model",
+             static_cast<unsigned int>(g_preroll_count * AUDIO_FRAME_MS));
     const size_t start_idx =
         (g_preroll_write_idx + SNIFF_PREROLL_FRAMES - g_preroll_count) % SNIFF_PREROLL_FRAMES;
     for (size_t i = 0; i < g_preroll_count; ++i) {
@@ -190,9 +204,27 @@ void enterSniffSleep() {
     g_preroll_count = 0;
     g_sniff_stage2_verifying = false;
 
+#if SLEEP_KEEPS_WAKE_WORD_ON
+    // Wi-Fi off, but the wake-word model keeps listening at full speed: no sniff stage that can miss "Hey".
+    audioInFlushDma();
+    wakeResetNeural();
+    wakeSetNeuralActive(true);
+    DOLL_LOG("fsm", "Sleeping: Wi-Fi off, still listening for '%s'", WAKE_WORD_PHRASE);
+    transitionTo(DollState::SLEEPING);
+#else
     powerEnterSniffSleepMode();
     audioInFlushDma();
     transitionTo(DollState::SLEEPING);
+#endif
+}
+
+// Server said "idle" (goodbye, or nobody spoke): sleep if sleep still hears the wake word, else stay awake listening.
+void enterIdleRest() {
+#if SLEEP_KEEPS_WAKE_WORD_ON
+    enterSniffSleep();
+#else
+    enterKwsListen();
+#endif
 }
 
 void enterParkedReplaced() {
@@ -345,9 +377,12 @@ void onWsText(const char* text, size_t len) {
             break;
 
         case ServerEventType::IDLE:
+            // The conversation is over (the child said goodbye, or nobody spoke). Sleep after the reply:
+            // sleep keeps the wake word on, so "Hey Jarvis" still works.
             g_server_idle_pending = true;
             if (g_state != DollState::SPEAKING) {
-                enterSniffSleep();
+                g_server_idle_pending = false;
+                enterIdleRest();
             }
             break;
 
@@ -549,7 +584,7 @@ void appFsmTick() {
                     if (vad == VadStatus::END_OF_SPEECH) {
                         flushRemainingUplinkAndSendEnd("Hands-free VAD end-of-speech");
                     } else if (vad == VadStatus::NO_SPEECH_TIMEOUT) {
-                        flushRemainingUplinkAndSendEnd("Post-wake no-speech timeout (4.0 s)");
+                        flushRemainingUplinkAndSendEnd("Post-wake no-speech timeout (8.0 s)");
                     }
                 }
             }
@@ -589,7 +624,7 @@ void appFsmTick() {
                 if (g_server_idle_pending) {
                     g_server_idle_pending = false;
                     g_return_to_kws_after_reply = false;
-                    enterSniffSleep();
+                    enterIdleRest();
                 } else if (g_return_to_kws_after_reply) {
                     g_return_to_kws_after_reply = false;
                     enterKwsListen();
@@ -620,6 +655,23 @@ void appFsmTick() {
             if (got == 0) {
                 break;
             }
+
+#if SLEEP_KEEPS_WAKE_WORD_ON
+            {
+                wakeFeedPcmFrame(g_mic_frame, got);
+                float conf = 0.0f;
+                if (wakePollNeuralDetection(&conf)) {
+                    DOLL_LOG("fsm", "'%s' heard while sleeping (conf=%.2f) -> turning Wi-Fi ON & reconnecting",
+                             WAKE_WORD_PHRASE, conf);
+                    wakeSetNeuralActive(false);
+                    g_send_start_on_connect = true;
+                    g_enter_kws_on_connect = false;
+                    netRequestReconnectNow();
+                    transitionTo(DollState::CONNECTING);
+                }
+                break;
+            }
+#endif
 
             if (!g_sniff_stage2_verifying) {
                 // Stage 1: 80 MHz, Wi-Fi OFF, Neural OFF -> ultra-light RMS acoustic sniff + pre-roll

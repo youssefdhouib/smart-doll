@@ -18,6 +18,8 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 
+import numpy as np
+
 from .audio import SAMPLE_RATE, resample_pcm16
 from .interfaces import LanguageModel, Responder, SpeechToText, TextToSpeech
 from .responders import DEFAULT_SYSTEM_PROMPT, NOT_HEARD, ChatResponder
@@ -94,7 +96,10 @@ class Conversation:
         system_prompt: str = DEFAULT_SYSTEM_PROMPT,
         responder: Responder | None = None,
         sentence_filter: Callable[[str], str] | None = None,
+        min_speech_rms: float = 0.0,
     ) -> None:
+        """min_speech_rms: if even the loudest 100 ms of a recording is quieter than this (16-bit RMS), nobody spoke and
+        speech recognition is skipped, because Whisper invents sentences from near-silence. 0 = always transcribe."""
         if responder is None and llm is None:
             raise ValueError("give a language model or a responder")
         self._stt = stt
@@ -102,7 +107,13 @@ class Conversation:
         self._tts = tts
         self._responder = responder or ChatResponder(llm, system_prompt)  # type: ignore[arg-type]
         self._filter = sentence_filter or (lambda sentence: sentence)
+        self._min_speech_rms = min_speech_rms
         self._lock = threading.Lock()  # one doll, one model: never run two turns at once
+
+    @property
+    def said_goodbye(self) -> bool:
+        """The last turn was the child saying goodbye: the doll should go to sleep after speaking."""
+        return bool(getattr(self._responder, "said_goodbye", False))
 
     def warm_up(self) -> None:
         """Run every engine once so the first real turn is not slow (models load on first use)."""
@@ -141,7 +152,7 @@ class Conversation:
             t = Timings()
             start = time.perf_counter()
 
-            transcript = self._stt.transcribe(pcm, sample_rate, self._responder.expected_answers()).strip()
+            transcript = self._transcribe(pcm, sample_rate)
             t.stt_ms = _ms_since(start)
 
             if not transcript:
@@ -172,7 +183,7 @@ class Conversation:
         t = turn.timings
         with self._lock:
             start = time.perf_counter()
-            turn.transcript = self._stt.transcribe(pcm, sample_rate, self._responder.expected_answers()).strip()
+            turn.transcript = self._transcribe(pcm, sample_rate)
             t.stt_ms = _ms_since(start)
 
             if turn.transcript:
@@ -210,6 +221,12 @@ class Conversation:
 
     # ---- shared -------------------------------------------------------------------------
 
+    def _transcribe(self, pcm: bytes, sample_rate: int) -> str:
+        """What the child said, or "" when the recording is too quiet to hold any speech."""
+        if self._min_speech_rms > 0 and loudest_rms(pcm, sample_rate) < self._min_speech_rms:
+            return ""
+        return self._stt.transcribe(pcm, sample_rate, self._responder.expected_answers()).strip()
+
     def _filter_text(self, text: str) -> str:
         """The safety filter, sentence by sentence: one bad sentence must not erase the good ones."""
         splitter = SentenceSplitter()
@@ -223,6 +240,20 @@ class Conversation:
         audio = resample_pcm16(self._tts.synthesize(text), self._tts.sample_rate, SAMPLE_RATE)
         t.tts_ms += _ms_since(start)
         return audio
+
+
+def loudest_rms(pcm: bytes, sample_rate: int, window_ms: int = 100) -> float:
+    """RMS of the loudest window of 16-bit mono PCM (one loud word is enough; a long quiet clip is not)."""
+    samples = np.frombuffer(pcm[: len(pcm) // 2 * 2], dtype=np.int16).astype(np.float64)
+    if samples.size == 0:
+        return 0.0
+    size = max(1, sample_rate * window_ms // 1000)
+    if samples.size < size:
+        windows = samples.reshape(1, -1)
+    else:
+        count = samples.size // size
+        windows = samples[: count * size].reshape(count, size)
+    return float(np.sqrt((windows * windows).mean(axis=1)).max())
 
 
 def _ms_since(start: float) -> float:

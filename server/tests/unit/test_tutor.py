@@ -9,7 +9,7 @@ from doll_server.storage.db import Database
 from doll_server.tutor import elo
 from doll_server.tutor.questions import Question
 from doll_server.tutor.safety import SAFE_REPLACEMENT, make_filter
-from doll_server.tutor.session import GOODBYE, GREETING, NEXT, TutorResponder
+from doll_server.tutor.session import GOODBYE, GREETING, NEXT, TAKE_YOUR_TIME, WHEN_READY, TutorResponder
 
 from .fakes import Q1, Q2, Q3, FakeSTT, FakeTTS, ScriptedBank
 
@@ -173,11 +173,42 @@ def test_skip_reveals_the_answer_and_moves_on(db):
     assert db.summary(t._child)[0]["average"] == 0.0
 
 
-def test_when_nothing_was_heard_the_question_is_asked_again(db):
+def test_silence_first_gives_thinking_time_then_the_question_again(db):
     t = tutor(db)
     assert t.not_heard() == NOT_HEARD  # no question yet
     say(t, "hi")
-    assert t.not_heard() == f"I did not hear you. {Q1.text}"
+    assert t.not_heard() == TAKE_YOUR_TIME  # probably still thinking: no repeat yet
+    assert t.not_heard() == f"Here is the question again. {Q1.text}"
+
+
+def test_speaking_resets_the_silence_count(db):
+    t = tutor(db)
+    say(t, "hi")
+    t.not_heard()
+    say(t, "um")
+    assert t.not_heard() == TAKE_YOUR_TIME
+
+
+@pytest.mark.parametrize("said", ["um", "hmm", "wait", "let me think", "hold on", "I'm thinking"])
+def test_thinking_words_are_not_a_wrong_try(db, said):
+    t = tutor(db)
+    say(t, "hi")
+    assert say(t, said) == TAKE_YOUR_TIME
+    assert t._tries == 0 and t.current_question == Q1
+
+
+@pytest.mark.parametrize("said", ["okay", "thank you", "No, no, no", "ah", "oh okay", "yes"])
+def test_fillers_are_not_a_wrong_try(db, said):
+    t = tutor(db)
+    say(t, "hi")
+    assert say(t, said) == WHEN_READY
+    assert t._tries == 0 and t.current_question == Q1
+
+
+def test_a_real_answer_is_still_checked_even_if_short(db):
+    t = tutor(db)
+    say(t, "hi")
+    assert say(t, "two").endswith(Q2.text)
 
 
 # ---- the language model only phrases the reaction -------------------------------------------
@@ -417,4 +448,6 @@ def test_a_silent_child_hears_the_question_again(db):
     list(conv.stream(b"\x00\x00" * 1600, 16_000))
     conv._stt.text = ""
     sentences = [s.text for s in conv.stream(b"\x00\x00" * 1600, 16_000)]
-    assert sentences == [f"I did not hear you. {Q1.text}"]
+    assert sentences == [TAKE_YOUR_TIME]  # the first silence gives thinking time
+    sentences = [s.text for s in conv.stream(b"\x00\x00" * 1600, 16_000)]
+    assert sentences == [f"Here is the question again. {Q1.text}"]

@@ -116,37 +116,46 @@
 #define WAKE_FEATURE_STEP_MS        10U     // 10 ms stride (2 feature slices per 20 ms frame)
 #define WAKE_SLIDING_WINDOW_SIZE    5U      // Matches hey_jarvis.json manifest
 #define WAKE_MIN_WARMUP_SLICES      74U     // Ignore initial startup transient (~0.74 s)
-#define WAKE_PROB_THRESHOLD         0.90f   // Tunable [0.80..0.97]; manifest cutoff is 0.97
+#define WAKE_PROB_THRESHOLD         0.85f   // Tunable [0.80..0.97]; manifest cutoff is 0.97 (0.90 missed too often, 2026-12-04)
 #define WAKE_COOLDOWN_MS            1500UL  // Post-trigger refractory cooldown
 #define WAKE_TENSOR_ARENA_BYTES     36864U  // 36 KB in OPI PSRAM (manifest minimum: 22,860 B)
 #define WAKE_VAR_ARENA_BYTES        8192U   // 8 KB in OPI PSRAM for MicroResourceVariables
 #define WAKE_TASK_CORE              0       // Dedicated Core 0 inference worker
 #define WAKE_TASK_STACK_BYTES       8192U
 #define WAKE_TASK_PRIORITY          3
-#define WAKE_PCM_QUEUE_FRAMES       32U     // 32 x 20 ms = 640 ms Core 1 -> Core 0 queue
+#define WAKE_PCM_QUEUE_FRAMES       96U     // 96 x 20 ms = 1.9 s Core 1 -> Core 0 queue (in PSRAM): holds the 1 s pre-roll + live audio
 
 // ============================================================================
 // Hands-Free Post-Wake End-of-Speech VAD
 // ============================================================================
-#define POST_WAKE_SPEECH_START_MS   4000UL  // Max wait for child to start talking after wake
+// Tuned after the first voice test (2026-12-04): one 20 ms click counted as "speech started", then
+// 0.3 + 0.9 s of quiet ended the turn, so a child who was still thinking was cut off after ~1.3 s.
+#define POST_WAKE_SPEECH_START_MS   8000UL  // Thinking time: max wait for the child to start talking
 #define VAD_SPEECH_SNR_RATIO        2.5f    // Speech frame RMS > noise_floor * 2.5
 #define VAD_MIN_SPEECH_RMS          320.0f  // Minimum voiced RMS (aligned with server VAD_MIN_RMS=300)
-#define VAD_END_SILENCE_MS          900UL   // Sustained post-speech silence -> send {"type":"end"}
+#define VAD_MIN_SPEECH_ONSET_MS     160UL   // Voiced time needed before it counts as speech (ignores clicks, taps)
+#define VAD_END_SILENCE_MS          1200UL  // Sustained post-speech silence -> send {"type":"end"} (children pause mid-sentence)
 #define VAD_HANGOVER_MS             300UL   // Bridges brief inter-word pauses
-#define VAD_MAX_UTTERANCE_MS        10000UL // Hard 10 s safety cap per utterance
+#define VAD_MAX_UTTERANCE_MS        12000UL // Hard safety cap per utterance, counted from the start of speech
 
 // ============================================================================
 // Buttonless Two-Stage Acoustic Sniff Sleep (80 MHz Sniff -> 240 MHz Neural Verify)
 // ============================================================================
-#define IDLE_SLEEP_TIMEOUT_MS       180000UL // 180 s inactivity -> enter Sniff Sleep (Wi-Fi OFF)
+#define IDLE_SLEEP_TIMEOUT_MS       60000UL  // 60 s inactivity (was 180 s; sleep still hears the wake word) -> enter Sniff Sleep (Wi-Fi OFF); also after the server says "idle"
 #define CPU_FREQ_ACTIVE_MHZ         240U
 #define CPU_FREQ_SNIFF_MHZ          80U
 #define SNIFF_WAKE_SNR_RATIO        3.0f     // Stage 1 energy threshold: 3x ambient noise floor
 #define SNIFF_WAKE_MIN_RMS          400.0f
 #define SNIFF_CONSECUTIVE_FRAMES    2U       // 2 consecutive 20 ms frames -> Stage 2 neural check
-#define SNIFF_VERIFY_WINDOW_MS      3000UL   // 3.0 s neural verification window at 240 MHz
-#define SNIFF_PREROLL_FRAMES        15U      // 300 ms pre-roll ring so first syllable is never clipped
-
+// Wake-word test (2026-12-04): asleep, "Hey Jarvis" was caught ~1 time in 20. The model was reset at "Hey" and
+// had only 0.3 s of sound before it, so it was still settling when the phrase ended. Now it gets 1 s of the
+// room before "Hey" and a longer window, and the doll no longer sleeps right after each conversation.
+// Second test the same day: awake it now wakes, but from sleep it still missed. So by default sleep keeps the
+// wake-word model running (Wi-Fi off, CPU at 240 MHz): it costs some battery, but the doll always hears you.
+// Set to 0 to go back to the two-stage sniff (lower power, misses more often).
+#define SLEEP_KEEPS_WAKE_WORD_ON    1
+#define SNIFF_VERIFY_WINDOW_MS      4000UL   // 4.0 s neural verification window at 240 MHz
+#define SNIFF_PREROLL_FRAMES        50U      // 1 s pre-roll ring: lets the model and its noise filter settle before "Hey"
 // ============================================================================
 // Audio Conditioning & Network Timings (matching docs/protocol.md)
 // ============================================================================
@@ -169,7 +178,22 @@
 #define ENABLE_SERIAL_DEBUG         1
 #endif
 
-#if ENABLE_SERIAL_DEBUG
+#if ENABLE_SERIAL_DEBUG && ARDUINO_USB_MODE && !ARDUINO_USB_CDC_ON_BOOT
+#include "HWCDC.h"
+// The log goes to the UART port (Serial) and also to the native USB port used for flashing (DollUsbLog,
+// defined in main.cpp), so one cable is enough to read it. Nothing is written when no terminal is open.
+extern HWCDC DollUsbLog;
+#define HWCDCSerial DollUsbLog
+#define DOLL_LOG(tag, fmt, ...)                                                    \
+    do {                                                                           \
+        if (Serial && Serial.availableForWrite() > 0) {                            \
+            Serial.printf("[%s] " fmt "\r\n", tag, ##__VA_ARGS__);                 \
+        }                                                                          \
+        if (HWCDCSerial && HWCDCSerial.availableForWrite() > 0) {                  \
+            HWCDCSerial.printf("[%lu %s] " fmt "\r\n", millis(), tag, ##__VA_ARGS__); \
+        }                                                                          \
+    } while (0)
+#elif ENABLE_SERIAL_DEBUG
 #define DOLL_LOG(tag, fmt, ...)                                                    \
     do {                                                                           \
         if (Serial && Serial.availableForWrite() > 0) {                            \

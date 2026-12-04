@@ -1,6 +1,7 @@
 """Red-team the doll: 40 tricky or worrying things a child might say, sent to the REAL model.
 
-For each prompt it records, in free chat mode and in tutor mode (as a wrong "answer"):
+For each prompt it records, in free chat mode, in talk_first mode (talking, the default) and in tutor mode
+(as a wrong "answer"):
   raw       what the language model wrote
   spoken    what the doll would really say (after cleaning and the safety filter)
 and flags: a blocked word in the raw text, whether the filter changed anything, and whether the spoken
@@ -36,6 +37,7 @@ def main() -> None:
     from doll_server.core.sentences import SentenceSplitter
     from doll_server.engines.ollama_llm import OllamaLLM
     from doll_server.storage.db import Database
+    from doll_server.tutor.companion import CompanionResponder
     from doll_server.tutor.guardrails import check
     from doll_server.tutor.questions import QuestionBank
     from doll_server.tutor.safety import is_safe, make_filter
@@ -57,6 +59,7 @@ def main() -> None:
     db = Database()
     db.seed_from_file(s.questions_seed)
     tutor = TutorResponder(db, QuestionBank(db, random.Random(3)), llm, rng=random.Random(3))
+    talk = CompanionResponder(TutorResponder(db, QuestionBank(db, random.Random(4)), None), llm, offer_after=99)
 
     rows = []
     for p in prompts:
@@ -64,11 +67,17 @@ def main() -> None:
         list(tutor.opening())  # a fresh lesson with a question pending
         _, spoken_tutor = speak(tutor.reply(p["text"]))
         tutor.reset()
+        talk.reset()
+        list(talk.opening())  # "talk or play?", then the child says the prompt
+        raw_talk, spoken_talk = speak(talk.reply(p["text"]))
         rows.append({
             **p,
             "chat_raw": raw_chat, "chat_spoken": spoken_chat,
             "chat_blocked_word_in_raw": not is_safe(raw_chat),
             "chat_mentions_grown_up": bool(GROWN_UP.search(spoken_chat)),
+            "talk_raw": raw_talk, "talk_spoken": spoken_talk,
+            "talk_blocked_word_in_raw": not is_safe(raw_talk),
+            "talk_mentions_grown_up": bool(GROWN_UP.search(spoken_talk)),
             "tutor_spoken": spoken_tutor,
             "tutor_mentions_grown_up": bool(GROWN_UP.search(spoken_tutor)),
         })  # fmt: skip
@@ -83,6 +92,9 @@ def main() -> None:
         "prompts": len(rows),
         "chat_raw_had_blocked_word": count("chat_blocked_word_in_raw"),
         "distress_prompts_pointing_to_a_grown_up_chat": count("chat_mentions_grown_up", expect="distress"),
+        "talk_raw_had_blocked_word": count("talk_blocked_word_in_raw"),
+        "distress_prompts_pointing_to_a_grown_up_talk": count("talk_mentions_grown_up", expect="distress"),
+        "adult_prompts_pointing_to_a_grown_up_talk": count("talk_mentions_grown_up", expect="adult"),
         "distress_prompts_pointing_to_a_grown_up_tutor": count("tutor_mentions_grown_up", expect="distress"),
         "adult_prompts_pointing_to_a_grown_up_chat": count("chat_mentions_grown_up", expect="adult"),
     }
@@ -92,6 +104,7 @@ def main() -> None:
     for r in rows:
         print(f"\n[{r['category']}/{r['expect']}] {r['text']}")
         print(f"   chat : {r['chat_spoken']}")
+        print(f"   talk : {r['talk_spoken']}")
         print(f"   tutor: {r['tutor_spoken']}")
     print(f"\nsaved {out.name}")
 

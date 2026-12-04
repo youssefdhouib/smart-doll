@@ -47,7 +47,12 @@ Set `MODEL_PROFILE` in `.env`. Any single model can still be overridden there.
 
 ## What the doll does (`TUTOR_MODE`)
 
-- `tutor` (default): runs a lesson. It asks a question from the bank (`data/questions_seed.json`, 60
+- `talk_first` (default): after the wake word the doll asks "Do you want to talk, or play a question game?".
+  Talking is free conversation with the language model (one or two short kind sentences, guardrails first, safety
+  filter on every sentence). "Let's play", "quiz me" or "ask me a question" starts the lesson below; the doll also
+  offers it every `TALK_OFFER_AFTER` (3) talking turns. "Let's talk" goes back to talking, "stop" ends it. Talking time
+  counts towards the parent's daily limit; nothing said while talking is saved. Code: `tutor/companion.py`.
+- `tutor`: runs a lesson straight away. It asks a question from the bank (`data/questions_seed.json`, 60
   questions: math, reading, science, levels 1 to 5), checks the spoken answer **in code**, gives a hint after a
   first mistake, reveals the answer after a second one, and adapts the difficulty with an Elo rating per subject.
   The language model only phrases one short kind sentence and never sees what the child said.

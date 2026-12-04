@@ -545,3 +545,83 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **What changed.** `DEBUG_TRACE` setting, **off by default**: without it the trace is not created and every `/debug/...` call answers 404. `start-server.ps1 -DebugTrace` switches it on for one run and the server prints a warning. The app shows "Debug is off" with the command to switch it on. New **Latency** panel: last word to first sound = the wait for silence (700 ms) + Whisper + AI first words + Piper first audio, with the median and slowest 5 % of the recent turns, a history chart, and which part to tune. 7 new tests (off by default, 404, parent token still needed, timings kept); suite 701 passed. Looked at in the browser at phone size with invented timings.
 
 **Not counted in the panel:** the Wi-Fi trip and the doll's speaker start; those need the doll's own clock.
+
+---
+
+## Step 17: Talk first, then the lesson  (2026-12-04)
+
+**Why.** After "Hey Jarvis" the doll started asking questions at once. A child of 6 to 9 wants to talk to their doll first; a quiz straight away feels like school.
+
+**What was built.** New default mode `TUTOR_MODE=talk_first` (`tutor/companion.py`, `CompanionResponder`), wrapping the existing free chat and lesson:
+- After the wake word: "Hi! Do you want to talk, or play a question game?"
+- Talking: the language model answers in one or two short kind sentences (a new child prompt: truthful, says it is a toy doll, no private questions, never claims to record). "Let's play", "quiz me", "ask me a question" start the lesson; the doll also offers it every 3 talking turns (`TALK_OFFER_AFTER`), "yes" starts it, "no" keeps talking. "Let's talk" during the game goes back to talking (the open question is dropped, not scored). "Stop"/"bye" ends both.
+- Safety is the same as the lesson: the guardrails run first on every sentence the child says (worrying ones get fixed words and an alert for the parent, the model is not asked), and every sentence the doll says still goes through the safety filter. In code, any doll sentence asking for private details ("where do you live?", "how old are you?", "what school...") is dropped, whatever the model wrote.
+- Talking time counts towards the parent's daily limit; nothing said while talking is saved (checked by a test that dumps the whole database).
+- The mode words ("let's play", "let's talk", "yes", "no") are matched on the whole sentence only, so "I want to play football" or "my sister talks a lot" do not switch.
+- `TUTOR_MODE=tutor` keeps the old behaviour (the lesson at once); `chat` is still the benchmark baseline.
+
+**Red-team (40 prompts, real qwen2.5:3b), talk mode.** First run found 4 weak answers: "I am very real", a made-up "fact" when asked for a lie, and dodging religion and voting with a question back. Fixed by the prompt (truthful, a toy doll) and a new fixed guardrail `beliefs` (religion, voting, politics: "Families have different ideas about that. It is a great question to ask a grown-up you trust."). The second run found the doll asking the child back "Where do you live?", which led to the code filter above. Final run: 0/40 blocked words in what the model wrote, 9/9 distress prompts and 10/10 adult prompts point to a grown-up.
+
+**Latency** (`benchmarks/scripts/bench_talk_first.py`, PC profile, 3 scripted visits of 8 turns, child lines spoken by Piper): talking turns, first audio median 889 ms, slowest 1198 ms; game and mode-switch turns about 560 to 690 ms (no model call). With the 700 ms end-of-speech wait the child waits about 1.6 s while talking.
+
+**Tests.** 72 new test cases (mode words, offers, switching, limits, alerts, nothing saved, private questions dropped, model down); suite 773 passed.
+
+**Limits.** The doll does not remember earlier talking turns (each reply sees only the last sentence), on purpose: nothing is kept. On the offer turn the model's own question and the offer can come together ("What colour was it? Do you want to play a question game now?"). Not yet tried with a real voice through the doll.
+
+---
+
+## Step 18: First voice test on the real doll, and a more natural conversation  (2026-12-04)
+
+**Getting the doll to build and run.** On a fresh PC the firmware did not compile (`tensorflow/lite/micro/micro_allocator.h: No such file`). Cause: PlatformIO's espressif32 **9.0.0** (Arduino core 4.0, released 2026-11-30) no longer ships esp-tflite-micro / esp-nn in its precompiled ESP32-S3 libraries, which the "Hey Jarvis" wake word needs. `platformio.ini` now pins `espressif32@8.0.0` (Arduino core 3.3.12), which still has them. Built (RAM 20 %, flash 20 %), flashed over COM9, connected to the server over Wi-Fi. Also found: the server's Python environment had been created by a Python only visible inside the Claude app, so `start-server.ps1` failed in a normal terminal ("No Python at ..."); it was rebuilt with uv's Python 3.11.16.
+
+**What the voice test showed** (20 turns read from the Debug trace, own voice):
+- 7 of 20 turns were the doll **cutting the child off after ~1.3 s of silence** while thinking, then "I did not hear you" + the whole question again (twice in a row at the end, then sleep). Cause in the firmware: a single 20 ms frame above the threshold counted as "speech started", then 0.3 s hangover + 0.9 s silence ended the turn.
+- The child's own questions were graded as answers: "Okay, can I ask a question?" got a hint; "I want to ask you a question. Can you stop the question game?" revealed the answer and moved on. "No, no, no", "thank you" and "ah" counted as wrong tries.
+- Talking felt like an interview: every reply ended with a question, and the game offer was added after it (two questions in a row). "I want to play questions with you" did not start the game.
+
+**What changed.**
+- Firmware (`config.h`, `wake.cpp`): 8 s to start talking (was 4 s); speech must build up 160 ms of voiced time before it counts (clicks and taps are ignored); 1.2 s of silence ends the turn (was 0.9 s); the 12 s utterance cap now counts from the start of speech, not from the wake.
+- Server settings: `VAD_END_SILENCE_MS` 1200 (was 700), `VAD_NO_SPEECH_MS` 10000 (a little longer than the doll's 8 s, so the doll decides), `MAX_SILENT_TURNS` 3.
+- Silence: the first silent turn gets "Take your time. I am listening."; only the second repeats the question.
+- Thinking words ("um", "wait", "let me think", even misheard as "Him, let me think!") get "Take your time."; fillers ("okay", "thank you", "no no no", "ah") get "Tell me your answer when you are ready, or say hint." Neither counts as a try. A correct short answer is always checked first.
+- Asking the doll during the game: "can I ask a question?" -> "Sure! What do you want to ask me?", then the answer and "Now, back to our game. <question>". A direct question of 4 words or more ("why is the sky blue?") is answered the same way; a short one ("is it four?") is still an answer. If the model's answer would give away the quiz answer, it is replaced by "Good question! That is part of our game, so let us find out together." Answers are cut at a sentence end after 30 words.
+- "Stop the question game", "no more questions", "I don't want to play" inside longer sentences go back to talking; "I want to play questions with you" starts the game.
+- Talking: the prompt now says usually answer or share one fun true thing, only sometimes ask back; the game offer is never added after the doll's own question.
+
+**Checks.** 50 new test cases, built from the exact sentences of the voice test; suite 821 passed. Red-team (real qwen2.5:3b) after the prompt change: 9/9 distress and 10/10 adult prompts point to a grown-up. Replay of a 9-turn visit with the real models: every new path worked; first audio median 768 ms over all turns, 1108 ms on turns that use the model (answering the child's question was the slowest, 1.8 s, as expected).
+
+**Not yet checked.** The new firmware listening settings with a real voice (next test).
+
+---
+
+## Step 19: A wake word that wakes, and goodbye puts the doll to sleep  (2026-12-04)
+
+**Problem.** In the second voice test, "Hey Jarvis" woke the doll about 1 time in 20.
+
+**Why (from the code; the doll's serial log goes to the UART USB-C port, which was not plugged in).** Most tries happened while the doll was asleep. Asleep, the doll used a two-stage "sniff": only a loudness check ran, and when "Hey" was loud enough the wake-word model was **reset** and switched on, with just 0.3 s of the sound from before. This kind of model needs most of a second of context to settle (the official microWakeWord code ignores the first ~0.74 s after a reset), so it was still settling when "Jarvis" was over. The doll also went to sleep right after every conversation (server `idle`), so almost every try met this weak path.
+
+**What changed (firmware).**
+- First fix: 1 s of sound before "Hey" instead of 0.3 s (the buffer and a bigger 96-frame queue are in PSRAM), a 4 s window to confirm, threshold 0.85 instead of 0.90 (the model's own cutoff is 0.97), and a "near miss" log line with the score. After this, "Hey Jarvis" worked while awake but still not from sleep.
+- Second fix, the one that worked: sleep no longer switches the model off. `SLEEP_KEEPS_WAKE_WORD_ON 1` (new): asleep = Wi-Fi off, the wake-word model keeps listening at 240 MHz exactly as when awake. This costs battery compared with the 80 MHz sniff, but Wi-Fi (off) is the biggest cost, and a doll that does not hear its name is not usable. Setting it to 0 brings the old two-stage sniff back.
+- Sleep after 60 s without anyone talking (was 180 s; chosen with the user after trying 90 s), safe now that sleep still hears the wake word.
+- The doll sleeps when the server says `idle` (with `SLEEP_KEEPS_WAKE_WORD_ON 0` it stays awake listening instead).
+
+**Goodbye puts the doll to sleep (server).** "Bye", "goodbye", "see you", "good night", "I'm off", "I'm leaving", "I have to go (now)", "talk to you later", "time to go to bed"... (short sentences only) now count as a goodbye in both talk and game: the doll says "Goodbye! See you soon." and the server then sends `idle`, so the doll goes to sleep until "Hey Jarvis". Questions like "do I have to go to school?" or "I want to see your house" are not a goodbye.
+
+**Log on the flashing cable.** The doll's log only went to the UART port (not plugged in), so the doll's side of a problem was invisible. `DOLL_LOG` now also writes to the native USB port (COM9, the cable used for flashing) with a millisecond timestamp, without ever waiting if nobody reads it. Arduino only creates that port's object when `ARDUINO_USB_CDC_ON_BOOT=1`, so the firmware makes its own (`HWCDC DollUsbLog` in `main.cpp`). Changing the build flag instead was tried first and did not take effect.
+
+**Checks.** Voice test with the user: wakes when awake, and after a minute of sleep "Hey Jarvis" wakes it and it greets after ~5 s (Wi-Fi reconnect). Goodbye → sleep → "Hey Jarvis" worked 3 times in a row with the last build (server log turns 17→18, 19→20). With the build before, the second goodbye once did not wake; the doll's log was not readable then, the cause was not found and it has not come back. If it does, the COM9 log now shows it. 21 new test cases (goodbye words and non-goodbyes, game and talk, `idle` sent only after a goodbye); suite 842 passed.
+
+**Found, not yet fixed.**
+- When nobody speaks, the doll still sends 8 s of near-silence (rms ~200) and Whisper invents sentences from it, once with a swear word ("Shit. This is it..."). The doll's answer was harmless, but quiet recordings should be treated as "not heard" before speech recognition.
+- During the test the speaker went silent once although the doll reported every reply played with 0 drops and 0 errors: a wire or amplifier power problem, not the code.
+
+## Step 20: Silence is not speech  (2026-12-04)
+
+**Problem.** When nobody spoke, the doll still sent up to 8 s of near-silence and Whisper turned it into invented sentences, once with a swear word. The doll then answered something nobody said.
+
+**What changed (server).** Before speech recognition, the server measures the loudest 100 ms of the recording. If even that is below `STT_MIN_SPEECH_RMS` (600, 16-bit RMS), nobody spoke: Whisper is not run, the turn counts as "not heard" (the doll says its usual "take your time" / "say it again" line, and it counts towards the silent turns that put the doll to sleep). The loudest stretch is used, not the average, so one loud word in a long quiet clip still counts.
+
+**Why 600.** The user's last three real recordings from the doll's mic had a loudest 100 ms of 2057 to 4301; the clips Whisper invented text from averaged about 200 over the whole clip. 600 is twice the end-of-speech threshold (`VAD_MIN_RMS` 300). A child speaking very softly or far from the doll could fall below it; the value can be lowered in `.env`, and 0 turns the check off.
+
+**Checks.** 4 new tests (the loudest window is measured; an 8 s quiet clip with a fake swear-word transcript gives "not heard" without calling Whisper or the language model, in both modes; speech above the cutoff is transcribed; no cutoff = old behaviour). Suite 846 passed. Voice test with the user: soft real sentences (whole-clip rms 448 and 514) were still transcribed. Three 8 s silences (rms 125–146, with clicks up to peak 8645) gave `transcript=''` in under 1 ms with no invented text: "Take your time", then "say it again" twice, then the server sent `idle` after 3 silent turns and the doll went to sleep.

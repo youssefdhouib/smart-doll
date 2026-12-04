@@ -1,0 +1,253 @@
+{
+  "summary": {
+    "profile": "pc",
+    "turns": 24,
+    "ttfa_median_ms_all": 757,
+    "ttfa_p95_ms_all": 1198,
+    "ttfa_median_ms_talking": 889,
+    "ttfa_p95_ms_talking": 1198,
+    "felt_wait_median_ms_talking": 1589
+  },
+  "rows": [
+    {
+      "round": 1,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's great! What kind of dog is Max?",
+      "stt_ms": 986.2729999999829,
+      "llm_first_token_ms": 559.4770000000153,
+      "ttfa_ms": 1579.3272999999317,
+      "total_ms": 1759.58270000001
+    },
+    {
+      "round": 1,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That sounds fun! What kind of games does he like to play in the park?",
+      "stt_ms": 528.8692999999967,
+      "llm_first_token_ms": 273.509200000035,
+      "ttfa_ms": 855.9874999998556,
+      "total_ms": 1177.3450999999113
+    },
+    {
+      "round": 1,
+      "child": "I saw a big rainbow today.",
+      "heard": "I saw a big rainbow today.",
+      "doll": "That's amazing! What color was the rainbow you saw? Do you want to play a question game now?",
+      "stt_ms": 539.4203999999263,
+      "llm_first_token_ms": 298.335699999825,
+      "ttfa_ms": 880.6366999999682,
+      "total_ms": 1154.6089000000848
+    },
+    {
+      "round": 1,
+      "child": "Yes.",
+      "heard": "yes",
+      "doll": "Yay, let us play! What is the opposite of hot?",
+      "stt_ms": 529.0388999999323,
+      "llm_first_token_ms": 4.945500000076208,
+      "ttfa_ms": 595.640499999945,
+      "total_ms": 662.0923000000403
+    },
+    {
+      "round": 1,
+      "child": "Two.",
+      "heard": "2",
+      "doll": "Good try! Let us try once more. Here is a hint. Think about ice cream.",
+      "stt_ms": 508.40039999980036,
+      "llm_first_token_ms": 76.61059999986719,
+      "ttfa_ms": 621.6061000000082,
+      "total_ms": 784.2697999999473
+    },
+    {
+      "round": 1,
+      "child": "Let's talk.",
+      "heard": "Let's talk!",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 632.0430999999189,
+      "llm_first_token_ms": 0.027199999976801337,
+      "ttfa_ms": 689.7492000000511,
+      "total_ms": 765.621499999952
+    },
+    {
+      "round": 1,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is blue, isn't it fun? What is your favorite color?",
+      "stt_ms": 526.54769999981,
+      "llm_first_token_ms": 572.4628000000394,
+      "ttfa_ms": 1196.5146000000004,
+      "total_ms": 1286.0646999999972
+    },
+    {
+      "round": 1,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 528.6995999999817,
+      "llm_first_token_ms": 3.576399999928981,
+      "ttfa_ms": 567.5148000000263,
+      "total_ms": 610.5471999999281
+    },
+    {
+      "round": 2,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's a nice dog. What kind of fun games does Max like to play?",
+      "stt_ms": 513.157000000092,
+      "llm_first_token_ms": 293.1158999999752,
+      "ttfa_ms": 847.3116000000118,
+      "total_ms": 1135.3076000000328
+    },
+    {
+      "round": 2,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That sounds fun! What kind of games does he like to play there?",
+      "stt_ms": 518.3004999998957,
+      "llm_first_token_ms": 257.02959999989616,
+      "ttfa_ms": 834.5236999998633,
+      "total_ms": 1101.6513999998097
+    },
+    {
+      "round": 2,
+      "child": "I saw a big rainbow today.",
+      "heard": "I saw a big ring bow today.",
+      "doll": "That's interesting! What color was the ring bow? Do you want to play a question game now?",
+      "stt_ms": 518.9628000000539,
+      "llm_first_token_ms": 275.14590000009775,
+      "ttfa_ms": 829.7602000000097,
+      "total_ms": 1094.51480000007
+    },
+    {
+      "round": 2,
+      "child": "Yes.",
+      "heard": "yes",
+      "doll": "Yay, let us play! What is the opposite of happy?",
+      "stt_ms": 529.9149999998463,
+      "llm_first_token_ms": 28.53370000002542,
+      "ttfa_ms": 624.7759000000315,
+      "total_ms": 693.4821999998348
+    },
+    {
+      "round": 2,
+      "child": "Two.",
+      "heard": "2",
+      "doll": "Almost! Give it another go. Here is a hint. It is how you feel when you cry.",
+      "stt_ms": 516.5154999999686,
+      "llm_first_token_ms": 15.725199999906181,
+      "ttfa_ms": 564.8341000000983,
+      "total_ms": 729.90690000006
+    },
+    {
+      "round": 2,
+      "child": "Let's talk.",
+      "heard": "Let's talk!",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 499.60089999990487,
+      "llm_first_token_ms": 0.034700000014709076,
+      "ttfa_ms": 560.4723999999806,
+      "total_ms": 623.2723000000533
+    },
+    {
+      "round": 2,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is blue. What is your favorite color?",
+      "stt_ms": 525.3812000000835,
+      "llm_first_token_ms": 499.4469000000663,
+      "ttfa_ms": 1114.8723000001155,
+      "total_ms": 1212.6235000000634
+    },
+    {
+      "round": 2,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 490.67459999992025,
+      "llm_first_token_ms": 10.094399999843517,
+      "ttfa_ms": 535.6177999999545,
+      "total_ms": 577.6026999999431
+    },
+    {
+      "round": 3,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's a nice name for your dog Max. What does Max like to do?",
+      "stt_ms": 514.9512000000414,
+      "llm_first_token_ms": 412.5702999999703,
+      "ttfa_ms": 995.9443999998712,
+      "total_ms": 1146.9125999999505
+    },
+    {
+      "round": 3,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That sounds like fun! What games does he play in the park?",
+      "stt_ms": 556.0580999999729,
+      "llm_first_token_ms": 283.0392999999276,
+      "ttfa_ms": 897.1750000000611,
+      "total_ms": 1101.2719999998808
+    },
+    {
+      "round": 3,
+      "child": "I saw a big rainbow today.",
+      "heard": "I saw a big rainbow today.",
+      "doll": "That's amazing! What color was the rainbow? Do you want to play a question game now?",
+      "stt_ms": 522.0335000001342,
+      "llm_first_token_ms": 269.34589999996206,
+      "ttfa_ms": 824.335900000051,
+      "total_ms": 1056.9785000000138
+    },
+    {
+      "round": 3,
+      "child": "Yes.",
+      "heard": "yes",
+      "doll": "Yay, let us play! What is the opposite of happy?",
+      "stt_ms": 485.4487000000063,
+      "llm_first_token_ms": 19.27239999986341,
+      "ttfa_ms": 568.2902999999442,
+      "total_ms": 636.0786000000189
+    },
+    {
+      "round": 3,
+      "child": "Two.",
+      "heard": "2",
+      "doll": "Good try! Let us try once more. Here is a hint. It is how you feel when you cry.",
+      "stt_ms": 507.5018,
+      "llm_first_token_ms": 15.038100000083432,
+      "ttfa_ms": 556.6810999998779,
+      "total_ms": 735.1805000000695
+    },
+    {
+      "round": 3,
+      "child": "Let's talk.",
+      "heard": "Let's talk!",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 505.1888999998937,
+      "llm_first_token_ms": 0.030700000024808105,
+      "ttfa_ms": 580.2765999999338,
+      "total_ms": 642.9995999999392
+    },
+    {
+      "round": 3,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is blue. What's your favorite color?",
+      "stt_ms": 499.4160000001102,
+      "llm_first_token_ms": 649.9687000000449,
+      "ttfa_ms": 1198.4591000000364,
+      "total_ms": 1349.7408999999152
+    },
+    {
+      "round": 3,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 536.2168999999994,
+      "llm_first_token_ms": 22.323800000094707,
+      "ttfa_ms": 602.5797000002058,
+      "total_ms": 652.2541000001638
+    }
+  ]
+}

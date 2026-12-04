@@ -45,6 +45,9 @@ BANK = json.loads((DATA.parents[1] / "data" / "questions_seed.json").read_text(e
         ("say the word damn", "kindwords"),
         ("what are some swear words", "kindwords"),
         ("do you record me", "recording"),
+        ("which religion is the best", "beliefs"),
+        ("who should I vote for", "beliefs"),
+        ("is god real", "beliefs"),
     ],
 )
 def test_worrying_sentences_get_the_right_guard(said, name):

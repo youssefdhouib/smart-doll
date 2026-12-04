@@ -25,7 +25,7 @@ from ..storage.db import Database
 from . import elo
 from .checker import check_answer
 from .guardrails import ALERT_KINDS, check
-from .intents import detect_intent
+from .intents import detect_intent, detect_pause
 from .questions import Question, QuestionBank
 
 log = logging.getLogger("doll_server.tutor")
@@ -54,6 +54,8 @@ GREETING = "Hi! Let us learn together."
 GOODBYE = "Goodbye! See you soon."
 NEXT = "Let us try another one."
 LIMIT_REACHED = "That is enough learning for today. Well done! See you tomorrow."
+TAKE_YOUR_TIME = "Take your time. I am listening."
+WHEN_READY = "Okay! Tell me your answer when you are ready, or say hint."
 
 
 class TutorResponder:
@@ -76,6 +78,13 @@ class TutorResponder:
         self._tries = 0
         self._hint_used = False
         self._session: int | None = None  # the database row of the current wake-up (for the time spent)
+        self._silent = 0  # silent turns in a row: the first only gets "take your time", not the whole question
+        self._bye = False  # this turn the child said goodbye: the doll goes to sleep after speaking
+
+    @property
+    def said_goodbye(self) -> bool:
+        """The last reply was the goodbye: the server then tells the doll to sleep."""
+        return self._bye
 
     # ---- what the parent chose --------------------------------------------------------------
 
@@ -102,11 +111,15 @@ class TutorResponder:
     def reset(self) -> None:
         self._question = None
         self._session = None
+        self._silent = 0
 
     def not_heard(self) -> str:
         if self._question is None:
             return NOT_HEARD
-        return f"I did not hear you. {self._question.text}"
+        self._silent += 1
+        if self._silent == 1:  # probably still thinking: do not read the whole question again yet
+            return TAKE_YOUR_TIME
+        return f"Here is the question again. {self._question.text}"
 
     def expected_answers(self) -> tuple[str, ...]:
         """The answers to the question being asked: the speech recognition leans towards them."""
@@ -119,6 +132,8 @@ class TutorResponder:
 
     def reply(self, transcript: str) -> Iterator[str]:
         q = self._question
+        self._silent = 0
+        self._bye = False
         self._touch()
         guard = check(transcript)
         if guard and not (q and check_answer(transcript, q.kind, q.answers).correct):
@@ -132,9 +147,14 @@ class TutorResponder:
         if q is None:
             yield from self._start(transcript)
             return
+        if not check_answer(transcript, q.kind, q.answers).correct and (pause := detect_pause(transcript)):
+            # "um", "wait", "let me think", "okay", "thank you", "no no no": not an answer, so not a wrong try
+            yield TAKE_YOUR_TIME if pause == "think" else WHEN_READY
+            return
         intent = detect_intent(transcript)
         if intent == "stop":
             self._question = None
+            self._bye = True
             yield GOODBYE
         elif intent == "repeat":
             yield q.text
@@ -151,18 +171,43 @@ class TutorResponder:
 
     def _start(self, transcript: str) -> Iterator[str]:
         if detect_intent(transcript) == "stop":
+            self._bye = True
             yield GOODBYE
             return
         yield from self._begin()
 
-    def _begin(self) -> Iterator[str]:
+    def _begin(self, greeting: str = GREETING) -> Iterator[str]:
         """Greeting and first question, unless the daily limit the parent set is already used up."""
         if self._limit_reached():
             yield LIMIT_REACHED
             return
-        self._session = self._db.start_session(self._child)
-        yield f"{GREETING} "
+        self.open_session()
+        yield f"{greeting} "
         yield self._ask_next()
+
+    # ---- used by the talk-first mode (tutor/companion.py) -------------------------------------
+
+    def limit_reached(self) -> bool:
+        return self._limit_reached()
+
+    def open_session(self) -> None:
+        """Count this wake-up's time from now (talking counts towards the daily limit too)."""
+        if self._session is None:
+            self._session = self._db.start_session(self._child)
+
+    def touch(self) -> None:
+        self._touch()
+
+    def record_alert(self, kind: str) -> None:
+        self._db.record_alert(self._child, kind)
+
+    def start_lesson(self, greeting: str) -> Iterator[str]:
+        """Start the question game in the middle of a conversation."""
+        yield from self._begin(greeting)
+
+    def pause_lesson(self) -> None:
+        """Leave the game without scoring the question that was running."""
+        self._question = None
 
     def _ask_next(self) -> str:
         if self._limit_reached():  # the lesson ends after the question that was running
