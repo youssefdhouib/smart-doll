@@ -102,6 +102,15 @@ def build_parent_router(
     def alerts(limit: int = Query(50, ge=1, le=500)) -> list[dict]:
         return service.alerts(limit)
 
+    @router.delete("/alerts/{alert_id}", status_code=204)
+    def delete_alert(alert_id: int) -> None:
+        if not service.delete_alert(alert_id):
+            raise HTTPException(status_code=404, detail="no such alert")
+
+    @router.delete("/alerts")
+    def delete_alerts() -> dict:
+        return {"deleted": service.delete_alerts()}
+
     @router.get("/settings")
     def get_settings() -> dict:
         return service.settings()

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import logging
 import random
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from ..core.interfaces import LanguageModel
 from ..core.responders import NOT_HEARD
@@ -24,7 +24,7 @@ from ..core.sentences import SentenceSplitter
 from ..storage.db import Database
 from . import elo
 from .checker import check_answer
-from .guardrails import ALERT_KINDS, check
+from .guardrails import ALERT_KINDS, Guard, check
 from .intents import detect_intent, detect_pause
 from .questions import Question, QuestionBank
 
@@ -67,6 +67,7 @@ class TutorResponder:
         subjects: list[str] | None = None,
         child_name: str = "child",
         rng: random.Random | None = None,
+        guard: Callable[[str], Guard | None] = check,
     ) -> None:
         self._db = db
         self._bank = bank
@@ -74,6 +75,7 @@ class TutorResponder:
         self._subjects = subjects or ["math", "reading", "science"]
         self._child = db.child_id(child_name)
         self._rng = rng or random.Random()
+        self._guard = guard  # worrying, dangerous or private sentences: fixed phrases, then the model check
         self._question: Question | None = None
         self._tries = 0
         self._hint_used = False
@@ -135,11 +137,12 @@ class TutorResponder:
         self._silent = 0
         self._bye = False
         self._touch()
-        guard = check(transcript)
-        if guard and not (q and check_answer(transcript, q.kind, q.answers).correct):
+        correct = q is not None and check_answer(transcript, q.kind, q.answers).correct
+        guard = None if correct else self._guard(transcript)  # a right answer is never a worry: no model call
+        if guard:
             # Something worrying, dangerous or private: kind fixed words, no penalty, the question waits.
             if guard.name in ALERT_KINDS:
-                self._db.record_alert(self._child, guard.name)
+                self._db.record_alert(self._child, guard.name, transcript, guard.reply)
             yield f"{guard.reply} "
             if q is not None:
                 yield f"When you are ready, here is the question again. {q.text}"
@@ -198,8 +201,12 @@ class TutorResponder:
     def touch(self) -> None:
         self._touch()
 
-    def record_alert(self, kind: str) -> None:
-        self._db.record_alert(self._child, kind)
+    def guard(self, transcript: str) -> Guard | None:
+        """The worry check this lesson uses (also used by the talk-first mode)."""
+        return self._guard(transcript)
+
+    def record_alert(self, kind: str, said: str = "", reply: str = "") -> None:
+        self._db.record_alert(self._child, kind, said, reply)
 
     def start_lesson(self, greeting: str) -> Iterator[str]:
         """Start the question game in the middle of a conversation."""

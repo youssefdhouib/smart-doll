@@ -38,7 +38,7 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
     from .engines.ollama_llm import OllamaLLM
     from .engines.piper_tts import PiperTTS
     from .engines.whisper_stt import WhisperSTT
-    from .tutor.guardrails import check
+    from .tutor.concern import WorryCheck
     from .tutor.safety import make_filter
 
     stt = WhisperSTT(
@@ -56,9 +56,16 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
     )
     tts = PiperTTS(settings.models_dir / "piper" / f"{settings.tts_voice}.onnx")
     safety = make_filter()  # every sentence is checked before it is spoken, in both modes
+    # The worry check: fixed phrases, then the same model asked for one word (no randomness, at most 4 tokens).
+    judge = (
+        OllamaLLM(settings.llm_model, host=settings.ollama_host, max_tokens=4, temperature=0.0, num_gpu=settings.llm_num_gpu)
+        if settings.worry_check
+        else None
+    )
+    worry = WorryCheck(judge)
 
     if settings.tutor_mode == "chat":
-        guard = lambda text: g.reply if (g := check(text)) else None
+        guard = lambda text: g.reply if (g := worry(text)) else None
         return Conversation(stt, llm, tts, responder=ChatResponder(llm, guard=guard), sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms)
 
     from .tutor.questions import QuestionBank
@@ -70,6 +77,7 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         llm if settings.tutor_llm_feedback else None,
         subjects=settings.tutor_subjects,
         child_name=settings.tutor_child,
+        guard=worry,
     )
     if settings.tutor_mode == "talk_first":
         from .tutor.companion import CompanionResponder

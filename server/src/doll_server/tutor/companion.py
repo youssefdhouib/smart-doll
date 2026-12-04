@@ -8,9 +8,9 @@ During the game, "let's talk" goes back to talking (the running question is drop
 "Stop" / "bye" ends it in both.
 
 Safety is the same as the lesson: the guardrails are checked first on everything the child says (worrying
-sentences get fixed kind words and an alert for the parent, the model is not asked), and every sentence
-the doll speaks still goes through the safety filter in Conversation. Nothing the child says while
-talking is saved; only the time spent counts towards the parent's daily limit.
+sentences get fixed kind words and an alert for the parent, the chat model is not asked), and every sentence
+the doll speaks still goes through the safety filter in Conversation. Ordinary talk is not saved (only the
+time spent counts towards the parent's daily limit); a worrying sentence is saved with its alert, 30 days.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ from collections.abc import Iterator
 from ..core.interfaces import LanguageModel
 from ..core.responders import NOT_HEARD
 from ..core.sentences import SentenceSplitter
-from .guardrails import ALERT_KINDS, check
 from .checker import check_answer
+from .guardrails import ALERT_KINDS
 from .intents import detect_asking, detect_intent, detect_mode, is_question_for_doll
 from .session import GOODBYE, LIMIT_REACHED, TAKE_YOUR_TIME, TutorResponder
 
@@ -127,7 +127,8 @@ class CompanionResponder:
 
     def _game(self, transcript: str) -> Iterator[str]:
         q = self._tutor.current_question
-        if check(transcript) or q is None:  # worrying words: the lesson's own guard answers and keeps the question
+        if q is None or (not check_answer(transcript, q.kind, q.answers).correct and self._tutor.guard(transcript)):
+            # worrying words: the lesson's own guard answers, records the alert and keeps the question
             self._asking = False
             yield from self._tutor_reply(transcript)
             return
@@ -191,10 +192,10 @@ class CompanionResponder:
 
     def _talk(self, transcript: str) -> Iterator[str]:
         self._tutor.touch()
-        guard = check(transcript)
-        if guard:  # worrying, dangerous or private: fixed kind words, the model is not asked
+        guard = self._tutor.guard(transcript)
+        if guard:  # worrying, dangerous or private: fixed kind words, the chat model is not asked
             if guard.name in ALERT_KINDS:
-                self._tutor.record_alert(guard.name)
+                self._tutor.record_alert(guard.name, transcript, guard.reply)
             self._offered = False
             yield guard.reply
             return

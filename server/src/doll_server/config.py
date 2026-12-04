@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # this (16-bit RMS), nobody spoke: the turn counts as "not heard" and Whisper is not run. Real speech from the doll's
     # mic measured 2000-4300; the clips Whisper invented text from averaged ~200 over the whole clip. 0 = always transcribe.
     stt_min_speech_rms: float = 600.0
+    # After the fixed phrases, the language model also checks each sentence (3 words or more) for worry signs, so the doll
+    # answers safely and the parent gets an alert. Adds ~0.2 s per answer (benchmarks/scripts/bench_concern.py).
+    worry_check: bool = True
     max_silent_turns: int = 3  # first "take your time", then the question again, then the server sends "idle" and waits for the doll's "start"
 
     # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's

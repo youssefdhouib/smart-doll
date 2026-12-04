@@ -68,13 +68,14 @@ def test_progress_has_results_and_time_per_day(parts):
     assert service.progress(days=10_000)["time_per_day"].__len__() == 90  # the app cannot ask for years of data
 
 
-def test_alerts_come_with_a_message_a_parent_can_read_and_never_the_childs_words(parts):
+def test_alerts_come_with_a_message_a_parent_can_read_and_the_sentence(parts):
     service, db = parts
     db.record_alert(service._child, "stranger")
-    db.record_alert(service._child, "serious")
+    db.record_alert(service._child, "serious", "he hit me", "Please tell a grown-up.")
     alerts = service.alerts()
     assert [a["kind"] for a in alerts] == ["serious", "stranger"]  # newest first
-    assert alerts[0]["message"] == ALERT_MESSAGES["serious"] and set(alerts[0]) == {"at", "kind", "message"}
+    assert alerts[0]["message"] == ALERT_MESSAGES["serious"] and set(alerts[0]) == {"id", "at", "kind", "message", "said", "reply"}
+    assert alerts[0]["said"] == "he hit me" and alerts[1]["said"] == ""
     assert service.overview()["alerts"]["count"] == 2 and service.overview()["alerts"]["latest"]["kind"] == "serious"
 
 

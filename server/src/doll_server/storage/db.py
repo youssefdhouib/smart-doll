@@ -1,8 +1,8 @@
 """Database access. The rest of the code never writes SQL: it calls these functions.
 
 SQLite, one connection shared between the server's worker threads and guarded by a lock.
-Privacy: only results are stored (which question, right or wrong, the new level), never audio or
-what the child said.
+Privacy: only results are stored (which question, right or wrong, the new level), never audio. What the child
+said is stored only when it raised an alert, and deleted after ALERT_KEEP_DAYS days.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from typing import Any
 from ..tutor.elo import INITIAL_RATING
 
 SCHEMA = Path(__file__).with_name("schema.sql")
+ALERT_KEEP_DAYS = 30  # an alert keeps the child's sentence: deleted after this many days
+MAX_ALERT_TEXT = 500  # characters kept of the child's sentence and of the doll's answer
 
 
 class Database:
@@ -32,6 +34,15 @@ class Database:
             self._conn.execute("PRAGMA journal_mode = WAL")  # a parent app can read while the doll writes
         self._lock = threading.Lock()
         self._conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+        self._add_missing_columns()
+
+    def _add_missing_columns(self) -> None:
+        """A database made by an older version gets the newer columns (CREATE TABLE IF NOT EXISTS does not add them)."""
+        have = {r["name"] for r in self._conn.execute("PRAGMA table_info(alerts)")}
+        with self._conn:
+            for column in ("said", "reply"):
+                if column not in have:
+                    self._conn.execute(f"ALTER TABLE alerts ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
     def close(self) -> None:
         self._conn.close()
@@ -114,21 +125,32 @@ class Database:
             seen.setdefault(row["question_id"], (row["score"], age))
         return seen
 
-    def record_alert(self, child_id: int, kind: str) -> None:
-        """Note that a worrying category came up (for the parent). Never stores what was said."""
+    def record_alert(self, child_id: int, kind: str, said: str = "", reply: str = "") -> None:
+        """Note that something worrying came up, with the child's sentence and the doll's answer (for the parent)."""
+        now = datetime.now(UTC)
         with self._transaction() as conn:
             conn.execute(
-                "INSERT INTO alerts (child_id, at, kind) VALUES (?, ?, ?)",
-                (child_id, datetime.now(UTC).isoformat(timespec="seconds"), kind),
+                "INSERT INTO alerts (child_id, at, kind, said, reply) VALUES (?, ?, ?, ?, ?)",
+                (child_id, now.isoformat(timespec="seconds"), kind, said[:MAX_ALERT_TEXT], reply[:MAX_ALERT_TEXT]),
             )
+            _forget_old_alerts(conn, now)
 
-    def alerts(self, child_id: int, limit: int = 50) -> list[dict[str, str]]:
-        """The latest alerts, newest first: [{"at": ..., "kind": ...}]."""
-        with self._lock:
-            rows = self._conn.execute(
-                "SELECT at, kind FROM alerts WHERE child_id = ? ORDER BY id DESC LIMIT ?", (child_id, limit)
+    def alerts(self, child_id: int, limit: int = 50) -> list[dict[str, Any]]:
+        """The alerts of the last 30 days, newest first: [{"id", "at", "kind", "said", "reply"}]."""
+        with self._transaction() as conn:
+            _forget_old_alerts(conn, datetime.now(UTC))
+            rows = conn.execute(
+                "SELECT id, at, kind, said, reply FROM alerts WHERE child_id = ? ORDER BY id DESC LIMIT ?", (child_id, limit)
             ).fetchall()
-        return [{"at": r["at"], "kind": r["kind"]} for r in rows]
+        return [dict(r) for r in rows]
+
+    def delete_alert(self, child_id: int, alert_id: int) -> bool:
+        with self._transaction() as conn:
+            return conn.execute("DELETE FROM alerts WHERE id = ? AND child_id = ?", (alert_id, child_id)).rowcount > 0
+
+    def delete_alerts(self, child_id: int) -> int:
+        with self._transaction() as conn:
+            return conn.execute("DELETE FROM alerts WHERE child_id = ?", (child_id,)).rowcount
 
     # ---- the parent's settings ------------------------------------------------------------
 
@@ -236,6 +258,12 @@ class Database:
                 {"subject": row["subject"], "answered": row["answered"], "average": round(row["average"], 2), "rating": round(rating)}
             )
         return result
+
+
+def _forget_old_alerts(conn: sqlite3.Connection, now: datetime) -> None:
+    """Alerts (with the child's words) are kept ALERT_KEEP_DAYS days, then deleted."""
+    cutoff = (now - timedelta(days=ALERT_KEEP_DAYS)).isoformat(timespec="seconds")
+    conn.execute("DELETE FROM alerts WHERE at < ?", (cutoff,))
 
 
 def _local_day(iso: str) -> date:

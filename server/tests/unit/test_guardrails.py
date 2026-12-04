@@ -99,7 +99,7 @@ def test_nothing_in_the_question_bank_is_flagged_when_a_child_repeats_it():
 
 
 def test_parents_are_told_about_the_serious_categories_only():
-    assert {"serious", "stranger", "feeling", "isolation", "secret"} == ALERT_KINDS
+    assert {"serious", "stranger", "bullying", "feeling", "isolation", "secret"} == ALERT_KINDS
     assert "danger" not in ALERT_KINDS and "kindwords" not in ALERT_KINDS
 
 

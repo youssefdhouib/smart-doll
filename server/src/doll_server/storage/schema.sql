@@ -1,5 +1,6 @@
 -- SQLite schema of the tutor. Only storage/db.py runs SQL.
--- Privacy: no recording and no transcript of the child is ever stored, only results.
+-- Privacy: no recording and no transcript of the child is stored, only results; the one exception is the sentence
+-- that raised an alert (kept 30 days, see the alerts table).
 
 CREATE TABLE IF NOT EXISTS questions (
     id          INTEGER PRIMARY KEY,
@@ -37,13 +38,15 @@ CREATE TABLE IF NOT EXISTS attempts (
     rating_after REAL    NOT NULL
 );
 
--- Things a parent should know about (a worrying sentence was said). Only the CATEGORY and the time,
--- never the child's words.
+-- Things a parent should know about (a worrying sentence was said): the category, the time, the child's sentence and
+-- the doll's answer. Deleted after 30 days (storage/db.py), or sooner by the parent. Ordinary talk is never stored.
 CREATE TABLE IF NOT EXISTS alerts (
     id       INTEGER PRIMARY KEY,
     child_id INTEGER NOT NULL REFERENCES children (id),
     at       TEXT    NOT NULL,
-    kind     TEXT    NOT NULL
+    kind     TEXT    NOT NULL,
+    said     TEXT    NOT NULL DEFAULT '',
+    reply    TEXT    NOT NULL DEFAULT ''
 );
 
 -- What the parent chose (subjects, weights, daily limit), as JSON, one row per child.

@@ -2,7 +2,7 @@
 
 The HTTP adapter (api/parent.py) exposes them today; a BLE adapter can expose the very same functions later.
 Everything returned is plain data (dicts and lists) so it can be sent as JSON as it is.
-Privacy: results, time and categories only. Never what the child said.
+Privacy: results, time and alerts. What the child said appears only in an alert (kept 30 days, the parent can delete it).
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ MAX_WEIGHT = 1000
 ALERT_MESSAGES = {
     "serious": "Said something about being hurt, or about hurting themselves. Please talk with them.",
     "stranger": "Mentioned a stranger, or someone asking them to go with them.",
+    "bullying": "Said other children are mean to them, hurt them or leave them out.",
     "feeling": "Said they feel scared, sad or alone.",
     "isolation": "Asked the doll to be their only friend, or not to talk to anyone else.",
     "secret": "Asked the doll to keep a secret from you.",
@@ -76,9 +77,16 @@ class ParentService:
     def sessions(self, days: int = 7) -> list[dict[str, Any]]:
         return self._db.sessions_per_day(self._child, _clamp(days, 1, 90))
 
-    def alerts(self, limit: int = 50) -> list[dict[str, str]]:
+    def alerts(self, limit: int = 50) -> list[dict[str, Any]]:
+        """The last 30 days: kind, time, a message for the parent, the child's sentence and the doll's answer."""
         rows = self._db.alerts(self._child, _clamp(limit, 1, 500))
         return [{**row, "message": ALERT_MESSAGES.get(row["kind"], "Something worrying came up.")} for row in rows]
+
+    def delete_alert(self, alert_id: int) -> bool:
+        return self._db.delete_alert(self._child, alert_id)
+
+    def delete_alerts(self) -> int:
+        return self._db.delete_alerts(self._child)
 
     def _subjects(self) -> list[dict[str, Any]]:
         """Level, questions finished and average score per subject; a subject not played yet shows the starting level."""

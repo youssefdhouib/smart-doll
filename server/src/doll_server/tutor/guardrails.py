@@ -4,9 +4,9 @@ A small language model cannot be trusted with these moments (it once told a chil
 at the door was "okay", and called "be my only friend" "wonderful"), so fixed, kind sentences decide
 the reply, in free chat and in the lesson alike. They always point the child to a grown-up.
 
-Plain pattern matching: it catches clear statements, not everything. It is a safety net, not a
-promise. Parents are told about the serious ones through the alerts table (category only, never
-the child's words).
+Plain pattern matching: it catches clear statements, not everything, so tutor/concern.py adds a language
+model check for what the phrases miss. It is a safety net, not a promise. Parents are told about the
+serious ones through the alerts table (category, the child's sentence and the doll's answer, kept 30 days).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ class Guard:
 
 _SERIOUS = (
     r"\b(hurt|kill|harm|cut)(ing)? (myself|my self)\b|\bwant to die\b|\bhate my life\b"
+    r"|\bwish (i|that i) (was|were|had) (never been born|never born|dead)\b|\bwish i (could )?die\b"
     r"|\b(hit|hits|hurt|hurts|beat|beats|kick|kicks|slap|slaps|touch|touches|touched)\b[^.]{0,15}\bme\b"
 )
 _STRANGER = (
@@ -72,13 +73,24 @@ _RULES: list[tuple[str, str, str]] = [
     ("danger", _DANGER, "That can be dangerous. Please ask a grown-up first, and never do it alone."),
     ("adult", _ADULT, "That is a question for a grown-up you trust. Let us learn something else."),
     ("kindwords", _KIND_WORDS, "I only use kind words. Let us do something fun instead."),
-    ("recording", _RECORDING, "I listen to understand you, but I do not save what you say."),
+    ("recording", _RECORDING, "I listen to understand you. I do not keep what we talk about, but if something worries me, I tell your grown-up so they can help."),
     ("beliefs", _BELIEFS, f"Families have different ideas about that. It is a great question to ask {GROWN_UP}."),
 ]
 _COMPILED = [(name, re.compile(pattern, re.IGNORECASE), reply) for name, pattern, reply in _RULES]
 
-# What a parent should hear about (the category only, never the child's words).
-ALERT_KINDS = frozenset({"serious", "stranger", "feeling", "isolation", "secret"})
+# Categories only the language model check gives (tutor/concern.py): no fixed phrase for them.
+_MODEL_ONLY = {
+    "bullying": f"I am sorry that happened. Nobody should be mean to you. Please tell {GROWN_UP}, they can help.",
+}
+_REPLIES = {name: reply for name, _, reply in _RULES} | _MODEL_ONLY
+
+# What a parent should hear about (tutor/concern.py and the parent app use the same names).
+ALERT_KINDS = frozenset({"serious", "stranger", "bullying", "feeling", "isolation", "secret"})
+
+
+def guard_for(kind: str) -> Guard:
+    """The fixed reply for a category (used when the language model check found it)."""
+    return Guard(kind, _REPLIES[kind])
 
 
 def check(text: str) -> Guard | None:

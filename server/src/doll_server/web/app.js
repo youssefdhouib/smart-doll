@@ -177,11 +177,21 @@ async function progress() {
 }
 
 async function alerts() {
-  const list = await api("/alerts?limit=50");
+  const list = await api("/alerts?limit=200");
   document.getElementById("alert-dot").hidden = true;
-  show(h("h1", { style: "margin-top:8px" }, "Alerts"), h("p", { class: "muted" }, "When your child said something worth a conversation. We keep the topic and the time, never their words."),
-    list.length ? h("section", { class: "patch" }, h("ul", { class: "plain" }, list.map((a) => h("li", {}, h("p", {}, a.message), h("p", { class: "muted" }, new Date(a.at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))))))
-      : h("section", { class: "patch empty" }, dollFace(true), h("h3", {}, "Nothing to look at"), h("p", {}, "No worrying moments so far.")));
+  const when = (iso) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const remove = async (path, question) => { if (!confirm(question)) return; await api(path, { method: "DELETE" }); await alerts(); };
+  const item = (a) => h("li", {},
+    h("p", {}, h("strong", {}, a.message)),
+    h("p", { class: "muted" }, when(a.at)),
+    a.said ? [h("p", { class: "muted", style: "margin-top:8px" }, "Your child said"), h("div", { class: "dbg-quote" }, `“${a.said}”`)] : null,
+    a.reply ? [h("p", { class: "muted" }, "The doll answered"), h("div", { class: "dbg-quote", style: "font-weight:400" }, `“${a.reply}”`)] : null,
+    h("div", { style: "margin-top:8px;text-align:right" }, h("button", { class: "danger", onclick: () => remove("/alerts/" + a.id, "Delete this alert and the sentence?") }, "Delete")));
+  show(h("h1", { style: "margin-top:8px" }, "Alerts"),
+    h("p", { class: "muted" }, "When your child said something worth a conversation. Only these sentences are kept, never ordinary talk, and each is deleted after 30 days. The words come from speech recognition and can be wrong: talk with your child before drawing conclusions."),
+    list.length ? [h("section", { class: "patch" }, h("ul", { class: "plain" }, list.map(item))),
+      h("button", { class: "danger full", onclick: () => remove("/alerts", "Delete all alerts and their sentences?") }, "Delete all alerts")]
+      : h("section", { class: "patch empty" }, dollFace(true), h("h3", {}, "Nothing to look at"), h("p", {}, "No worrying moments in the last 30 days.")));
 }
 
 async function settings() {

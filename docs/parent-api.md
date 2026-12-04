@@ -24,7 +24,8 @@ Base address: `http://<pc-ip>:8000/api/v1`
 | `GET /overview` | First screen: today's time and limit, each subject's level, the number and latest worrying alert |
 | `GET /progress?days=14` | Level and score per subject, results per day, time per day (`days` 1 to 90) |
 | `GET /sessions?days=7` | Minutes and questions per day, oldest first, days without play = 0 |
-| `GET /alerts?limit=50` | Things a parent should know about, newest first, with a readable message |
+| `GET /alerts?limit=50` | Things a parent should know about (last 30 days), newest first, with a readable message, the child's sentence and the doll's answer |
+| `DELETE /alerts/{id}`, `DELETE /alerts` | Delete one alert, or all of them |
 | `GET /settings` | What the doll uses now |
 | `PUT /settings` | Change settings. Only the fields you send change. |
 | `GET /questions?subject=math` | The question bank (all, or one subject) |
@@ -83,12 +84,17 @@ Base address: `http://<pc-ip>:8000/api/v1`
 ### `GET /alerts`
 
 ```json
-[{"at": "2026-11-27T18:59:34+00:00", "kind": "stranger", "message": "Mentioned a stranger, or someone asking them to go with them."}]
+[{"id": 7, "at": "2026-11-27T18:59:34+00:00", "kind": "stranger", "message": "Mentioned a stranger, or someone asking them to go with them.",
+  "said": "a man in a van said he has puppies", "reply": "Never go with a stranger and never take things from them. Tell a grown-up you trust right now."}]
 ```
 
-`kind` is `serious`, `stranger`, `feeling`, `isolation` or `secret`. The doll has already told the child to talk to a grown-up; this
-is how the grown-up finds out. **Only the category and the time are stored, never what the child said.** Times are UTC (ISO 8601):
-show them in the phone's time zone.
+`kind` is `serious`, `stranger`, `bullying`, `feeling`, `isolation` or `secret`. The doll has already told the child to talk to a
+grown-up; this is how the grown-up finds out. `said` is what speech recognition heard (it can be wrong) and `reply` what the doll
+answered. **Only sentences that raised an alert are stored, never ordinary talk, and each alert is deleted after 30 days.** Older
+alerts may have empty `said`/`reply`. Times are UTC (ISO 8601): show them in the phone's time zone.
+
+`DELETE /alerts/{id}` deletes one alert (`204`, or `404` if there is no such alert); `DELETE /alerts` deletes all of them and returns
+`{"deleted": n}`.
 
 ## Errors
 

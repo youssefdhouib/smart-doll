@@ -227,3 +227,16 @@ very tight. Use 2 GB or more, or drop the Python overhead (for example the C++ w
 | Sleep current (mA) | | | | | | |
 | Listening current (mA) | | | | | | |
 | Battery life (days) | | | | | | |
+
+## Worry check (alerts), 2026-12-04
+
+`benchmarks/scripts/bench_concern.py`: 40 team-written sentences (21 worrying in a child's own words, 19 ordinary, some tricky such as "the movie was scary but fun"), fixed phrases then qwen2.5:3b asked for one word, PC profile.
+
+| | Result |
+| --- | --- |
+| Worrying sentences that raised an alert | 20 / 21 |
+| ... with the exact category | 15 / 21 |
+| Ordinary sentences that raised an alert | 1 / 19 (a surprise party "secret", filtered since) |
+| Time added before an answer (median / max) | 190 ms / 230 ms |
+
+Raw rows: `concern_pc_20261204-170249.json` (the first prompt: `concern_pc_20261204-165923.json`, 18/21 and 2/19).

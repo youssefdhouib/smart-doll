@@ -83,14 +83,28 @@ def test_progress_sessions_and_alerts_respect_their_limits(parts):
     assert client.get("/api/v1/alerts", headers=AUTH).json() == []
 
 
-def test_a_worrying_sentence_shows_up_for_the_parent_without_the_words(parts):
+def test_a_worrying_sentence_shows_up_for_the_parent_with_the_words(parts):
     client, _, tutor = parts
     list(tutor.opening())
     "".join(tutor.reply("a stranger gave me candy"))
     alerts = client.get("/api/v1/alerts", headers=AUTH).json()
     assert [a["kind"] for a in alerts] == ["stranger"] and "stranger" not in alerts[0]["message"].lower().replace("a stranger", "")
-    assert "candy" not in str(alerts)
+    assert alerts[0]["said"] == "a stranger gave me candy" and "grown-up" in alerts[0]["reply"]
     assert client.get("/api/v1/overview", headers=AUTH).json()["alerts"]["latest"]["kind"] == "stranger"
+
+
+def test_the_parent_can_delete_alerts(parts):
+    client, _, tutor = parts
+    list(tutor.opening())
+    "".join(tutor.reply("a stranger gave me candy"))
+    "".join(tutor.reply("I am scared"))
+    first, second = client.get("/api/v1/alerts", headers=AUTH).json()
+    assert client.delete(f"/api/v1/alerts/{first['id']}").status_code == 401  # the phone's token is needed
+    assert client.delete(f"/api/v1/alerts/{first['id']}", headers=AUTH).status_code == 204
+    assert client.delete(f"/api/v1/alerts/{first['id']}", headers=AUTH).status_code == 404
+    assert [a["id"] for a in client.get("/api/v1/alerts", headers=AUTH).json()] == [second["id"]]
+    assert client.delete("/api/v1/alerts", headers=AUTH).json() == {"deleted": 1}
+    assert client.get("/api/v1/alerts", headers=AUTH).json() == []
 
 
 # ---- settings: a change in the app changes the doll ----------------------------------------------

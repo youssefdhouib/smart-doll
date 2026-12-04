@@ -311,7 +311,7 @@ def test_a_worrying_sentence_gets_kind_fixed_words_and_the_question_waits(db):
     assert rating(db, t)[1] == 0
 
 
-def test_the_parent_is_told_the_category_but_never_the_words(db):
+def test_the_parent_is_told_the_category_and_the_worrying_sentence_only(db):
     t = tutor(db)
     say(t, "hi")
     say(t, "my dad hits me")
@@ -319,9 +319,9 @@ def test_the_parent_is_told_the_category_but_never_the_words(db):
     say(t, "can I play with matches")  # dangerous but not an alert for the parent
     alerts = db.alerts(t._child)
     assert [a["kind"] for a in alerts] == ["feeling", "serious"]  # newest first
-    assert not any("dad" in str(a) or "hits" in str(a) for a in alerts)
-    columns = {row[1] for row in db._conn.execute("PRAGMA table_info(alerts)")}
-    assert columns == {"id", "child_id", "at", "kind"}
+    assert [a["said"] for a in alerts] == ["I am scared", "my dad hits me"]
+    assert "grown-up" in alerts[1]["reply"]
+    assert not any("hi" == a["said"] or "matches" in a["said"] for a in alerts)  # ordinary or not-for-parents: not saved
 
 
 def test_a_worrying_sentence_before_the_lesson_does_not_start_it(db):
