@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     vad_no_speech_ms: int = 8000
     max_silent_turns: int = 2  # then the server sends "idle" and waits for the doll's "start"
 
+    # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's
+    # Debug screen can replay them. Switch it on only while testing the hardware, with your own voice, never with a child.
+    debug_trace: bool = False
+
     @model_validator(mode="after")
     def _fill_from_profile(self) -> Settings:
         for name, value in PROFILES[self.model_profile].items():

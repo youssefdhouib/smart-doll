@@ -276,6 +276,7 @@ async function phones() {
 
 async function debug() {
   let paused = false;
+  let off = false; // the server runs without DEBUG_TRACE
   let lastSig = "";
   let currentUrl = null;
   const statusBox = h("div");
@@ -381,9 +382,61 @@ async function debug() {
           spk ? h("p", { class: "dbg-meta" }, `rx=${spk.rx_bytes}B (${spk.rx_frames}f, peak=${spk.rx_peak}) | played=${spk.played_bytes}B | drops=${spk.ring_drops} | i2s_err=${spk.i2s_errors} | sr=${spk.sample_rate}Hz | gain=${spk.gain}`) : null)));
   };
 
+  // ---- latency: where the time goes between your last word and the first sound -------------------------------
+  const latencyBox = h("div");
+  const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
+  const p95 = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.ceil(0.95 * s.length) - 1)] : 0; };
+  const SEGMENTS = [
+    ["wait", "Waiting for you to stop", "var(--star)", "Lower VAD_END_SILENCE_MS in .env (700 now). Too low and it cuts you off mid-sentence."],
+    ["stt", "Whisper listens", "var(--math)", "Use hotwords (already on), or the smaller model (MODEL_PROFILE=small)."],
+    ["llm", "AI thinks", "var(--reading)", "Set TUTOR_LLM_FEEDBACK=false for ready-made praise, or use the smaller Qwen."],
+    ["tts", "Piper makes the voice", "var(--science)", "Use the low Piper voice (small profile). Shorter first sentences also help."],
+  ];
+  const segmentsOf = (t, endMs) => {
+    const stt = t.whisper?.stt_ms || 0, llm = t.llm?.first_token_ms || 0, ttfa = t.tts?.ttfa_ms || 0;
+    const tts = Math.max(0, ttfa - stt - llm);
+    return { wait: endMs, stt, llm, tts, total: endMs + ttfa };
+  };
+  const renderLatency = (turns, endMs) => {
+    const voice = turns.filter((t) => t.mode === "ws" && t.status === "done" && (t.tts?.ttfa_ms || 0) > 0);
+    if (!voice.length) {
+      latencyBox.replaceChildren(h("section", { class: "patch empty" }, h("h3", {}, "Latency"), h("p", {}, "Talk to the doll. The delay between your last word and the first sound shows here.")));
+      return;
+    }
+    const rows = voice.map((t) => ({ t, s: segmentsOf(t, endMs) }));
+    const totals = rows.map((r) => r.s.total);
+    const last = rows[0].s;
+    const verdict = (ms) => (ms <= 1500 ? "ok" : ms <= 2500 ? "warn" : "bad");
+    const biggest = SEGMENTS.reduce((a, b) => (last[b[0]] > last[a[0]] ? b : a));
+    const bar = (s) => h("div", { class: "lat-bar", role: "img", "aria-label": SEGMENTS.map((g) => `${g[1]} ${Math.round(s[g[0]])} ms`).join(", ") },
+      SEGMENTS.map((g) => h("span", { style: `width:${(s[g[0]] / s.total) * 100}%;background:${g[2]}`, title: `${g[1]}: ${Math.round(s[g[0]])} ms` })));
+    latencyBox.replaceChildren(h("section", { class: "patch" },
+      h("div", { class: "row" }, h("h3", {}, "Latency: last word to first sound"), h("span", { class: `dbg-tag ${verdict(last.total)}` }, `${Math.round(last.total)} ms`)),
+      h("p", { class: "muted" }, `Last turn. Median ${Math.round(median(totals))} ms, slowest 5% ${Math.round(p95(totals))} ms, over ${rows.length} turns. Under 1.5 s feels natural, over 2.5 s feels slow.`),
+      bar(last),
+      h("ul", { class: "lat-legend" }, SEGMENTS.map((g) => h("li", {}, h("i", { style: `background:${g[2]}` }), `${g[1]}: `, h("strong", {}, `${Math.round(last[g[0]])} ms`)))),
+      h("p", { style: "margin-top:8px" }, h("strong", {}, "Biggest part: "), biggest[1], ". ", biggest[3]),
+      h("p", { class: "muted", style: "margin-top:8px" }, "Not counted here: the Wi-Fi trip and the doll's speaker starting (measure those with the doll's own clock)."),
+      h("div", { class: "lat-history", role: "img", "aria-label": "Total delay of the recent turns" },
+        rows.slice(0, 12).reverse().map((r) => h("div", { class: verdict(r.s.total), style: `height:${Math.min(100, (r.s.total / 3500) * 100)}%`, title: `Turn #${r.t.id}: ${Math.round(r.s.total)} ms` })))));
+  };
+
   const load = async (force = false) => {
     if (paused && !force) return;
-    const data = await api("/debug/trace");
+    let data;
+    try { data = await api("/debug/trace"); }
+    catch (e) {
+      if (e.status === 404) {
+        show(h("p", {}, h("a", { href: "#more" }, "‹ More")), h("h1", {}, "Debug is off"),
+          h("section", { class: "patch" }, h("p", {}, "This screen replays your voice and shows what the doll heard and said, so it is off by default: it keeps the last turns in memory."),
+            h("p", { style: "margin-top:8px" }, "To switch it on (with your own voice, never a child's), restart the server with:"),
+            h("pre", { class: "dbg-quote" }, "powershell -ExecutionPolicy Bypass -File server\\start-server.ps1 -DebugTrace")));
+        off = true;
+        return;
+      }
+      throw e;
+    }
+    renderLatency(data.turns, data.end_of_speech_ms ?? 700);
     const online = data.doll?.online;
     pill.hidden = false; pill.className = "pill " + (online ? "on" : "off");
     pill.replaceChildren(h("span", { class: "led" }), online ? "Awake" : "Asleep");
@@ -467,11 +520,12 @@ async function debug() {
       h("div", { class: "dbg-actions" }, beepBtn, pauseBtn, h("button", { class: "quiet mini", onclick: () => load(true) }, "Refresh"), clearBtn),
       msgBox),
     playerBox,
+    latencyBox,
     turnsBox,
     eventsBox);
 
   await load(true);
-  timer = setInterval(() => { load(false).catch(() => {}); }, 2500);
+  if (!off) timer = setInterval(() => { load(false).catch(() => {}); }, 2500);
 }
 
 // ---- routing ---------------------------------------------------------------------------------------------

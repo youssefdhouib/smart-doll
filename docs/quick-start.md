@@ -75,3 +75,13 @@ The page carries an app icon and a manifest. Chrome only shows the real **Instal
 3. Open `http://192.168.1.79:8000/app/`, then the menu (three dots), **Install app**. It gets its own icon and opens full screen.
 
 Without the flag, the menu still offers **Add to Home screen**: same icon, but it opens inside Chrome. If the PC's address changes (a new router lease), repeat step 2 with the new one. iPhone: Safari, Share, **Add to Home Screen** works without any flag.
+
+## Debug screen: hear yourself, see what the AI heard, and where the delay goes
+
+Start the server with the debug screen on (for testing with **your own voice only**, never a child's):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File server\start-server.ps1 -DebugTrace
+```
+
+Then in the app: **More, Live Pipeline Debug**. For every turn you can replay what the microphone sent, read what Whisper heard and what the doll answered, and play the reply. The **Latency** panel adds up the delay from your last word to the first sound: the wait for silence (`VAD_END_SILENCE_MS`, 700 ms), Whisper, the AI's first words, and Piper's first audio, and says which part to tune. It is off by default because it keeps the last turns (words and audio) in memory; nothing is ever written to disk.

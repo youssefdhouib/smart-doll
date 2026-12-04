@@ -79,7 +79,8 @@ def make_test_beep_pcm(sample_rate: int = SAMPLE_RATE) -> bytes:
 class DebugTrace:
     """Volatile RAM ring buffer of recent turns, audio snapshots, and ESP32 playback reports."""
 
-    def __init__(self, max_turns: int = 20, max_audio: int = 5, max_events: int = 40) -> None:
+    def __init__(self, max_turns: int = 20, max_audio: int = 5, max_events: int = 40, end_of_speech_ms: int = 700) -> None:
+        self._end_of_speech_ms = end_of_speech_ms  # the silence the server waits for before it decides you finished (part of the felt delay)
         self._lock = threading.Lock()
         self._next_id = 1
         self._turns: deque[dict[str, Any]] = deque(maxlen=max_turns)
@@ -286,6 +287,7 @@ class DebugTrace:
         with self._lock:
             return {
                 "speaker_gain_percent": self._speaker_gain_percent,
+                "end_of_speech_ms": self._end_of_speech_ms,
                 "esp32": dict(self._esp32_last) if self._esp32_last else None,
                 "turns": [dict(t) for t in self._turns],
                 "events": [dict(e) for e in self._events],

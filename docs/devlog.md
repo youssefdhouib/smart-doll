@@ -535,3 +535,13 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Step 15, final end-to-end check.** The real server with the real models (PC profile), a fake doll over WebSocket and a phone pairing: 13 of 13 checks passed (start and warm-up, web app served, pairing, single-use code, doll token refused by the parent API, doll online and offline, battery, settings, quality gate); first sound seen by the client about 1.2 s. **The check found a real bug:** the pairing code was written as an INFO log line, which uvicorn does not show, so a parent could never see it. It is now printed plainly, with a regression test. `docs/quick-start.md` added for the team.
 
 **Step 15, installable.** Added `manifest.json`, two icons (the doll's face, drawn by `scripts/make_app_icons.py`, no image library) and `sw.js`, a small worker that keeps only the app's own files (never parent data) so the app opens instantly and shows "Can't reach the server" instead of a browser error. Chrome offers "Install app" only on https or localhost, so on the home http address the flag `unsafely-treat-insecure-origin-as-secure` is needed once (documented in `quick-start.md`); a proper certificate would remove that and is not worth it for a prototype.
+
+---
+
+## Step 16: Debug screen made opt-in, latency panel  (2026-12-04)
+
+**Context.** Person A's v1.2 added a live pipeline debug screen to the parent app (replay of the microphone audio, Whisper transcript, AI reply, speaker report). It was always on, which contradicted the privacy promise ("never the child's words"): anyone with a parent token could replay the last voice clips.
+
+**What changed.** `DEBUG_TRACE` setting, **off by default**: without it the trace is not created and every `/debug/...` call answers 404. `start-server.ps1 -DebugTrace` switches it on for one run and the server prints a warning. The app shows "Debug is off" with the command to switch it on. New **Latency** panel: last word to first sound = the wait for silence (700 ms) + Whisper + AI first words + Piper first audio, with the median and slowest 5 % of the recent turns, a history chart, and which part to tune. 7 new tests (off by default, 404, parent token still needed, timings kept); suite 701 passed. Looked at in the browser at phone size with invented timings.
+
+**Not counted in the panel:** the Wi-Fi trip and the doll's speaker start; those need the doll's own clock.

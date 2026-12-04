@@ -94,7 +94,11 @@ def create_app(
             log.info("models warmed up")
     app = FastAPI(title="Smart Doll server")
     doll = app.state.doll_status = DollStatus()  # shared: the doll's connection writes it, the parent API reads it
-    trace = app.state.debug_trace = DebugTrace()  # volatile RAM pipeline trace for live audio/STT/LLM/TTS/speaker debug
+    # Volatile RAM trace for the app's Debug screen. Off unless DEBUG_TRACE=true: it keeps what the speaker said.
+    trace = DebugTrace(end_of_speech_ms=settings.vad_end_silence_ms) if settings.debug_trace else None
+    app.state.debug_trace = trace
+    if trace is not None:
+        print("\n  DEBUG_TRACE is ON: transcripts and audio of the last turns are kept in memory and readable with the parent token.\n  Use it with your own voice only, never with a child.\n", flush=True)
     app.include_router(build_router(conversation, settings))
     app.include_router(build_ws_router(conversation, settings, doll, trace))
     if db is not None:

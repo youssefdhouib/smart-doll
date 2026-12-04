@@ -180,3 +180,14 @@ button.mini { min-height: 36px; padding: 6px 12px; font-size: .85rem; border-rad
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 }
 @media (min-width: 700px) { body { padding-bottom: 96px; } h1 { font-size: 1.7rem; } }
+
+/* Debug screen: where the delay goes */
+.lat-bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; margin: 10px 0; border: 2px dashed var(--stitch); }
+.lat-bar span { display: block; height: 100%; min-width: 2px; }
+.lat-legend { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr; gap: 4px; font-size: .92rem; }
+.lat-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.lat-history { display: flex; align-items: flex-end; gap: 4px; height: 70px; margin-top: 12px; }
+.lat-history div { flex: 1; border-radius: 4px 4px 1px 1px; min-height: 4px; background: var(--good); }
+.lat-history div.warn { background: var(--warn); } .lat-history div.bad { background: var(--bad); }
+pre.dbg-quote { white-space: pre-wrap; word-break: break-word; font-size: .85rem; }
+.dbg-tag { white-space: nowrap; }
