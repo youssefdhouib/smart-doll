@@ -7,6 +7,9 @@
 #include <atomic>
 #include <cstring>
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"  // xQueueCreateWithCaps
+
 extern "C" {
 #include "frontend.h"
 #include "frontend_util.h"
@@ -68,6 +71,7 @@ size_t g_prob_index = 0;
 uint8_t g_stride_step = 0;
 int32_t g_warmup_remaining = WAKE_SLIDING_WINDOW_SIZE * 3;
 uint32_t g_cooldown_until_ms = 0;
+uint32_t g_near_miss_log_ms = 0;
 
 // ============================================================================
 // Stage-1 Sniff & Post-Wake VAD State (Core 1)
@@ -188,6 +192,12 @@ void runSingleFeatureSlice(const int8_t features[WAKE_FEATURE_SIZE]) {
             g_warmup_remaining = static_cast<int32_t>(WAKE_SLIDING_WINDOW_SIZE * 2U);
             DOLL_LOG("wake", "NEURAL WAKE '%s' detected! (prob=%.3f)", WAKE_WORD_PHRASE, avg_prob);
         }
+    } else if (sum > (static_cast<uint32_t>(255U / 2U) * WAKE_SLIDING_WINDOW_SIZE) &&
+               static_cast<int32_t>(now_ms - g_near_miss_log_ms) >= 0) {
+        // Close but not enough: logged (at most twice a second) so a wake-word test can be tuned from the serial log.
+        g_near_miss_log_ms = now_ms + 500U;
+        DOLL_LOG("wake", "near miss (avg prob=%.3f, needs %.2f)",
+                 static_cast<float>(sum) / (255.0f * static_cast<float>(WAKE_SLIDING_WINDOW_SIZE)), WAKE_PROB_THRESHOLD);
     }
 }
 
@@ -323,7 +333,11 @@ bool wakeInit() {
     g_arena_used_bytes = g_interpreter->arena_used_bytes();
 
     // 3. Create lock-free PCM frame queue & dedicated Core-0 FreeRTOS worker task
-    g_pcm_queue = xQueueCreate(WAKE_PCM_QUEUE_FRAMES, sizeof(PcmQueueFrame));
+    // In PSRAM: 96 frames (~62 KB) is too much for internal RAM next to Wi-Fi.
+    g_pcm_queue = xQueueCreateWithCaps(WAKE_PCM_QUEUE_FRAMES, sizeof(PcmQueueFrame), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (g_pcm_queue == nullptr) {
+        g_pcm_queue = xQueueCreate(WAKE_PCM_QUEUE_FRAMES / 3U, sizeof(PcmQueueFrame));
+    }
     if (g_pcm_queue == nullptr) {
         DOLL_LOG("wake", "FATAL: Failed to create Core-0 wake PCM queue");
         return false;

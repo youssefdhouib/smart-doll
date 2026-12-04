@@ -125,11 +125,14 @@ def build_ws_router(
                     websocket, turn, settings, duration_s(pcm), announce=True, trace=trace, input_pcm=pcm
                 )
             silent_turns = 0 if heard else silent_turns + 1
-            if silent_turns >= settings.max_silent_turns:
+            goodbye = heard and conversation.said_goodbye
+            if goodbye or silent_turns >= settings.max_silent_turns:
+                # "idle" = the doll goes to sleep (Wi-Fi off) after the reply, until "Hey Jarvis"
                 async with send_lock:
                     await websocket.send_json({"type": "idle"})
                 if trace is not None:
-                    trace.add_event("ws", f"Sent idle after {silent_turns} silent turns")
+                    reason = "the child said goodbye" if goodbye else f"{silent_turns} silent turns"
+                    trace.add_event("ws", f"Sent idle after {reason}")
                 idle = True
 
         try:

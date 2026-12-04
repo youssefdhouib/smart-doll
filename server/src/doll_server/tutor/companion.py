@@ -81,6 +81,11 @@ class CompanionResponder:
         self._asking = False  # in the game, the child said "can I ask you a question?" and the doll said "sure"
         self._silent = 0  # silent turns in a row while talking
         self._said = ""  # what the model said this turn (to avoid two questions in a row)
+        self._bye = False  # this turn ended with the goodbye: the doll goes to sleep after speaking
+
+    @property
+    def said_goodbye(self) -> bool:
+        return self._bye
 
     @property
     def mode(self) -> str:
@@ -112,6 +117,7 @@ class CompanionResponder:
 
     def reply(self, transcript: str) -> Iterator[str]:
         self._silent = 0
+        self._bye = False
         if self._mode == "game":
             yield from self._game(transcript)
         else:
@@ -150,6 +156,7 @@ class CompanionResponder:
 
     def _tutor_reply(self, transcript: str) -> Iterator[str]:
         yield from self._tutor.reply(transcript)
+        self._bye = self._tutor.said_goodbye
         if self._tutor.current_question is None:  # "stop", or the daily limit ended the game
             self._to_talk()
 
@@ -193,6 +200,7 @@ class CompanionResponder:
             return
         if detect_intent(transcript) == "stop":
             self._offered = False
+            self._bye = True
             yield GOODBYE
             return
         if self._tutor.limit_reached():

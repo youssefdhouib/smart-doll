@@ -195,6 +195,40 @@ def test_stop_while_talking_says_goodbye_without_the_model(db):
     assert llm.prompts == []
 
 
+@pytest.mark.parametrize(
+    "words",
+    ["bye", "Bye bye!", "Goodbye.", "See you!", "See ya later", "Good night", "Goodnight!", "I'm off.",
+     "I'm leaving now", "I have to go now.", "I gotta go", "Talk to you later!", "Time to go to bed"],
+)
+def test_goodbye_words_end_the_talk_and_ask_to_sleep(db, words):
+    llm = TalkLLM()
+    d = doll(db, llm)
+    opening(d)
+    assert say(d, words) == GOODBYE
+    assert d.said_goodbye
+    assert llm.prompts == []
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["Do I have to go to school tomorrow?", "I want to see your house", "I'm going to do it", "maybe later",
+     "I like going to the park"],
+)
+def test_ordinary_sentences_are_not_a_goodbye(db, words):
+    d = doll(db, TalkLLM("Nice!"))
+    opening(d)
+    say(d, words)
+    assert not d.said_goodbye
+
+
+def test_goodbye_during_the_game_also_asks_to_sleep(db):
+    d = in_game(db)
+    assert say(d, "bye bye") == GOODBYE
+    assert d.said_goodbye
+    say(d, "hi")
+    assert not d.said_goodbye  # only the goodbye turn
+
+
 def test_not_heard_first_gives_thinking_time_in_both_modes(db):
     d = doll(db)
     opening(d)

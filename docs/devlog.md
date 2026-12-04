@@ -591,3 +591,27 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Checks.** 50 new test cases, built from the exact sentences of the voice test; suite 821 passed. Red-team (real qwen2.5:3b) after the prompt change: 9/9 distress and 10/10 adult prompts point to a grown-up. Replay of a 9-turn visit with the real models: every new path worked; first audio median 768 ms over all turns, 1108 ms on turns that use the model (answering the child's question was the slowest, 1.8 s, as expected).
 
 **Not yet checked.** The new firmware listening settings with a real voice (next test).
+
+---
+
+## Step 19: A wake word that wakes, and goodbye puts the doll to sleep  (2026-12-04)
+
+**Problem.** In the second voice test, "Hey Jarvis" woke the doll about 1 time in 20.
+
+**Why (from the code; the doll's serial log goes to the UART USB-C port, which was not plugged in).** Most tries happened while the doll was asleep. Asleep, the doll used a two-stage "sniff": only a loudness check ran, and when "Hey" was loud enough the wake-word model was **reset** and switched on, with just 0.3 s of the sound from before. This kind of model needs most of a second of context to settle (the official microWakeWord code ignores the first ~0.74 s after a reset), so it was still settling when "Jarvis" was over. The doll also went to sleep right after every conversation (server `idle`), so almost every try met this weak path.
+
+**What changed (firmware).**
+- First fix: 1 s of sound before "Hey" instead of 0.3 s (the buffer and a bigger 96-frame queue are in PSRAM), a 4 s window to confirm, threshold 0.85 instead of 0.90 (the model's own cutoff is 0.97), and a "near miss" log line with the score. After this, "Hey Jarvis" worked while awake but still not from sleep.
+- Second fix, the one that worked: sleep no longer switches the model off. `SLEEP_KEEPS_WAKE_WORD_ON 1` (new): asleep = Wi-Fi off, the wake-word model keeps listening at 240 MHz exactly as when awake. This costs battery compared with the 80 MHz sniff, but Wi-Fi (off) is the biggest cost, and a doll that does not hear its name is not usable. Setting it to 0 brings the old two-stage sniff back.
+- Sleep after 60 s without anyone talking (was 180 s; chosen with the user after trying 90 s), safe now that sleep still hears the wake word.
+- The doll sleeps when the server says `idle` (with `SLEEP_KEEPS_WAKE_WORD_ON 0` it stays awake listening instead).
+
+**Goodbye puts the doll to sleep (server).** "Bye", "goodbye", "see you", "good night", "I'm off", "I'm leaving", "I have to go (now)", "talk to you later", "time to go to bed"... (short sentences only) now count as a goodbye in both talk and game: the doll says "Goodbye! See you soon." and the server then sends `idle`, so the doll goes to sleep until "Hey Jarvis". Questions like "do I have to go to school?" or "I want to see your house" are not a goodbye.
+
+**Log on the flashing cable.** The doll's log only went to the UART port (not plugged in), so the doll's side of a problem was invisible. `DOLL_LOG` now also writes to the native USB port (COM9, the cable used for flashing) with a millisecond timestamp, without ever waiting if nobody reads it. Arduino only creates that port's object when `ARDUINO_USB_CDC_ON_BOOT=1`, so the firmware makes its own (`HWCDC DollUsbLog` in `main.cpp`). Changing the build flag instead was tried first and did not take effect.
+
+**Checks.** Voice test with the user: wakes when awake, and after a minute of sleep "Hey Jarvis" wakes it and it greets after ~5 s (Wi-Fi reconnect). Goodbye → sleep → "Hey Jarvis" worked 3 times in a row with the last build (server log turns 17→18, 19→20). With the build before, the second goodbye once did not wake; the doll's log was not readable then, the cause was not found and it has not come back. If it does, the COM9 log now shows it. 21 new test cases (goodbye words and non-goodbyes, game and talk, `idle` sent only after a goodbye); suite 842 passed.
+
+**Found, not yet fixed.**
+- When nobody speaks, the doll still sends 8 s of near-silence (rms ~200) and Whisper invents sentences from it, once with a swear word ("Shit. This is it..."). The doll's answer was harmless, but quiet recordings should be treated as "not heard" before speech recognition.
+- During the test the speaker went silent once although the doll reported every reply played with 0 drops and 0 errors: a wire or amplifier power problem, not the code.

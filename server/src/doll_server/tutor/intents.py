@@ -11,7 +11,14 @@ import re
 _WORD = re.compile(r"[a-z']+")
 MAX_WORDS = 8
 
-_STOP_WORDS = {"stop", "bye", "goodbye", "quit", "enough"}
+_STOP_WORDS = {"stop", "bye", "goodbye", "quit", "enough", "goodnight", "farewell", "ciao", "cya"}
+# Ways a child says goodbye: the doll says goodbye and goes to sleep (until "Hey Jarvis").
+_GOODBYE = re.compile(
+    r"\b(?:see (?:you|ya)|good night|night night|i'?m off|i am off|i'?m leaving|i am leaving"
+    # "I have to go (now)" ends a sentence; "do I have to go to school?" is a question, not a goodbye
+    r"|(?:have to|need to|must|gotta|got to) go(?: now| home| bye| sorry)*$|talk (?:to you )?later|catch you later"
+    r"|(?:go|going|time) to (?:sleep|bed)|go sleep|sleep now)\b"
+)
 _REPEAT = ("repeat", "say it again", "say that again", "again please", "say again", "pardon", "what did you say")
 _HINT = ("hint", "clue", "help")
 _UNKNOWN = ("i don't know", "i do not know", "don't know", "dont know", "no idea", "not sure", "dunno", "i give up")
@@ -24,7 +31,7 @@ def detect_intent(transcript: str) -> str | None:
     if not words or len(words) > MAX_WORDS:
         return None
     text = " ".join(words)
-    if _STOP_WORDS & set(words):
+    if _STOP_WORDS & set(words) or _GOODBYE.search(text):
         return "stop"
     if words == ["again"] or any(phrase in text for phrase in _REPEAT):
         return "repeat"

@@ -104,6 +104,11 @@ class Conversation:
         self._filter = sentence_filter or (lambda sentence: sentence)
         self._lock = threading.Lock()  # one doll, one model: never run two turns at once
 
+    @property
+    def said_goodbye(self) -> bool:
+        """The last turn was the child saying goodbye: the doll should go to sleep after speaking."""
+        return bool(getattr(self._responder, "said_goodbye", False))
+
     def warm_up(self) -> None:
         """Run every engine once so the first real turn is not slow (models load on first use)."""
         with self._lock:

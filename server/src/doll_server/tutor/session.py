@@ -79,6 +79,12 @@ class TutorResponder:
         self._hint_used = False
         self._session: int | None = None  # the database row of the current wake-up (for the time spent)
         self._silent = 0  # silent turns in a row: the first only gets "take your time", not the whole question
+        self._bye = False  # this turn the child said goodbye: the doll goes to sleep after speaking
+
+    @property
+    def said_goodbye(self) -> bool:
+        """The last reply was the goodbye: the server then tells the doll to sleep."""
+        return self._bye
 
     # ---- what the parent chose --------------------------------------------------------------
 
@@ -127,6 +133,7 @@ class TutorResponder:
     def reply(self, transcript: str) -> Iterator[str]:
         q = self._question
         self._silent = 0
+        self._bye = False
         self._touch()
         guard = check(transcript)
         if guard and not (q and check_answer(transcript, q.kind, q.answers).correct):
@@ -147,6 +154,7 @@ class TutorResponder:
         intent = detect_intent(transcript)
         if intent == "stop":
             self._question = None
+            self._bye = True
             yield GOODBYE
         elif intent == "repeat":
             yield q.text
@@ -163,6 +171,7 @@ class TutorResponder:
 
     def _start(self, transcript: str) -> Iterator[str]:
         if detect_intent(transcript) == "stop":
+            self._bye = True
             yield GOODBYE
             return
         yield from self._begin()
