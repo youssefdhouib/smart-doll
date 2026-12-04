@@ -79,6 +79,8 @@ bool g_vad_speech_started = false;
 uint32_t g_vad_elapsed_ms = 0;
 uint32_t g_vad_silence_ms = 0;
 uint32_t g_vad_hangover_ms = 0;
+uint32_t g_vad_onset_ms = 0;   // voiced time collected while waiting (decays on quiet frames)
+uint32_t g_vad_speech_ms = 0;  // time since speech really started
 
 // Optional onboard PCB BOOT button state
 bool g_stable_pressed = false;
@@ -413,6 +415,8 @@ void wakeVadReset() {
     g_vad_elapsed_ms = 0;
     g_vad_silence_ms = 0;
     g_vad_hangover_ms = 0;
+    g_vad_onset_ms = 0;
+    g_vad_speech_ms = 0;
 }
 
 VadStatus wakeVadUpdate(float frame_rms, uint32_t frame_ms) {
@@ -422,11 +426,22 @@ VadStatus wakeVadUpdate(float frame_rms, uint32_t frame_ms) {
     const bool voiced = (frame_rms >= speech_thresh);
 
     if (!g_vad_speech_started) {
+        // A click or a tap is one loud frame; a word is several. Count voiced time, let quiet frames
+        // take it back, and only call it speech once enough has built up.
         if (voiced) {
+            g_vad_onset_ms += frame_ms;
+        } else {
+            g_vad_onset_ms = (g_vad_onset_ms > frame_ms) ? (g_vad_onset_ms - frame_ms) : 0;
+        }
+        if (g_vad_onset_ms >= VAD_MIN_SPEECH_ONSET_MS) {
             g_vad_speech_started = true;
+            g_vad_speech_ms = g_vad_onset_ms;
             g_vad_silence_ms = 0;
             g_vad_hangover_ms = VAD_HANGOVER_MS;
             return VadStatus::SPEAKING;
+        }
+        if (voiced) {
+            return VadStatus::WAITING_FOR_SPEECH;  // maybe the start of a word: do not adapt the floor to it
         }
         // Adapt ambient floor gently while waiting for child to start talking
         g_noise_floor_rms = (0.95f * g_noise_floor_rms) + (0.05f * frame_rms);
@@ -440,7 +455,8 @@ VadStatus wakeVadUpdate(float frame_rms, uint32_t frame_ms) {
     }
 
     // Speech has already begun
-    if (g_vad_elapsed_ms >= VAD_MAX_UTTERANCE_MS) {
+    g_vad_speech_ms += frame_ms;
+    if (g_vad_speech_ms >= VAD_MAX_UTTERANCE_MS) {
         return VadStatus::END_OF_SPEECH;
     }
 

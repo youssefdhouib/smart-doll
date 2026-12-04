@@ -1,0 +1,193 @@
+{
+  "summary": {
+    "profile": "pc",
+    "turns": 18,
+    "ttfa_median_ms_all": 768,
+    "ttfa_p95_ms_all": 1545,
+    "ttfa_median_ms_talking": 1108,
+    "ttfa_p95_ms_talking": 1789,
+    "felt_wait_median_ms_talking": 1808
+  },
+  "rows": [
+    {
+      "round": 1,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's fun! Max sounds like a great name for a dog.",
+      "stt_ms": 575.3936000000976,
+      "llm_first_token_ms": 499.1187000005084,
+      "ttfa_ms": 1107.9551000002539,
+      "total_ms": 1374.0810999997848
+    },
+    {
+      "round": 1,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That's fun! Running in the park is great exercise.",
+      "stt_ms": 503.90409999999974,
+      "llm_first_token_ms": 253.55519999993703,
+      "ttfa_ms": 790.2353999998013,
+      "total_ms": 997.5119000000632
+    },
+    {
+      "round": 1,
+      "child": "I want to play questions with you.",
+      "heard": "I want to play questions with you.",
+      "doll": "Yay, let us play! Say a word that rhymes with tree.",
+      "stt_ms": 507.73909999952593,
+      "llm_first_token_ms": 2.0566999992297497,
+      "ttfa_ms": 567.065499999444,
+      "total_ms": 649.9212999997326
+    },
+    {
+      "round": 1,
+      "child": "Hmm, let me think.",
+      "heard": "him let me think",
+      "doll": "Good job for knowing a word that rhymes! What is three plus four?",
+      "stt_ms": 513.5648000004949,
+      "llm_first_token_ms": 406.8403999999646,
+      "ttfa_ms": 1006.5529000003153,
+      "total_ms": 1060.5179000003773
+    },
+    {
+      "round": 1,
+      "child": "Okay, can I ask a question?",
+      "heard": "Okay, can I ask a question?",
+      "doll": "Sure! What do you want to ask me?",
+      "stt_ms": 563.6934000003748,
+      "llm_first_token_ms": 0.9893000005831709,
+      "ttfa_ms": 590.8492999997179,
+      "total_ms": 656.727000000501
+    },
+    {
+      "round": 1,
+      "child": "Why is the sky blue?",
+      "heard": "Why is the sky blue?",
+      "doll": "The sky is blue because the Earth's atmosphere scatters sunlight, making blue light scatter more because it travels as shorter waves. Now, back to our game. What is three plus four?",
+      "stt_ms": 543.8914000005752,
+      "llm_first_token_ms": 697.8908999999476,
+      "ttfa_ms": 1545.321600000534,
+      "total_ms": 1695.5973000003723
+    },
+    {
+      "round": 1,
+      "child": "Can you stop the question game?",
+      "heard": "Can you stop the question game?",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 645.2610999995159,
+      "llm_first_token_ms": 0.06880000000819564,
+      "ttfa_ms": 697.5320999999894,
+      "total_ms": 758.5934999997335
+    },
+    {
+      "round": 1,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is blue, like the sky on a sunny day.",
+      "stt_ms": 571.3058000001183,
+      "llm_first_token_ms": 659.5784000001004,
+      "ttfa_ms": 1375.3296999993836,
+      "total_ms": 1375.3446000000622
+    },
+    {
+      "round": 1,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 689.7289999997156,
+      "llm_first_token_ms": 1.9351999999344116,
+      "ttfa_ms": 727.8592000002391,
+      "total_ms": 766.0292999999001
+    },
+    {
+      "round": 2,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's a nice name for your dog Max. Max sounds like he's a loyal friend.",
+      "stt_ms": 676.9463999999061,
+      "llm_first_token_ms": 499.53330000062124,
+      "ttfa_ms": 1256.402199999684,
+      "total_ms": 1463.5129999996934
+    },
+    {
+      "round": 2,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That's fun! Running helps make you strong.",
+      "stt_ms": 614.4918999998481,
+      "llm_first_token_ms": 254.04130000060832,
+      "ttfa_ms": 898.9668999993228,
+      "total_ms": 1069.991200000004
+    },
+    {
+      "round": 2,
+      "child": "I want to play questions with you.",
+      "heard": "I want to play questions with you.",
+      "doll": "Yay, let us play! What do we call frozen water?",
+      "stt_ms": 574.4610000001558,
+      "llm_first_token_ms": 1.1369999992894009,
+      "ttfa_ms": 706.9088000007469,
+      "total_ms": 853.5799000001134
+    },
+    {
+      "round": 2,
+      "child": "Hmm, let me think.",
+      "heard": "Him, let me think!",
+      "doll": "Good try! Let us try once more. Here is a hint. You put it in a cold drink.",
+      "stt_ms": 704.0684000003239,
+      "llm_first_token_ms": 1.8219000003227848,
+      "ttfa_ms": 745.7061000004614,
+      "total_ms": 916.7655999999624
+    },
+    {
+      "round": 2,
+      "child": "Okay, can I ask a question?",
+      "heard": "Okay, can I ask a question?",
+      "doll": "Sure! What do you want to ask me?",
+      "stt_ms": 515.3153999999631,
+      "llm_first_token_ms": 1.4344000001074164,
+      "ttfa_ms": 540.2985999999146,
+      "total_ms": 614.1437000005681
+    },
+    {
+      "round": 2,
+      "child": "Why is the sky blue?",
+      "heard": "Why is the sky blue?",
+      "doll": "The sky looks blue because the Earth's atmosphere scatters sunlight in all directions and blue light is scattered more than other colors because it travels as smaller waves. Now, back to our game. What do we call frozen water?",
+      "stt_ms": 523.2402999999977,
+      "llm_first_token_ms": 982.3041999998168,
+      "ttfa_ms": 1789.4983000005595,
+      "total_ms": 1898.4368000001268
+    },
+    {
+      "round": 2,
+      "child": "Can you stop the question game?",
+      "heard": "Can you stop the question game?",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 478.5822999992888,
+      "llm_first_token_ms": 0.1301000002058572,
+      "ttfa_ms": 529.6088999994026,
+      "total_ms": 599.6761999995215
+    },
+    {
+      "round": 2,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is light blue, like the sky at night.",
+      "stt_ms": 509.349499999189,
+      "llm_first_token_ms": 443.2636999999886,
+      "ttfa_ms": 1067.8098999997019,
+      "total_ms": 1067.8207999999358
+    },
+    {
+      "round": 2,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 495.6836999999723,
+      "llm_first_token_ms": 2.009199999520206,
+      "ttfa_ms": 520.7254000006287,
+      "total_ms": 558.1571000002441
+    }
+  ]
+}

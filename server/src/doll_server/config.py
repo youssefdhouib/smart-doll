@@ -61,9 +61,9 @@ class Settings(BaseSettings):
 
     # End-of-speech detection for the WebSocket (core/endpointing.py)
     vad_min_rms: float = 300.0  # quietest sound counted as speech (16-bit RMS); tune with the real mic
-    vad_end_silence_ms: int = 700
-    vad_no_speech_ms: int = 8000
-    max_silent_turns: int = 2  # then the server sends "idle" and waits for the doll's "start"
+    vad_end_silence_ms: int = 1200  # children pause mid-sentence; 700 cut them off in the first voice test
+    vad_no_speech_ms: int = 10000  # a little longer than the doll's own 8 s thinking time, so the doll decides
+    max_silent_turns: int = 3  # first "take your time", then the question again, then the server sends "idle" and waits for the doll's "start"
 
     # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's
     # Debug screen can replay them. Switch it on only while testing the hardware, with your own voice, never with a child.

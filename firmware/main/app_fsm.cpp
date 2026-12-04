@@ -549,7 +549,7 @@ void appFsmTick() {
                     if (vad == VadStatus::END_OF_SPEECH) {
                         flushRemainingUplinkAndSendEnd("Hands-free VAD end-of-speech");
                     } else if (vad == VadStatus::NO_SPEECH_TIMEOUT) {
-                        flushRemainingUplinkAndSendEnd("Post-wake no-speech timeout (4.0 s)");
+                        flushRemainingUplinkAndSendEnd("Post-wake no-speech timeout (8.0 s)");
                     }
                 }
             }

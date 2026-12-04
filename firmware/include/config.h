@@ -128,12 +128,15 @@
 // ============================================================================
 // Hands-Free Post-Wake End-of-Speech VAD
 // ============================================================================
-#define POST_WAKE_SPEECH_START_MS   4000UL  // Max wait for child to start talking after wake
+// Tuned after the first voice test (2026-12-04): one 20 ms click counted as "speech started", then
+// 0.3 + 0.9 s of quiet ended the turn, so a child who was still thinking was cut off after ~1.3 s.
+#define POST_WAKE_SPEECH_START_MS   8000UL  // Thinking time: max wait for the child to start talking
 #define VAD_SPEECH_SNR_RATIO        2.5f    // Speech frame RMS > noise_floor * 2.5
 #define VAD_MIN_SPEECH_RMS          320.0f  // Minimum voiced RMS (aligned with server VAD_MIN_RMS=300)
-#define VAD_END_SILENCE_MS          900UL   // Sustained post-speech silence -> send {"type":"end"}
+#define VAD_MIN_SPEECH_ONSET_MS     160UL   // Voiced time needed before it counts as speech (ignores clicks, taps)
+#define VAD_END_SILENCE_MS          1200UL  // Sustained post-speech silence -> send {"type":"end"} (children pause mid-sentence)
 #define VAD_HANGOVER_MS             300UL   // Bridges brief inter-word pauses
-#define VAD_MAX_UTTERANCE_MS        10000UL // Hard 10 s safety cap per utterance
+#define VAD_MAX_UTTERANCE_MS        12000UL // Hard safety cap per utterance, counted from the start of speech
 
 // ============================================================================
 // Buttonless Two-Stage Acoustic Sniff Sleep (80 MHz Sniff -> 240 MHz Neural Verify)

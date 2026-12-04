@@ -46,7 +46,7 @@ def read_reply(ws) -> tuple[list[dict], list[bytes]]:
 @pytest.fixture
 def parts(tmp_path):
     stt, llm, tts = FakeSTT(), FakeLLM(["Two plus three is five. ", "Great job!"]), FakeTTS()
-    settings = Settings(doll_token="secret", logs_dir=tmp_path, max_audio_seconds=3, vad_no_speech_ms=1000)
+    settings = Settings(doll_token="secret", logs_dir=tmp_path, max_audio_seconds=3, vad_no_speech_ms=1000, vad_end_silence_ms=700)
     client = TestClient(create_app(settings, Conversation(stt, llm, tts)))
     return client, stt, llm, tts, tmp_path
 

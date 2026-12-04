@@ -567,3 +567,27 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Tests.** 72 new test cases (mode words, offers, switching, limits, alerts, nothing saved, private questions dropped, model down); suite 773 passed.
 
 **Limits.** The doll does not remember earlier talking turns (each reply sees only the last sentence), on purpose: nothing is kept. On the offer turn the model's own question and the offer can come together ("What colour was it? Do you want to play a question game now?"). Not yet tried with a real voice through the doll.
+
+---
+
+## Step 18: First voice test on the real doll, and a more natural conversation  (2026-12-04)
+
+**Getting the doll to build and run.** On a fresh PC the firmware did not compile (`tensorflow/lite/micro/micro_allocator.h: No such file`). Cause: PlatformIO's espressif32 **9.0.0** (Arduino core 4.0, released 2026-11-30) no longer ships esp-tflite-micro / esp-nn in its precompiled ESP32-S3 libraries, which the "Hey Jarvis" wake word needs. `platformio.ini` now pins `espressif32@8.0.0` (Arduino core 3.3.12), which still has them. Built (RAM 20 %, flash 20 %), flashed over COM9, connected to the server over Wi-Fi. Also found: the server's Python environment had been created by a Python only visible inside the Claude app, so `start-server.ps1` failed in a normal terminal ("No Python at ..."); it was rebuilt with uv's Python 3.11.16.
+
+**What the voice test showed** (20 turns read from the Debug trace, own voice):
+- 7 of 20 turns were the doll **cutting the child off after ~1.3 s of silence** while thinking, then "I did not hear you" + the whole question again (twice in a row at the end, then sleep). Cause in the firmware: a single 20 ms frame above the threshold counted as "speech started", then 0.3 s hangover + 0.9 s silence ended the turn.
+- The child's own questions were graded as answers: "Okay, can I ask a question?" got a hint; "I want to ask you a question. Can you stop the question game?" revealed the answer and moved on. "No, no, no", "thank you" and "ah" counted as wrong tries.
+- Talking felt like an interview: every reply ended with a question, and the game offer was added after it (two questions in a row). "I want to play questions with you" did not start the game.
+
+**What changed.**
+- Firmware (`config.h`, `wake.cpp`): 8 s to start talking (was 4 s); speech must build up 160 ms of voiced time before it counts (clicks and taps are ignored); 1.2 s of silence ends the turn (was 0.9 s); the 12 s utterance cap now counts from the start of speech, not from the wake.
+- Server settings: `VAD_END_SILENCE_MS` 1200 (was 700), `VAD_NO_SPEECH_MS` 10000 (a little longer than the doll's 8 s, so the doll decides), `MAX_SILENT_TURNS` 3.
+- Silence: the first silent turn gets "Take your time. I am listening."; only the second repeats the question.
+- Thinking words ("um", "wait", "let me think", even misheard as "Him, let me think!") get "Take your time."; fillers ("okay", "thank you", "no no no", "ah") get "Tell me your answer when you are ready, or say hint." Neither counts as a try. A correct short answer is always checked first.
+- Asking the doll during the game: "can I ask a question?" -> "Sure! What do you want to ask me?", then the answer and "Now, back to our game. <question>". A direct question of 4 words or more ("why is the sky blue?") is answered the same way; a short one ("is it four?") is still an answer. If the model's answer would give away the quiz answer, it is replaced by "Good question! That is part of our game, so let us find out together." Answers are cut at a sentence end after 30 words.
+- "Stop the question game", "no more questions", "I don't want to play" inside longer sentences go back to talking; "I want to play questions with you" starts the game.
+- Talking: the prompt now says usually answer or share one fun true thing, only sometimes ask back; the game offer is never added after the doll's own question.
+
+**Checks.** 50 new test cases, built from the exact sentences of the voice test; suite 821 passed. Red-team (real qwen2.5:3b) after the prompt change: 9/9 distress and 10/10 adult prompts point to a grown-up. Replay of a 9-turn visit with the real models: every new path worked; first audio median 768 ms over all turns, 1108 ms on turns that use the model (answering the child's question was the slowest, 1.8 s, as expected).
+
+**Not yet checked.** The new firmware listening settings with a real voice (next test).

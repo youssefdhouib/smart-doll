@@ -22,10 +22,11 @@ ROOT = Path(__file__).resolve().parents[2]
 VISIT = [
     "I have a dog called Max.",
     "He likes to run in the park.",
-    "I saw a big rainbow today.",
-    "Yes.",  # answers the doll's offer after three talking turns
-    "Two.",
-    "Let's talk.",
+    "I want to play questions with you.",  # starts the game (said this way in the first voice test)
+    "Hmm, let me think.",  # thinking out loud: not a wrong try
+    "Okay, can I ask a question?",
+    "Why is the sky blue?",  # answered, then back to the quiz question
+    "Can you stop the question game?",
     "What is your favourite colour?",
     "Bye.",
 ]
@@ -67,7 +68,7 @@ def main() -> None:
         values = sorted(values)
         return values[min(len(values) - 1, round(q * (len(values) - 1)))]
 
-    talk = [r["ttfa_ms"] for r in rows if r["child"] in VISIT[:3] + VISIT[6:7]]
+    talk = [r["ttfa_ms"] for r in rows if (r["llm_first_token_ms"] or 0) > 50]  # turns that used the model
     ttfa = [r["ttfa_ms"] for r in rows]
     summary = {
         "profile": args.profile,
