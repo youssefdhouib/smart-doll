@@ -41,9 +41,12 @@ class Settings(BaseSettings):
     models_dir: Path = SERVER_DIR / "models"
     logs_dir: Path = SERVER_DIR / "logs"
 
-    # What the doll does: "tutor" runs the lesson (questions, answers, levels); "chat" is the free
-    # conversation of Phases 1 and 2 (used as the benchmark baseline).
-    tutor_mode: Literal["chat", "tutor"] = "tutor"
+    # What the doll does after the wake word:
+    #   "talk_first" asks "talk or play?": free talk, and the question game when the child wants it (tutor/companion.py)
+    #   "tutor" starts the lesson at once (questions, answers, levels)
+    #   "chat" is the bare free conversation of Phases 1 and 2 (used as the benchmark baseline)
+    tutor_mode: Literal["talk_first", "tutor", "chat"] = "talk_first"
+    talk_offer_after: int = 3  # in talk_first mode, the doll offers the game after this many talking turns
     tutor_subjects: list[str] = ["math", "reading", "science"]
     tutor_child: str = "child"  # the name the results are saved under (one doll, one child for now)
     tutor_llm_feedback: bool = True  # False = ready-made sentences only (faster, no model call)

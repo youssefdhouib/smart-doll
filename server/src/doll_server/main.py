@@ -71,6 +71,11 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         subjects=settings.tutor_subjects,
         child_name=settings.tutor_child,
     )
+    if settings.tutor_mode == "talk_first":
+        from .tutor.companion import CompanionResponder
+
+        companion = CompanionResponder(tutor, llm, offer_after=settings.talk_offer_after)
+        return Conversation(stt, llm, tts, responder=companion, sentence_filter=safety)
     return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety)
 
 

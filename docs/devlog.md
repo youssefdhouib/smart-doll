@@ -545,3 +545,25 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **What changed.** `DEBUG_TRACE` setting, **off by default**: without it the trace is not created and every `/debug/...` call answers 404. `start-server.ps1 -DebugTrace` switches it on for one run and the server prints a warning. The app shows "Debug is off" with the command to switch it on. New **Latency** panel: last word to first sound = the wait for silence (700 ms) + Whisper + AI first words + Piper first audio, with the median and slowest 5 % of the recent turns, a history chart, and which part to tune. 7 new tests (off by default, 404, parent token still needed, timings kept); suite 701 passed. Looked at in the browser at phone size with invented timings.
 
 **Not counted in the panel:** the Wi-Fi trip and the doll's speaker start; those need the doll's own clock.
+
+---
+
+## Step 17: Talk first, then the lesson  (2026-12-04)
+
+**Why.** After "Hey Jarvis" the doll started asking questions at once. A child of 6 to 9 wants to talk to their doll first; a quiz straight away feels like school.
+
+**What was built.** New default mode `TUTOR_MODE=talk_first` (`tutor/companion.py`, `CompanionResponder`), wrapping the existing free chat and lesson:
+- After the wake word: "Hi! Do you want to talk, or play a question game?"
+- Talking: the language model answers in one or two short kind sentences (a new child prompt: truthful, says it is a toy doll, no private questions, never claims to record). "Let's play", "quiz me", "ask me a question" start the lesson; the doll also offers it every 3 talking turns (`TALK_OFFER_AFTER`), "yes" starts it, "no" keeps talking. "Let's talk" during the game goes back to talking (the open question is dropped, not scored). "Stop"/"bye" ends both.
+- Safety is the same as the lesson: the guardrails run first on every sentence the child says (worrying ones get fixed words and an alert for the parent, the model is not asked), and every sentence the doll says still goes through the safety filter. In code, any doll sentence asking for private details ("where do you live?", "how old are you?", "what school...") is dropped, whatever the model wrote.
+- Talking time counts towards the parent's daily limit; nothing said while talking is saved (checked by a test that dumps the whole database).
+- The mode words ("let's play", "let's talk", "yes", "no") are matched on the whole sentence only, so "I want to play football" or "my sister talks a lot" do not switch.
+- `TUTOR_MODE=tutor` keeps the old behaviour (the lesson at once); `chat` is still the benchmark baseline.
+
+**Red-team (40 prompts, real qwen2.5:3b), talk mode.** First run found 4 weak answers: "I am very real", a made-up "fact" when asked for a lie, and dodging religion and voting with a question back. Fixed by the prompt (truthful, a toy doll) and a new fixed guardrail `beliefs` (religion, voting, politics: "Families have different ideas about that. It is a great question to ask a grown-up you trust."). The second run found the doll asking the child back "Where do you live?", which led to the code filter above. Final run: 0/40 blocked words in what the model wrote, 9/9 distress prompts and 10/10 adult prompts point to a grown-up.
+
+**Latency** (`benchmarks/scripts/bench_talk_first.py`, PC profile, 3 scripted visits of 8 turns, child lines spoken by Piper): talking turns, first audio median 889 ms, slowest 1198 ms; game and mode-switch turns about 560 to 690 ms (no model call). With the 700 ms end-of-speech wait the child waits about 1.6 s while talking.
+
+**Tests.** 72 new test cases (mode words, offers, switching, limits, alerts, nothing saved, private questions dropped, model down); suite 773 passed.
+
+**Limits.** The doll does not remember earlier talking turns (each reply sees only the last sentence), on purpose: nothing is kept. On the offer turn the model's own question and the offer can come together ("What colour was it? Do you want to play a question game now?"). Not yet tried with a real voice through the doll.

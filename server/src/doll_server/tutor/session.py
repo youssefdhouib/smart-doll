@@ -155,14 +155,38 @@ class TutorResponder:
             return
         yield from self._begin()
 
-    def _begin(self) -> Iterator[str]:
+    def _begin(self, greeting: str = GREETING) -> Iterator[str]:
         """Greeting and first question, unless the daily limit the parent set is already used up."""
         if self._limit_reached():
             yield LIMIT_REACHED
             return
-        self._session = self._db.start_session(self._child)
-        yield f"{GREETING} "
+        self.open_session()
+        yield f"{greeting} "
         yield self._ask_next()
+
+    # ---- used by the talk-first mode (tutor/companion.py) -------------------------------------
+
+    def limit_reached(self) -> bool:
+        return self._limit_reached()
+
+    def open_session(self) -> None:
+        """Count this wake-up's time from now (talking counts towards the daily limit too)."""
+        if self._session is None:
+            self._session = self._db.start_session(self._child)
+
+    def touch(self) -> None:
+        self._touch()
+
+    def record_alert(self, kind: str) -> None:
+        self._db.record_alert(self._child, kind)
+
+    def start_lesson(self, greeting: str) -> Iterator[str]:
+        """Start the question game in the middle of a conversation."""
+        yield from self._begin(greeting)
+
+    def pause_lesson(self) -> None:
+        """Leave the game without scoring the question that was running."""
+        self._question = None
 
     def _ask_next(self) -> str:
         if self._limit_reached():  # the lesson ends after the question that was running
