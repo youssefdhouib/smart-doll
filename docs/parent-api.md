@@ -28,8 +28,20 @@ Base address: `http://<pc-ip>:8000/api/v1`
 | `DELETE /alerts/{id}`, `DELETE /alerts` | Delete one alert, or all of them |
 | `GET /settings` | What the doll uses now |
 | `PUT /settings` | Change settings. Only the fields you send change. |
-| `GET /questions?subject=math` | The question bank (all, or one subject) |
+| `GET /questions?subject=math` | The question bank (all, or one subject), turned-off questions included |
 | `POST /questions` | Add a question (checked first, see below) |
+| `PUT /questions/{id}` | Change a question: send only the fields that change; same checks as a new one |
+| `PUT /questions/{id}/enabled` | `{"enabled": false}` turns a question off (the doll stops asking it, its results stay); `true` turns it back on |
+| `DELETE /questions/{id}` | `{"result": "deleted"}` for your own question never asked; otherwise `"turned off"` (see below) |
+| `GET /results?subject=math` | Every question the child finished and how it went, plus `needs_practice` |
+| `GET /timeline?limit=30` | The last wake-ups, newest first |
+| `GET /weekly` | The last 7 days against the 7 before |
+| `GET /phrases` | What the doll says: its fixed sentences, grouped, with the child's name |
+| `GET /profile`, `PUT /profile` | The child's first name, how the doll says it, age |
+| `POST /speak` | `{"text": "..."}` (1 to 300 characters) -> the doll's voice as a WAV |
+| `POST /try/start`, `POST /try/say` | "Try the doll": a pretend conversation, nothing saved, no alert sent |
+| `POST /subjects/{subject}/reset-level` | Start a subject again at the level for the child's age |
+| `PUT /alerts/{id}/talked-about` | `{"done": true}` marks that you talked with the child about it (`false` takes it back) |
 
 ### `GET /overview`
 
@@ -99,13 +111,102 @@ none). It is sent with `Cache-Control: no-store`; the app plays it from memory. 
 `DELETE /alerts/{id}` deletes one alert and its recording (`204`, or `404` if there is no such alert); `DELETE /alerts` deletes all of them and returns
 `{"deleted": n}`.
 
+Each alert also has `advice` (a few calm, practical sentences for the parent) and `talked_about_at` (null until the
+parent marks it with `PUT /alerts/{id}/talked-about`).
+
+### Subjects (in `/overview` and `/progress`)
+
+```json
+{"subject": "math", "level": 1, "rating": 905, "answered": 12, "average_score": 0.42,
+ "right_first": 2, "with_hint": 4, "not_yet": 6,
+ "week": {"answered": 12, "average": 0.42, "previous_answered": 0, "previous_average": null}}
+```
+
+`week` compares the last 7 days with the 7 before (`average` is null for a week without play). `/overview` also has
+`profile` (see below), and `child` is the profile's first name.
+
+### `GET /results`
+
+```json
+{"questions": [{"id": 3, "subject": "math", "level": 1, "text": "What is three plus four?", "answer": "7", "enabled": true,
+                "asked": 2, "right_first": 0, "with_hint": 0, "not_yet": 2, "average": 0.0,
+                "last_asked": "2026-12-04T17:40:02+00:00", "last_score": 0.0}],
+ "needs_practice": [...]}
+```
+
+Newest first. `needs_practice` is at most 5 questions whose last answer was not right first time, worst first.
+**Privacy: this never contains what the child said**, only how each question went (the user's decision).
+
+### `GET /timeline`
+
+`[{"id": 41, "started_at": "...", "ended_at": "...", "minutes": 6.5, "questions": 5, "right_first": 2, "with_hint": 1, "not_yet": 2}]`
+
+### `GET /weekly`
+
+```json
+{"days_played": 2, "minutes": 48.0, "previous_minutes": 3.0, "answered": 27, "previous_answered": 1,
+ "right_first": 6, "with_hint": 7, "not_yet": 14, "average": 0.35, "previous_average": 0.0,
+ "subjects": [{"subject": "math", "answered": 12, "average": 0.42}],
+ "best_subject": "science", "practice_subject": "reading", "alerts": 8, "alerts_not_talked_about": 8}
+```
+
+### `GET /phrases`
+
+`[{"group": "Hello", "about": "When the doll wakes up (it changes each time).", "phrases": ["Hi Doudi! Do you want to talk, or play a question game?", ...]}]`
+
+Groups: Hello, Right first time, Right with a hint, Not yet, The game, Worries, Safety, Time and goodbye. In free talk
+the language model also makes up short answers; they are not in this list.
+
+### `GET /profile`, `PUT /profile`
+
+```json
+{"name": "Doudi", "say": "Doodee", "age": 7, "start_level": 2}
+```
+
+`say` is how the doll's voice says the name (empty: as written); only the sound changes, the app shows `name`. Until
+the parent saves a profile, the server's `.env` values (`TUTOR_CHILD`, `TUTOR_CHILD_SAY`) are used. A change applies
+from the doll's next sentence. `age` (4 to 12, or null) sets the starting level of the subjects not played yet:
+6 or less -> 1, 7-8 -> 2, 9 and more -> 3, no age -> 2. Send only the fields that change. Problems -> `422`.
+
+### `POST /speak`
+
+Returns `audio/wav` (`Cache-Control: no-store`). Use it to hear how the doll says the name before saving
+(`{"text": "Hi Doodee!"}`), or to hear a Try the doll answer. `503` when the server runs without its voice.
+
+### Try the doll
+
+`POST /try/start` wakes a pretend doll and returns its greeting; `POST /try/say` with `{"text": "..."}` (up to 200
+characters) returns what the doll answers:
+
+```json
+{"replies": ["Thank you for telling me, you did the right thing. ..."], "mode": "talk", "alert": "stranger", "asleep": false}
+```
+
+It runs the same lesson and talk code, language model, worry check and safety filter as the real doll, on an in-memory
+copy of the questions, settings and levels. **Nothing is saved** (no result, no time, no alert): `alert` only says which
+alert this sentence *would* send. The daily limit does not apply. `asleep: true` after a goodbye: call `start` again.
+`503` when the server runs without the language model.
+
+### Questions: change, turn off, delete
+
+`GET /questions` items also have `enabled`, `mine` (added by the parent) and `edited` (a starter question the parent
+changed; the starter file never overwrites it). `DELETE` really deletes only your own question never asked. A starter
+question is turned off instead (it would come back from the starter file at the next start), and so is a question that
+already has answers (the results keep it).
+
+### `POST /subjects/{subject}/reset-level`
+
+Sets the subject back to the level for the child's age; the answers already given stay in the history. Returns the
+subject as in `/overview`.
+
 ## Errors
 
 | Code | Meaning |
 | --- | --- |
 | `401` | Missing or wrong parent token |
 | `422` | Something sent is not acceptable. For settings and questions the body is `{"detail": {"problems": ["..."]}}`; for a bad query value it is FastAPI's standard list |
-| `404` | The server runs without a database (not the normal case) |
+| `404` | No such alert or question; or the server runs without a database (not the normal case) |
+| `503` | `/speak` or Try the doll, when the server runs without its voice or language model |
 
 ## Pairing
 

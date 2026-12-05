@@ -69,7 +69,7 @@ class QuestionBank:
         return weight
 
     def get(self, question_id: int) -> Question:
-        for row in self._db.questions():
+        for row in self._db.questions(include_off=True):  # a question turned off mid-game can still be finished
             if row["id"] == question_id:
                 return _to_question(row)
         raise LookupError(question_id)

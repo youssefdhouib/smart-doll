@@ -1,4 +1,4 @@
-"""HTTP API for the parent app: progress, alerts, settings, sessions, questions.
+"""HTTP API for the parent app: progress, results, alerts, settings, profile, questions, Try the doll.
 
 A thin layer over parent/service.py. Own token (PARENT_TOKEN), different from the doll's, so a doll
 that is stolen or hacked cannot read the child's progress or change the settings.
@@ -29,6 +29,38 @@ class SettingsUpdate(BaseModel):
 class PairRequest(BaseModel):
     code: str
     name: str = "phone"
+
+
+class ProfileUpdate(BaseModel):
+    """Only the fields that are sent are changed. age: null = not set."""
+
+    name: str | None = None
+    say: str | None = None
+    age: int | None = None
+
+
+class QuestionEdit(BaseModel):
+    """Only the fields that are sent are changed."""
+
+    subject: str | None = None
+    level: int | None = None
+    kind: str | None = None
+    text: str | None = None
+    answers: list[str] | None = None
+    hint: str | None = None
+    explanation: str | None = None
+
+
+class Switch(BaseModel):
+    enabled: bool
+
+
+class Talked(BaseModel):
+    done: bool = True
+
+
+class Said(BaseModel):
+    text: str
 
 
 class NewQuestion(BaseModel):
@@ -119,6 +151,84 @@ def build_parent_router(
     def delete_alerts() -> dict:
         return {"deleted": service.delete_alerts()}
 
+    @router.put("/alerts/{alert_id}/talked-about")
+    def talked_about(alert_id: int, body: Talked) -> dict:
+        """The parent talked with the child about it (done=false takes it back)."""
+        if not service.mark_talked_about(alert_id, body.done):
+            raise HTTPException(status_code=404, detail="no such alert")
+        return {"id": alert_id, "talked_about": body.done}
+
+    @router.get("/results")
+    def results(subject: str | None = None) -> dict:
+        """Each question finished: right first time / with a hint / not yet, the right answer; and what needs practice."""
+        try:
+            return service.results(subject)
+        except ValidationError as error:
+            raise refused(error) from error
+
+    @router.get("/timeline")
+    def timeline(limit: int = Query(30, ge=1, le=200)) -> list[dict]:
+        """The last wake-ups, newest first."""
+        return service.timeline(limit)
+
+    @router.get("/weekly")
+    def weekly() -> dict:
+        """The last 7 days against the 7 before."""
+        return service.weekly()
+
+    @router.get("/phrases")
+    def phrases() -> list[dict]:
+        """What the doll says: its fixed sentences, grouped."""
+        return service.phrases()
+
+    @router.get("/profile")
+    def get_profile() -> dict:
+        return service.profile()
+
+    @router.put("/profile")
+    def put_profile(body: ProfileUpdate) -> dict:
+        try:
+            return service.update_profile(body.model_dump(exclude_unset=True))
+        except ValidationError as error:
+            raise refused(error) from error
+
+    @router.post("/speak")
+    def speak(body: Said) -> Response:
+        """The doll's voice saying a short text (WAV): to hear how it says the name, or a Try the doll answer."""
+        try:
+            wav = service.speak(body.text)
+        except ValidationError as error:
+            raise refused(error) from error
+        except LookupError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        return Response(content=wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    @router.post("/try/start")
+    def try_start() -> dict:
+        """Try the doll: a new pretend conversation (nothing is saved, no alert is sent)."""
+        try:
+            return service.try_start()
+        except LookupError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+
+    @router.post("/try/say")
+    def try_say(body: Said) -> dict:
+        """Try the doll: what the doll answers to a sentence the child could say."""
+        try:
+            return service.try_say(body.text)
+        except ValidationError as error:
+            raise refused(error) from error
+        except LookupError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+
+    @router.post("/subjects/{subject}/reset-level")
+    def reset_level(subject: str) -> dict:
+        """Start the subject again at the level for the child's age (answers already given stay)."""
+        try:
+            return service.reset_level(subject)
+        except ValidationError as error:
+            raise refused(error) from error
+
     @router.get("/settings")
     def get_settings() -> dict:
         return service.settings()
@@ -140,6 +250,32 @@ def build_parent_router(
             return service.add_question(body.model_dump())
         except ValidationError as error:
             raise refused(error) from error
+
+    @router.put("/questions/{question_id}")
+    def edit_question(question_id: int, body: QuestionEdit) -> dict:
+        try:
+            question = service.edit_question(question_id, body.model_dump(exclude_unset=True, exclude_none=True))
+        except ValidationError as error:
+            raise refused(error) from error
+        if question is None:
+            raise HTTPException(status_code=404, detail="no such question")
+        return question
+
+    @router.put("/questions/{question_id}/enabled")
+    def switch_question(question_id: int, body: Switch) -> dict:
+        """Turn a question off (the doll stops asking it) or back on."""
+        question = service.set_question_enabled(question_id, body.enabled)
+        if question is None:
+            raise HTTPException(status_code=404, detail="no such question")
+        return question
+
+    @router.delete("/questions/{question_id}")
+    def delete_question(question_id: int) -> dict:
+        """Your own question never asked is deleted; a starter question, or one with results, is turned off."""
+        outcome = service.delete_question(question_id)
+        if outcome == "missing":
+            raise HTTPException(status_code=404, detail="no such question")
+        return {"id": question_id, "result": outcome}
 
     if trace is not None:
 

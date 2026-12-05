@@ -47,6 +47,14 @@ def test_server_text_is_never_put_in_as_html():
     assert "document.write" not in script and "eval(" not in script
 
 
+def test_nothing_hides_the_go_navigation():
+    import re
+
+    script = (WEB / "app.js").read_text(encoding="utf-8")
+    assert "function go(" in script
+    assert not re.search(r"\b(const|let|var)\s+go\b", script)  # a local "go" broke pairing: the phone paired, then crashed
+
+
 def test_the_pairing_call_the_page_uses_exists(client):
     assert client.post("/api/v1/pair", json={"code": "000000"}).status_code == 401
 
@@ -63,7 +71,19 @@ def test_the_manifest_is_valid_and_points_at_files_that_exist():
     assert {"192x192", "512x512"} <= sizes  # the two sizes a browser asks for before offering "Install"
     for icon in manifest["icons"]:
         data = (WEB / icon["src"]).read_bytes()
-        assert data[:8] == b"\x89PNG\r\n\x1a\n"
+        if icon["type"] == "image/svg+xml":
+            assert data.startswith(b"<svg")
+        else:
+            assert icon["type"] == "image/png" and data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert any(i["purpose"] == "maskable" for i in manifest["icons"])  # Android crops it into its own shape
+
+
+def test_every_file_the_offline_copy_keeps_exists():
+    import re
+
+    shell = re.search(r"const SHELL = \[(.*?)\];", (WEB / "sw.js").read_text(encoding="utf-8")).group(1)
+    for name in re.findall(r'"([^"]+)"', shell):
+        assert name == "./" or (WEB / name).is_file(), name  # one missing file and the browser keeps no offline copy
 
 
 def test_the_icons_are_the_size_they_claim():

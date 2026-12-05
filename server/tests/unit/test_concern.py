@@ -187,7 +187,7 @@ def test_a_database_from_the_old_version_gets_the_new_columns(tmp_path):
     conn.commit()
     conn.close()
     db = Database(path)
-    assert db.alerts(1)[0] | {"id": 0, "at": ""} == {"id": 0, "at": "", "kind": "stranger", "said": "", "reply": ""}
+    assert db.alerts(1)[0] | {"id": 0, "at": ""} == {"id": 0, "at": "", "kind": "stranger", "said": "", "reply": "", "talked_about_at": None}
     db.record_alert(1, "serious", "words", "reply")
     assert db.alerts(1)[0]["said"] == "words"
     db.close()

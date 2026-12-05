@@ -1,15 +1,18 @@
 {
   "name": "Smart Doll parent app",
   "short_name": "Smart Doll",
-  "description": "See how your child is learning and set the limits.",
-  "start_url": "./",
+  "description": "See how your child is learning with the doll, and set the limits.",
+  "id": "/app/",
+  "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#eef0fb",
-  "theme_color": "#4f6bed",
+  "background_color": "#f3f2fa",
+  "theme_color": "#3355e0",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

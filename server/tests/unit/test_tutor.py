@@ -104,7 +104,7 @@ def test_a_right_first_try_raises_the_level_and_is_saved(db):
     say(t, "two")
     new, attempts = rating(db, t)
     assert new > elo.INITIAL_RATING and attempts == 1
-    assert db.summary(t._child) == [{"subject": "math", "answered": 1, "average": 1.0, "rating": round(new)}]
+    assert db.summary(t._child) == [{"subject": "math", "answered": 1, "average": 1.0, "rating": round(new), "right_first": 1, "with_hint": 0, "not_yet": 0}]
 
 
 def test_a_wrong_answer_gets_a_hint_and_the_same_question_stays(db):
