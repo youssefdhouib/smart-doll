@@ -38,12 +38,19 @@ const store = {
 };
 class Unauthorized extends Error {}
 class Offline extends Error {}
+class Stale extends Error {} // the answer came back after the parent had already gone to another screen
+let nav = 0; // goes up at every screen change: a screen still loading for an older one must not draw itself
 
 function netBanner(down) {
   net.hidden = !down;
 }
+// Go to a screen: setting the hash runs route() once; same hash = show it again.
+function go(hash) {
+  if (location.hash === hash) route(); else location.hash = hash;
+}
 async function call(path, options = {}) {
   const token = store.get();
+  const started = nav;
   let response;
   try {
     response = await fetch("/api/v1" + path, {
@@ -54,6 +61,7 @@ async function call(path, options = {}) {
   } catch { netBanner(true); throw new Offline(); }
   netBanner(false);
   if (response.status === 401 && path !== "/pair") { store.clear(); throw new Unauthorized(); }
+  if (started !== nav && (options.method || "GET") === "GET") throw new Stale(); // data for a screen that is gone
   return response;
 }
 async function api(path, options = {}) {
@@ -281,7 +289,7 @@ async function pair() {
   const token = h("input", { type: "password", placeholder: "Server token", autocomplete: "off", "aria-label": "Server token" });
   go.addEventListener("click", async () => {
     go.disabled = true; message.replaceChildren();
-    try { const r = await api("/pair", { method: "POST", body: { code: code.value.trim(), name: name.value } }); store.set(r.token); location.hash = "#home"; route(); }
+    try { const r = await api("/pair", { method: "POST", body: { code: code.value.trim(), name: name.value } }); store.set(r.token); go("#home"); }
     catch (e) { message.replaceChildren(h("div", { class: "error", role: "alert" }, e instanceof Offline ? "Can't reach the doll's computer. Is this phone on the same Wi-Fi?" : e.status === 401 ? "That code is wrong or has expired. Check the server window for a new one." : e.message)); go.disabled = false; }
   });
   show(
@@ -290,7 +298,7 @@ async function pair() {
       h("label", { for: "phone-name" }, "Name for this phone"), name, h("div", { class: "gap" }), go, message),
     h("details", { class: "card" }, h("summary", {}, "Use the server token instead"),
       h("p", { class: "muted" }, "The PARENT_TOKEN from the server's .env file."), token,
-      h("div", { class: "gap" }), h("button", { class: "quiet full", onclick: async () => { store.set(token.value.trim()); try { await api("/overview"); location.hash = "#home"; route(); } catch { message.replaceChildren(h("div", { class: "error" }, "That token was not accepted.")); } } }, "Use token")));
+      h("div", { class: "gap" }), h("button", { class: "quiet full", onclick: async () => { store.set(token.value.trim()); try { await api("/overview"); go("#home"); } catch { message.replaceChildren(h("div", { class: "error" }, "That token was not accepted.")); } } }, "Use token")));
 }
 
 async function home() {
@@ -511,7 +519,7 @@ async function settings() {
     link("#phones", "Phones", "Phones that can open this app"),
     link("#debug", "Diagnostics", "Microphone, speech recognition, voice and speaker, step by step (your own voice only)"),
     h("section", { class: "card tight" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, "This phone"), h("p", { class: "muted small" }, "Sign out here. You can pair again with a new code.")),
-      h("button", { class: "quiet", onclick: () => { store.clear(); location.hash = "#pair"; route(); } }, "Sign out"))));
+      h("button", { class: "quiet", onclick: () => { store.clear(); go("#pair"); } }, "Sign out"))));
 }
 
 // The form for a new question, or to change one.
@@ -894,6 +902,7 @@ function serverOff() {
 
 async function route() {
   clearInterval(timer);
+  const mine = ++nav;
   const [name, arg] = (location.hash || "#home").slice(1).split("/");
   if (!store.get() && name !== "pair") { location.hash = "#pair"; return; }
   const screen = ROUTES[name] || home;
@@ -909,10 +918,15 @@ async function route() {
   try {
     if (name !== "pair" && child === "your child") setChild((await api("/profile")).name); // the name, on every screen
     await screen(arg);
+    if (mine !== nav) return; // the parent went somewhere else meanwhile
     window.scrollTo(0, 0);
     void view.offsetWidth; view.classList.add("screen-in"); // the cards rise in once, not at every refresh
-    if (name === "home") timer = setInterval(() => { view.classList.remove("screen-in"); home().catch(() => {}); }, 15000);
+    if (name === "home") {
+      clearInterval(timer);
+      timer = setInterval(() => { if (mine !== nav) return; view.classList.remove("screen-in"); home().catch(() => {}); }, 15000);
+    }
   } catch (e) {
+    if (e instanceof Stale || mine !== nav) return; // an older screen's answer: the current screen stays
     if (e instanceof Unauthorized) { location.hash = "#pair"; return; }
     if (e instanceof Offline) { serverOff(); return; }
     show(h("section", { class: "card empty" }, h("h3", {}, "Something went wrong on the server"), h("p", { class: "muted" }, e.message),
