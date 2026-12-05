@@ -51,7 +51,7 @@ Doll (A)  --Wi-Fi WebSocket-->  PC server (B)  <--Wi-Fi, HTTP-->  Parent app (C)
 - [ ] **1. Try the app on real phones** (Android and iPhone). Write down everything a parent would not understand: wording, screens, missing information. Fix it or tell Person B.
 - [ ] **2. Question content.** The bank has 60 questions (math, reading, science, levels 1 to 5). Grow it to a good size and check the answers are right for children aged 6 to 9. Add them in the app (Questions, Add a question: a quality check runs) or in `server/data/questions_seed.json`.
 - [ ] **3. Decide the app type.** The plan said a native Android app with BLE; the team chose Wi-Fi and a web app. Confirm this with your teacher and keep the reason for the report. A native app is optional and would use the same calls.
-- [ ] **4. Benchmarks and comparison tables.** The scripts are in `benchmarks/scripts/` and the method in `benchmarks/README.md`. Re-run them on the final setup and keep the tables in `benchmarks/results/results.md`.
+- [ ] **4. Benchmarks and comparison tables.** The scripts are in `benchmarks/scripts/` and the method in `benchmarks/README.md`. Re-run them on the final setup and keep the tables in `benchmarks/results/results.md`. *(Power and battery life: done, estimated from the datasheet since there is no power meter; see "Firmware: basic version against the optimized one" in `results.md`. The rest: follow [`benchmark-guide.md`](benchmark-guide.md).)*
 - [ ] **5. Report.** Assemble the final report from the three chapters and [`devlog.md`](devlog.md). Check that every number in it comes from a file in `benchmarks/results/`.
 
 **Check that it works:** from a phone, pair with the code, set a 10-minute daily limit, and see the doll stop asking questions after 10 minutes.

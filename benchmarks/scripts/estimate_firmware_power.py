@@ -7,9 +7,10 @@ B  low power  today's firmware with SLEEP_KEEPS_WAKE_WORD_ON 0: asleep = Wi-Fi o
               the wake-word model starts only after a loud sound
 C  today      today's firmware (SLEEP_KEEPS_WAKE_WORD_ON 1): asleep = Wi-Fi off, wake-word model always on, 240 MHz
 
-Only the ESP32-S3 chip (with its 8 MB octal PSRAM in sleep) is counted, at 3.3 V. The microphone, amplifier, LEDs,
-USB chip and voltage regulator draw the same in all three versions and are left out: the differences come from the
-firmware. Every input is either a datasheet figure (DS) or an assumption (ASSUME), named below.
+Counted: the ESP32-S3 chip (with its 8 MB octal PSRAM in sleep) at 3.3 V, plus the PAM8403 amplifier at rest, which
+is wired straight to 5 V with nothing to switch it off, so it draws in every state. The microphone, LEDs, USB chip and
+voltage regulator draw the same in all three versions and are left out: the differences come from the firmware.
+Every input is either a datasheet figure (DS) or an assumption (ASSUME), named below.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ ASSUME_SESSIONS_PER_DAY = 3  # each ends with the idle wait before sleep
 ASSUME_IDLE_BEFORE_SLEEP_S = {"A": 120, "B": 60, "C": 60}  # from config.h: IDLE_SLEEP_TIMEOUT_MS (a goodbye is faster in B/C)
 ASSUME_BATTERY_MAH = 2000  # the 18650 cell planned in docs/materials.md (not bought yet)
 ASSUME_BOOST_EFFICIENCY = 0.85  # MT3608 3.7 V -> 5 V, then a linear 3.3 V regulator
+ASSUME_AMP_IDLE = 10.0  # PAM8403 board at rest (no sound), typical quiescent current at 5 V; always powered
 BATTERY_V, RAIL_V = 3.7, 5.0
 
 CPU_LOOP = DS_240_ONE_CORE - DS_240_WAITI  # main loop on one core (reads the mic, runs the state machine)
@@ -44,11 +46,13 @@ def ranges() -> dict[str, dict[str, tuple[float, float]]]:
     awake_basic = (DS_WIFI_RX, DS_WIFI_RX + CPU_LOOP)  # Wi-Fi kept on (WiFi.setSleep(false)) + the loop
     awake_model = (DS_WIFI_RX + CPU_LOOP, DS_WIFI_RX + CPU_LOOP + MODEL_CORE)  # + the wake-word model
     talk = tuple(DS_WIFI_RX + CPU_LOOP + d * DS_WIFI_TX_HT20 for d in ASSUME_TX_DUTY)  # model paused while talking
-    return {
+    chip = {
         "A": {"asleep": (DS_LIGHT_SLEEP + DS_PSRAM_LIGHT_SLEEP,) * 2, "awake": awake_basic, "talking": talk},
         "B": {"asleep": (DS_80_WAITI, DS_80_ONE_CORE), "awake": awake_model, "talking": talk},
         "C": {"asleep": (DS_240_ONE_CORE, DS_240_TWO_CORES), "awake": awake_model, "talking": talk},
     }
+    # The 3.3 V regulator is linear, so the chip's current is also what it takes from the 5 V rail: the amp adds to it.
+    return {v: {s: (r[0] + ASSUME_AMP_IDLE, r[1] + ASSUME_AMP_IDLE) for s, r in states.items()} for v, states in chip.items()}
 
 
 def mid(r: tuple[float, float]) -> float:
@@ -57,7 +61,7 @@ def mid(r: tuple[float, float]) -> float:
 
 def main() -> None:
     table = ranges()
-    usable_mah = ASSUME_BATTERY_MAH * BATTERY_V * ASSUME_BOOST_EFFICIENCY / RAIL_V  # in mA·h at the chip
+    usable_mah = ASSUME_BATTERY_MAH * BATTERY_V * ASSUME_BOOST_EFFICIENCY / RAIL_V  # in mA·h on the 5 V rail
     rows = {}
     for v, states in table.items():
         talk_h = ASSUME_TALK_MIN_PER_DAY / 60
@@ -70,7 +74,7 @@ def main() -> None:
             "battery_days": [round(usable_mah / day[1], 2), round(usable_mah / day[0], 2)],
             "talk_hours_nonstop": round(usable_mah / mid(states["talking"]), 1),
         }
-    out = {"usable_mAh_at_chip": round(usable_mah), "versions": rows}
+    out = {"usable_mAh_at_5V": round(usable_mah), "amp_idle_mA": ASSUME_AMP_IDLE, "versions": rows}
     print(json.dumps(out, indent=1))
     path = Path(__file__).resolve().parents[1] / "results" / "firmware_power_estimate.json"
     path.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")

@@ -224,9 +224,9 @@ very tight. Use 2 GB or more, or drop the Python overhead (for example the C++ w
 | Lost audio chunks (%) | | | | | | |
 | Answer-checking accuracy, with speech recognition (%) | not applicable (free chat) | not applicable | 95.7 (text only 99.4) | | | |
 | Word error rate, children (%) | | | | | | |
-| Sleep current (mA) | | | | | | |
-| Listening current (mA) | | | | | | |
-| Battery life (days) | | | | | | |
+| Sleep current (mA) | | | | 76 - 91 (**estimated**, doll as used now; see Firmware below) | | |
+| Listening current (mA) | | | | 116 - 132 (**estimated**) | | |
+| Battery life (days) | | | | 0.6 - 0.7 (**estimated**, 2000 mAh, 30 min of talk a day) | | |
 
 ## Worry check (alerts), 2026-12-04
 
@@ -253,9 +253,10 @@ Raw rows: `concern_pc_20261204-171746.json` (before), `concern_pc_20261204-17184
 
 ## Firmware: basic version against the optimized one, 2026-12-05 (power **estimated**, not measured)
 
-The doll runs from the PC's USB-C cable and no battery or current meter was available, so the current is
-**estimated** from the ESP32-S3 Series Datasheet v2.2 (section 5.6: Table 5-7 Wi-Fi, Table 5-9 Modem-sleep,
-Table 5-10 low-power modes), using what each version does in each state (read from its code). Script and every
+**Status: done, as an estimate.** The doll runs from the PC's USB-C cable and the team has no battery, multimeter
+or USB power meter, so the current is **estimated** from the ESP32-S3 Series Datasheet v2.2 (section 5.6: Table 5-7 Wi-Fi, Table 5-9 Modem-sleep,
+Table 5-10 low-power modes), using what each version does in each state (read from its code), plus the PAM8403
+amplifier at rest (about 10 mA at 5 V; it is wired straight to 5 V, so it draws in every state). Script and every
 assumption: `benchmarks/scripts/estimate_firmware_power.py`; numbers: `firmware_power_estimate.json`.
 
 | | **A. Basic** (`2c61a06`, Nov 29) | **B. Optimized, low power** (`SLEEP_KEEPS_WAKE_WORD_ON 0`) | **C. Optimized, as used now** (`... 1`) |
@@ -265,29 +266,31 @@ assumption: `benchmarks/scripts/estimate_firmware_power.py`; numbers: `firmware_
 | Goes to sleep | After 120 s without activity | After 60 s, or right after a goodbye | After 60 s, or right after a goodbye |
 | End of the child's sentence | Button release, or the server's 700 ms of silence | The doll's own detector (1.2 s of silence, 8 s to start) | Same as B |
 | Slow Wi-Fi | Could freeze | A stuck send closes the link, reconnects in ~1 s | Same as B |
-| **Current asleep** (chip, mA) | **0.38** | **36 - 43** | **66 - 81** |
-| Current awake, waiting (mA) | 88 - 106 | 106 - 122 | 106 - 122 |
-| Current while talking (mA) | 115 - 123 | 115 - 123 | 115 - 123 |
-| Energy per day (mAh) ¹ | 75 - 81 | 909 - 1067 | 1608 - 1974 |
-| **Battery life** ¹ ² | **15 - 17 days** | **1.2 - 1.4 days** | **0.6 - 0.8 day (15 - 19 h)** |
-| Non-stop talking on one charge ² | 10.6 h | 10.6 h | 10.6 h |
+| **Current asleep** (chip + amp, mA at 5 V) | **10.4** (chip 0.38) | **46 - 53** | **76 - 91** |
+| Current awake, waiting (mA) | 98 - 116 | 116 - 132 | 116 - 132 |
+| Current while talking (mA, without the speaker's own draw) | 125 - 133 | 125 - 133 | 125 - 133 |
+| Energy per day (mAh) ¹ | 315 - 321 | 1149 - 1307 | 1848 - 2214 |
+| **Battery life** ¹ ² | **about 4 days** | **about 1 day (23 - 26 h)** | **0.6 - 0.7 day (14 - 16 h)** |
+| Non-stop talking on one charge ² | 9.7 h | 9.7 h | 9.7 h |
 | Wakes by voice from sleep | No (button only; the doll has no button inside) | Badly: about 1 try in 20 (Dec 4 test); still missed after the 1 s pre-roll fix | Yes: 3 out of 3 after a goodbye (Dec 4); on Dec 5 some tries scored 0.52 - 0.75 (needs 0.85) before one woke it |
 | Wake to greeting | Wi-Fi reconnect, not measured | Wi-Fi reconnect, not measured | 4.9 s (doll log, Dec 5) |
 
 ¹ 30 min of talk a day in 3 sessions, each followed by the idle wait before sleep; asleep the rest of the day.
 ² A 2000 mAh 18650 cell (the one planned in `docs/materials.md`) through a 5 V boost (85 %) and the 3.3 V
-regulator: about 1260 mAh at the chip.
+regulator: about 1260 mAh on the 5 V rail.
 
-**Not counted** (the same in A, B and C, so they do not change the comparison): the INMP441 microphone, the
-amplifier, the LEDs, the USB chip and the regulator of the development board. The real battery life will be
-shorter than the table for all three.
+**Not counted** (the same in A, B and C, so they do not change the comparison): the INMP441 microphone, the LEDs,
+the USB chip and the regulator of the development board, and the extra current the PAM8403 draws while it plays
+sound. The real battery life will be a little shorter than the table for all three.
 
 **What it shows.**
 - Wi-Fi is the biggest cost: about 88 mA as soon as it is on, because all three versions keep the radio fully
   awake (`WiFi.setSleep(false)`) for fast answers. Every version turns it off to sleep, which is what makes any
   sleep worth it: a doll that never slept would last about half a day.
-- The basic version sleeps almost for free (light sleep, 0.38 mA), but only a button can wake it, and the doll
-  has no button inside: a child could not wake it by voice.
+- The basic version's chip sleeps almost for free (light sleep, 0.38 mA), but only a button can wake it, and the
+  doll has no button inside: a child could not wake it by voice. Asleep, the amplifier (about 10 mA, always on)
+  then costs 25 times more than the chip: switching the audio part off while asleep (the MOSFET in the plan) would
+  take A from about 4 days to about 15.
 - Listening for "Hey Jarvis" while asleep is the price of a buttonless doll: the CPU and microphone must stay on.
   The 80 MHz sniff (B) halves that cost compared with C, but it missed most wake words, so C was chosen on Dec 4
   ("a doll that does not hear its name is not usable"). C lasts under a day per charge.

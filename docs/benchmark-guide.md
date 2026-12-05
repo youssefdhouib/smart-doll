@@ -107,7 +107,9 @@ to `platform = espressif32@8.0.0` (in that copy only). When everything is done: 
 Note: A is older than today's server. If it cannot hold a conversation with it, test what it can do (sleep and the
 button wake) and write "talking: not possible with today's server".
 
-### 1.1 Power: estimated, not measured
+### 1.1 Power: already done (estimated, not measured)
+
+Nothing to measure here: this part is done.
 
 We have no multimeter and no USB power meter, so the current is **not measured** in this guide. The numbers come
 from the ESP32-S3 datasheet: see the section "Firmware: basic version against the optimized one" in
