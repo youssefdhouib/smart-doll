@@ -47,6 +47,14 @@ def test_server_text_is_never_put_in_as_html():
     assert "document.write" not in script and "eval(" not in script
 
 
+def test_nothing_hides_the_go_navigation():
+    import re
+
+    script = (WEB / "app.js").read_text(encoding="utf-8")
+    assert "function go(" in script
+    assert not re.search(r"\b(const|let|var)\s+go\b", script)  # a local "go" broke pairing: the phone paired, then crashed
+
+
 def test_the_pairing_call_the_page_uses_exists(client):
     assert client.post("/api/v1/pair", json={"code": "000000"}).status_code == 401
 

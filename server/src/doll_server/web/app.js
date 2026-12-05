@@ -285,17 +285,17 @@ async function pair() {
   const code = h("input", { class: "code-input", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "000000", id: "code" });
   const name = h("input", { type: "text", value: "My phone", maxlength: "40", id: "phone-name" });
   const message = h("div");
-  const go = h("button", { class: "full big-btn" }, "Pair this phone");
+  const pairBtn = h("button", { class: "full big-btn" }, "Pair this phone");
   const token = h("input", { type: "password", placeholder: "Server token", autocomplete: "off", "aria-label": "Server token" });
-  go.addEventListener("click", async () => {
-    go.disabled = true; message.replaceChildren();
+  pairBtn.addEventListener("click", async () => {
+    pairBtn.disabled = true; message.replaceChildren();
     try { const r = await api("/pair", { method: "POST", body: { code: code.value.trim(), name: name.value } }); store.set(r.token); go("#home"); }
-    catch (e) { message.replaceChildren(h("div", { class: "error", role: "alert" }, e instanceof Offline ? "Can't reach the doll's computer. Is this phone on the same Wi-Fi?" : e.status === 401 ? "That code is wrong or has expired. Check the server window for a new one." : e.message)); go.disabled = false; }
+    catch (e) { message.replaceChildren(h("div", { class: "error", role: "alert" }, e instanceof Offline ? "Can't reach the doll's computer. Is this phone on the same Wi-Fi?" : e.status === 401 ? "That code is wrong or has expired. Check the server window for a new one." : e.message)); pairBtn.disabled = false; }
   });
   show(
     h("section", { class: "card" }, h("div", { class: "hero" }, dollFace(true), h("div", {}, h("h1", {}, "Pair this phone"), h("p", { class: "muted" }, "See how your child is learning, and set the limits."))),
       h("label", { for: "code" }, "Pairing code ", h("small", {}, "6 digits, shown in the server window when it starts")), code,
-      h("label", { for: "phone-name" }, "Name for this phone"), name, h("div", { class: "gap" }), go, message),
+      h("label", { for: "phone-name" }, "Name for this phone"), name, h("div", { class: "gap" }), pairBtn, message),
     h("details", { class: "card" }, h("summary", {}, "Use the server token instead"),
       h("p", { class: "muted" }, "The PARENT_TOKEN from the server's .env file."), token,
       h("div", { class: "gap" }), h("button", { class: "quiet full", onclick: async () => { store.set(token.value.trim()); try { await api("/overview"); go("#home"); } catch { message.replaceChildren(h("div", { class: "error" }, "That token was not accepted.")); } } }, "Use token")));
