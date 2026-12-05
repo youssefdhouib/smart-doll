@@ -245,6 +245,11 @@ class TutorResponder:
     def record_alert(self, kind: str, said: str = "", reply: str = "") -> None:
         self._alert_id = self._db.record_alert(self._child, kind, said, reply)
 
+    @property
+    def alert_raised(self) -> bool:
+        """This turn raised an alert (not yet taken by the conversation)."""
+        return self._alert_id is not None
+
     def take_alert_id(self) -> int | None:
         """The alert raised since the last call, if any (so its recording can be saved with it)."""
         alert_id, self._alert_id = self._alert_id, None

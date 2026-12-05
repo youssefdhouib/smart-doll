@@ -25,7 +25,7 @@ from ..core.responders import NOT_HEARD
 from ..core.sentences import SentenceSplitter
 from .checker import check_answer
 from .facts import known_answer
-from .guardrails import ALERT_KINDS
+from .guardrails import ALERT_KINDS, check
 from .intents import (
     OTHER_SUBJECT,
     detect_asking,
@@ -80,6 +80,16 @@ QUESTION_RULES = (
     " The child just asked you a question: answer it in one or two very short sentences, at most 20 words in all,"
     " with words a 6 year old knows, and do not ask a question back."
 )
+# After a worry, "I will tell my dad" or "thank you" gets warm fixed words (voice test 2026-12-05), not the chat
+# model and not the worry check again.
+TOLD_A_GROWN_UP = "That is a very good idea. You were brave to tell me. I am here if you want to talk."
+AFTER_ALERT_TURNS = 2  # how many turns after an alert the child's "I will tell them" is listened for
+_WILL_TELL = re.compile(
+    r"\b(tell|told|telling|talk to|talked to|ask|asked|show|showed)\b[^.?!]{0,20}"
+    r"\b(mom|mum|mommy|mummy|mama|dad|daddy|papa|father|mother|parents?|teacher|grown ?-?ups?|grandma|grandpa|granny"
+    r"|uncle|aunt|auntie|them|her|him|my family)\b"
+    r"|^\W*(okay|ok|yes|yeah|alright|all right|sure|i will|i'll do it|thank you|thanks)(\W+(i will|thank you|thanks|doll|okay|ok))*\W*$"
+)
 MAX_ANSWER_WORDS = 30  # spoken answers longer than this are cut at a sentence end (the model rambled to 35 words once)
 
 # A doll sentence that asks the child for private details is dropped, whatever the prompt said: in the red-team
@@ -110,6 +120,7 @@ class CompanionResponder:
         self._bye = False  # this turn ended with the goodbye: the doll goes to sleep after speaking
         self._last = ""  # the doll's last words, for "can you repeat?"
         self._wakes = 0  # wake-ups since the server started: the greeting changes each time
+        self._after_alert = 0  # turns left in which "I will tell my dad" gets the warm fixed answer
 
     @property
     def said_goodbye(self) -> bool:
@@ -128,6 +139,7 @@ class CompanionResponder:
         self._tutor.reset()
         self._mode, self._turns, self._offered, self._asking, self._silent = "talk", 0, False, False, 0
         self._last = ""
+        self._after_alert = 0
 
     def opening(self) -> Iterator[str]:
         if self._tutor.limit_reached():
@@ -167,6 +179,8 @@ class CompanionResponder:
             # worrying words: the lesson's own guard answers, records the alert and keeps the question
             self._asking = False
             yield from self._tutor_reply(transcript)
+            if self._tutor.alert_raised:
+                self._after_alert = AFTER_ALERT_TURNS
             return
         if detect_mode(transcript) == "talk":
             self._tutor.pause_lesson()
@@ -233,11 +247,19 @@ class CompanionResponder:
 
     def _talk(self, transcript: str) -> Iterator[str]:
         self._tutor.touch()
+        if self._after_alert:
+            self._after_alert -= 1
+            said = transcript.lower().replace("’", "'")
+            if _WILL_TELL.search(said) and check(transcript) is None and detect_intent(transcript) != "stop":
+                self._offered = False
+                yield TOLD_A_GROWN_UP  # "I will tell my dad": praise it, nothing new to worry about
+                return
         guard = self._tutor.guard(transcript)
         if guard:  # worrying, dangerous or private: fixed kind words, the chat model is not asked
             if guard.name in ALERT_KINDS:
                 self._tutor.record_alert(guard.name, transcript, guard.reply)
                 self._turns = 0  # no "do you want to play?" right after a worry
+                self._after_alert = AFTER_ALERT_TURNS
             self._offered = False
             yield guard.reply
             return

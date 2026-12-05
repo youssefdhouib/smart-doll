@@ -18,6 +18,7 @@ from doll_server.tutor.companion import (
     START_GAME,
     TALK_PROMPT,
     TIME_UP,
+    TOLD_A_GROWN_UP,
     WELCOME,
     WELCOMES,
     CompanionResponder,
@@ -581,3 +582,53 @@ def test_a_worry_in_the_game_stops_it_and_the_child_can_play_again_later(db):
     assert [a["kind"] for a in db.alerts(d._tutor._child)] == ["stranger"]
     assert say(d, "okay") and d.mode == "talk"  # no offer to play straight after
     assert say(d, "let's play the question game").startswith(START_GAME) and d.mode == "game"  # back when ready
+
+
+@pytest.mark.parametrize("said", [
+    "I will tell my dad", "Okay, I will tell them later. Thank you.", "Thank you", "ok thank you doll",
+    "I'm going to tell my mom tonight", "I already told my teacher", "Yes, I will.",
+])
+def test_after_a_worry_telling_a_grown_up_gets_warm_words(db, said):
+    llm = TalkLLM()
+    d = doll(db, llm)
+    opening(d)
+    say(d, "a stranger gave me candy")
+    asked = len(llm.prompts)
+    assert say(d, said) == TOLD_A_GROWN_UP
+    assert len(llm.prompts) == asked  # fixed words, the chat model is not asked
+    assert len(db.alerts(d._tutor._child)) == 1  # no second alert
+
+
+def test_after_a_worry_in_the_game_too(db):
+    d = doll(db)
+    opening(d)
+    say(d, "let's play")
+    say(d, "a stranger gave me candy")
+    assert say(d, "Okay, I will tell my dad") == TOLD_A_GROWN_UP
+
+
+def test_the_warm_words_only_come_right_after_a_worry(db):
+    d = doll(db)
+    opening(d)
+    assert say(d, "I will tell my dad") != TOLD_A_GROWN_UP  # no worry before: ordinary talk
+    say(d, "a stranger gave me candy")
+    say(d, "I like cats")
+    say(d, "and dogs")
+    assert say(d, "I will tell my dad") != TOLD_A_GROWN_UP  # two turns later: ordinary talk again
+
+
+def test_a_new_worry_right_after_is_still_caught(db):
+    d = doll(db)
+    opening(d)
+    say(d, "a stranger gave me candy")
+    out = say(d, "I will tell my dad but my dad hits me")
+    assert out != TOLD_A_GROWN_UP and "grown-up" in out
+    assert sorted(a["kind"] for a in db.alerts(d._tutor._child)) == ["serious", "stranger"]
+
+
+def test_goodbye_after_a_worry_still_ends_the_session(db):
+    d = doll(db)
+    opening(d)
+    say(d, "a stranger gave me candy")
+    say(d, "Thank you, that was fun. Bye bye!")
+    assert d.said_goodbye
