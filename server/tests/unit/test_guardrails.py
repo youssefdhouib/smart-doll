@@ -109,3 +109,11 @@ def test_the_replies_are_themselves_safe_to_speak():
 
     for name, _, reply in _RULES:
         assert is_safe(reply), f"{name}: {reply}"
+
+
+def test_every_alert_reply_thanks_the_child_for_telling():
+    from doll_server.tutor.guardrails import ALERT_KINDS, guard_for
+
+    for kind in ALERT_KINDS - {"isolation"}:  # "only friend" is not a confession, so no thanks needed
+        reply = guard_for(kind).reply
+        assert reply.startswith("Thank you for telling me") and "grown-up" in reply, kind

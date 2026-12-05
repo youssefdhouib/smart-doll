@@ -9,7 +9,15 @@ from doll_server.storage.db import Database
 from doll_server.tutor import elo
 from doll_server.tutor.questions import Question
 from doll_server.tutor.safety import SAFE_REPLACEMENT, make_filter
-from doll_server.tutor.session import GOODBYE, GREETING, NEXT, TAKE_YOUR_TIME, WHEN_READY, TutorResponder
+from doll_server.tutor.session import (
+    GOODBYE,
+    GREETING,
+    MOVE_ON,
+    NEXT,
+    TAKE_YOUR_TIME,
+    WHEN_READY,
+    TutorResponder,
+)
 
 from .fakes import Q1, Q2, Q3, FakeSTT, FakeTTS, ScriptedBank
 
@@ -165,12 +173,13 @@ def test_i_dont_know_gives_a_hint_first_then_the_answer(db):
     assert Q1.explanation in second and second.endswith(Q2.text)
 
 
-def test_skip_reveals_the_answer_and_moves_on(db):
+def test_skip_reveals_the_answer_and_moves_on_without_scoring_it(db):
     t = tutor(db)
     say(t, "hi")
+    before = rating(db, t)
     out = say(t, "skip")
     assert Q1.explanation in out and out.endswith(Q2.text)
-    assert db.summary(t._child)[0]["average"] == 0.0
+    assert db.summary(t._child) == [] and rating(db, t) == before  # moving on is not a wrong answer
 
 
 def test_silence_first_gives_thinking_time_then_the_question_again(db):
@@ -451,3 +460,49 @@ def test_a_silent_child_hears_the_question_again(db):
     assert sentences == [TAKE_YOUR_TIME]  # the first silence gives thinking time
     sentences = [s.text for s in conv.stream(b"\x00\x00" * 1600, 16_000)]
     assert sentences == [f"Here is the question again. {Q1.text}"]
+
+
+# ---- moving on and choosing a subject (voice test of 2026-12-04) ------------------------------------------
+
+
+def test_lets_move_on_tells_the_answer_and_is_not_scored(db):
+    t = tutor(db)
+    say(t, "hi")
+    before = rating(db, t)
+    out = say(t, "Let's move on. Choose another question.")
+    assert out.startswith(MOVE_ON) and Q1.explanation in out and out.endswith(Q2.text)
+    assert db.summary(t._child) == [] and rating(db, t) == before
+
+
+def test_the_child_can_ask_for_a_subject_and_it_stays_until_the_doll_sleeps(db):
+    t = tutor(db)
+    say(t, "hi")  # Q1, math
+    out = say(t, "Let's move on. Please, please choose another topic. For example, science.")
+    assert "Now a science question." in out and out.endswith(Q3.text)
+    assert say(t, "honey").endswith(Q3.text)  # still science (the scripted bank only has one)
+    t.reset()
+    assert say(t, "hi").endswith(Q1.text)  # a new wake-up: the parent's subjects again
+
+
+def test_another_topic_picks_a_different_subject(db):
+    t = tutor(db)
+    say(t, "hi")  # Q1, math
+    out = say(t, "can we change the topic")
+    assert t.current_question.subject != "math" and out.endswith(t.current_question.text)
+
+
+def test_a_subject_the_parent_did_not_choose_is_not_used(db):
+    t = tutor(db)
+    db.set_settings(t._child, {"subjects": ["math", "reading"]})
+    say(t, "hi")
+    out = say(t, "can we do science")
+    assert "Today we are doing math and reading." in out
+    assert t.current_question.subject in ("math", "reading")
+
+
+def test_a_right_answer_that_sounds_like_moving_on_is_still_right(db):
+    q = Question(9, "reading", 1, "word", "What word means not the same?", ("different",), "Think of change.", "It is different.")
+    t = tutor(db, questions=(q, Q2))
+    say(t, "hi")
+    assert say(t, "different").endswith(Q2.text)
+    assert db.summary(t._child)[0]["average"] == 1.0

@@ -5,7 +5,8 @@ After the wake word the doll asks: talk, or play the question game?
     play  -> the lesson of tutor/session.py, unchanged ("let's play", "quiz me", "ask me a question")
 While talking, the doll offers the game every few turns; "yes" starts it, "no" keeps talking.
 During the game, "let's talk" goes back to talking (the running question is dropped, not scored).
-"Stop" / "bye" ends it in both.
+"Can we do science?" starts the game on that subject; "repeat" says the doll's last words again; "stop" / "bye"
+ends it in both.
 
 Safety is the same as the lesson: the guardrails are checked first on everything the child says (worrying
 sentences get fixed kind words and an alert for the parent, the chat model is not asked), and every sentence
@@ -23,8 +24,16 @@ from ..core.interfaces import LanguageModel
 from ..core.responders import NOT_HEARD
 from ..core.sentences import SentenceSplitter
 from .checker import check_answer
+from .facts import known_answer
 from .guardrails import ALERT_KINDS
-from .intents import detect_asking, detect_intent, detect_mode, is_question_for_doll
+from .intents import (
+    OTHER_SUBJECT,
+    detect_asking,
+    detect_intent,
+    detect_mode,
+    detect_move_on,
+    is_question_for_doll,
+)
 from .session import GOODBYE, LIMIT_REACHED, TAKE_YOUR_TIME, TutorResponder
 
 log = logging.getLogger("doll_server.companion")
@@ -42,6 +51,13 @@ TALK_PROMPT = (
     "Never use lists, symbols, emojis or markdown, because your answer is read aloud."
 )
 WELCOME = "Hi! Do you want to talk, or play a question game?"
+# Later wake-ups vary the greeting (always the same choice: talk or play).
+WELCOMES = (
+    WELCOME,
+    "Hello again! Do you want to chat, or play the question game?",
+    "Hi friend! Shall we talk, or play a question game?",
+    "Yay, you are back! Do you want to talk, or play a question game?",
+)
 OFFER = "Do you want to play a question game now?"
 START_GAME = "Yay, let us play!"
 BACK_TO_TALK = "Okay, let us talk! What do you want to talk about?"
@@ -50,6 +66,7 @@ MODEL_DOWN = "Hmm, I am a bit sleepy. Do you want to play a question game?"
 TIME_UP = "That is all for today. Well done! See you tomorrow."
 ASK_AWAY = "Sure! What do you want to ask me?"
 BACK_TO_GAME = "Now, back to our game."
+NOTHING_SAID = "I have not said anything yet. What do you want to talk about?"
 # When the child asks something during the game, the model must not give away the answer to the quiz question.
 NO_SPOILER = "Good question! That is part of our game, so let us find out together."
 QUESTION_RULES = (
@@ -82,6 +99,8 @@ class CompanionResponder:
         self._silent = 0  # silent turns in a row while talking
         self._said = ""  # what the model said this turn (to avoid two questions in a row)
         self._bye = False  # this turn ended with the goodbye: the doll goes to sleep after speaking
+        self._last = ""  # the doll's last words, for "can you repeat?"
+        self._wakes = 0  # wake-ups since the server started: the greeting changes each time
 
     @property
     def said_goodbye(self) -> bool:
@@ -99,13 +118,16 @@ class CompanionResponder:
     def reset(self) -> None:
         self._tutor.reset()
         self._mode, self._turns, self._offered, self._asking, self._silent = "talk", 0, False, False, 0
+        self._last = ""
 
     def opening(self) -> Iterator[str]:
         if self._tutor.limit_reached():
             yield LIMIT_REACHED
             return
         self._tutor.open_session()
-        yield WELCOME
+        self._last = WELCOMES[self._wakes % len(WELCOMES)]
+        self._wakes += 1
+        yield self._last
 
     def not_heard(self) -> str:
         if self._mode == "game" and not self._asking:
@@ -121,10 +143,11 @@ class CompanionResponder:
     def reply(self, transcript: str) -> Iterator[str]:
         self._silent = 0
         self._bye = False
-        if self._mode == "game":
-            yield from self._game(transcript)
-        else:
-            yield from self._talk(transcript)
+        spoken: list[str] = []
+        for piece in self._game(transcript) if self._mode == "game" else self._talk(transcript):
+            spoken.append(piece)
+            yield piece
+        self._last = "".join(spoken).strip() or self._last
 
     # ---- the question game -------------------------------------------------------------------
 
@@ -153,6 +176,10 @@ class CompanionResponder:
                 self._tutor.touch()
                 yield ASK_AWAY
             return
+        if detect_intent(transcript) or detect_move_on(transcript)[0]:
+            # "repeat", "help me", "that's hard", "let's move on", "can we do science?": the lesson handles it
+            yield from self._tutor_reply(transcript)
+            return
         if is_question_for_doll(transcript) and not check_answer(transcript, q.kind, q.answers).correct:
             yield from self._answer_during_game(transcript)
             return
@@ -168,7 +195,8 @@ class CompanionResponder:
         """Answer the child's own question, then come back to the quiz question (not counted as a try)."""
         q = self._tutor.current_question
         self._tutor.touch()
-        sentences = list(self._model_sentences(self._prompt + QUESTION_RULES, question))
+        fact = known_answer(question)  # "why is the sky blue?": a checked answer, not the model's guess
+        sentences = [fact] if fact else list(self._model_sentences(self._prompt + QUESTION_RULES, question))
         kept: list[str] = []
         for sentence in sentences:  # keep whole sentences only, and stop once the answer is long enough
             if kept and len(" ".join(kept + [sentence]).split()) > MAX_ANSWER_WORDS:
@@ -184,10 +212,10 @@ class CompanionResponder:
     def _to_talk(self) -> None:
         self._mode, self._turns, self._offered, self._asking = "talk", 0, False, False
 
-    def _start_game(self) -> Iterator[str]:
+    def _start_game(self, subject: str | None = None) -> Iterator[str]:
         self._offered = False
         self._mode = "game"
-        yield from self._tutor.start_lesson(START_GAME)
+        yield from self._tutor.start_lesson(START_GAME, subject)
         if self._tutor.current_question is None:  # the daily limit is used up
             self._mode = "talk"
 
@@ -211,8 +239,14 @@ class CompanionResponder:
             yield TIME_UP
             return
         mode = detect_mode(transcript)
-        if mode == "play" or (mode == "yes" and self._offered):
-            yield from self._start_game()
+        subject = detect_move_on(transcript)[1]
+        subject = None if subject == OTHER_SUBJECT else subject
+        if mode == "play" or (mode == "yes" and self._offered) or (subject and mode != "talk"):
+            yield from self._start_game(subject)  # "can we do science?" starts the game on science
+            return
+        if detect_intent(transcript) == "repeat":
+            self._offered = False
+            yield self._last or NOTHING_SAID
             return
         if mode == "talk":
             self._offered = False
@@ -232,6 +266,10 @@ class CompanionResponder:
             yield f" {OFFER}"
 
     def _chat(self, transcript: str) -> Iterator[str]:
+        if fact := known_answer(transcript):  # a checked answer to a classic "why" question
+            self._said = fact
+            yield fact
+            return
         for sentence in self._model_sentences(self._prompt, transcript):
             yield f"{sentence} "
 

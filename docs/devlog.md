@@ -666,3 +666,26 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Checks.** 11 new tests (short replies such as "Let's do it." never reach the model; short cries for help still caught; the voice is kept for an alert turn and not for ordinary turns before or after; the phone hears it only with its token, and deleting the alert deletes it; recordings go with alerts after 30 days and on "delete all"; another child's recording is never served; alerts still work without recordings). Suite 878 passed.
 
 **Privacy.** This stores children's voices on the PC. It needs the parents' written consent like any recording of a child (team rule), and the README/consent text must say so before testing with a child.
+
+## Step 23: Listening better: "move on", subjects, repeat, hints, faster Whisper, a doll that does not freeze  (2026-12-05)
+
+**Found in the voice test (2026-12-04, doll on the router Wi-Fi).** The user said "let's do another topic" and "move on" during the question game: the doll treated it as a wrong answer. "Can you repeat?" in talk mode, "it's too hard" and "what was the question?" were not understood. A long sentence ending in "bye" did not end the session. The 3B model told a child the sky is blue "because of tiny water droplets". Whisper took 3 to 7 s on some quiet clips and once wrote "Okay. Okay. Okay..." for noise. On the old hotspot the doll froze for 40 to 55 s at a time.
+
+**What changed (server).**
+- *Move on / another topic.* "move on", "another question", "something else", "skip this", "next one", "change the topic": the doll says "Okay, let us move on.", gives the short explanation of the answer, and asks a new question. The skipped question is **not scored** (before, skip counted as wrong). Naming a subject ("can we do science?", "math please", "more reading") switches to it if the parent allows it; otherwise the doll says which subjects are on today. "I don't like math" is not a request for math.
+- *From talk to the game:* "let's play the question game", "back to the game", "more questions", "a science quiz" start the game, with the subject if one was named.
+- *Repeat in talk mode:* the doll says its last words again (or "I have not said anything yet" right after waking).
+- *"It's too hard", "help me", "I'm stuck"* give the hint, like "hint". *"What was the question?"* repeats it.
+- *Long goodbye:* "Thank you, that was fun. Bye bye!" ends the session (the last short sentence must be a goodbye, so "bye" inside a story does not).
+- *Checked answers for 18 classic "why" questions* (`tutor/facts.py`: sky, sunset, rainbow, green plants, autumn leaves, day and night, moon, stars, sea, rain, clouds, thunder, planets, dinosaurs, sleep, ice, honey, sun), said instead of asking the model. Everything else still goes to the model.
+- *Greetings:* after the first wake-up the greeting changes (4 versions, always "talk or play?").
+- *Alert replies* now start with "Thank you for telling me" (the stranger reply adds "you did the right thing"). The doll still does not start a conversation about the worry itself: that stays with the grown-up.
+- *Whisper:* one retry temperature (0.0 then 0.5) instead of six, and `remove_loops()` drops "okay okay okay..." loops. On 160 clips (repo samples, the same made quiet, and noise): mean ~470 ms, p95 ~770 ms, **max 1.3 s (was ~3.5 s)**, no loops, no real answer lost. Temperature 0 alone was tried and rejected (it loops more); a confidence filter was tried and rejected (it dropped real short answers such as "Eight." and "15.").
+
+**What changed (firmware).**
+- *No freeze on slow Wi-Fi.* The ESP32 core's `write()` waits up to 10 x 1 s and starts again on any progress, so one slow frame could hold the whole doll for many seconds. Now each frame gets at most 1 s (`WS_SEND_DEADLINE_MS`); while the link is busy the microphone audio waits in the 8 s uplink ring instead of the doll blocking; a link that takes nothing for 4 s (`WS_SEND_STALL_MS`) is closed and the doll reconnects (about 1 s). Frames slower than 250 ms are logged ("Slow Wi-Fi: ...").
+- *Sleep heartbeat log* every 10 s while asleep (mic frames, empty reads, dropped frames, loudest sound, wake-model runs and best score), used to prove the wake word works after goodbye: it did, the problem was the hotspot Wi-Fi.
+
+**Not done, on purpose.** A digital microphone boost for quieter voices: it raises the noise as much as the voice (no better for Whisper) and loud speech already clips. Speaking closer to the doll, or moving the microphone nearer the doll's face, helps more.
+
+**Checks.** About 85 new or changed tests (intents for move on, subjects, hints, long goodbyes and their false friends; move-on not scored; subject switch and not-allowed subject; repeat; facts and their false friends; greeting rotation; Whisper loops; alert replies). Suite **963 passed**, ruff clean. Firmware builds (RAM 17.7 %, flash 20.1 %). **Not yet checked on the doll:** the firmware is built but not flashed, and the new phrases still need a voice test.

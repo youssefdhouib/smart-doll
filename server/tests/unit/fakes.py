@@ -58,4 +58,8 @@ class ScriptedBank(QuestionBank):
 
     def next_question(self, child_id, subjects, subject_weights=None):
         q = next(self._script)
+        for _ in range(10):  # the next scripted question in one of the subjects asked for
+            if q.subject in subjects:
+                break
+            q = next(self._script)
         return Question(self._by_text[q.text], q.subject, q.level, q.kind, q.text, q.answers, q.hint, q.explanation)

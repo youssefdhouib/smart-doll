@@ -193,6 +193,36 @@ void enterKwsListen() {
     transitionTo(DollState::KWS_LISTEN);
 }
 
+// Every 10 s asleep: proof the doll is alive and hearing (mic frames, model runs, best wake score).
+uint32_t g_sleep_frames = 0;
+uint32_t g_sleep_empty_reads = 0;
+uint32_t g_sleep_frames_dropped = 0;
+uint32_t g_sleep_peak_rms = 0;
+uint32_t g_sleep_log_ms = 0;
+
+void logSleepHeartbeat(size_t got) {
+    if (got == 0) {
+        ++g_sleep_empty_reads;
+    } else {
+        ++g_sleep_frames;
+        const uint32_t rms = static_cast<uint32_t>(audioInComputeRms(g_mic_frame, got));
+        if (rms > g_sleep_peak_rms) g_sleep_peak_rms = rms;
+    }
+    const uint32_t now = millis();
+    if (static_cast<int32_t>(now - g_sleep_log_ms) < 0) {
+        return;
+    }
+    g_sleep_log_ms = now + 10000U;
+    uint32_t runs = 0;
+    float best = 0.0f;
+    wakeTakeStats(&runs, &best);
+    DOLL_LOG("fsm", "asleep: mic frames=%lu empty=%lu dropped=%lu loudest=%lu, model runs=%lu best=%.2f",
+             static_cast<unsigned long>(g_sleep_frames), static_cast<unsigned long>(g_sleep_empty_reads),
+             static_cast<unsigned long>(g_sleep_frames_dropped), static_cast<unsigned long>(g_sleep_peak_rms),
+             static_cast<unsigned long>(runs), best);
+    g_sleep_frames = g_sleep_empty_reads = g_sleep_frames_dropped = g_sleep_peak_rms = 0;
+}
+
 void enterSniffSleep() {
     audioOutStopAndSilence();
     g_uplink_ring.reset();
@@ -561,8 +591,9 @@ void appFsmTick() {
                     reinterpret_cast<const uint8_t*>(g_mic_frame),
                     got * sizeof(int16_t));
 
-                // Stream 640-byte chunks continuously over WebSocket binary frames
-                while (g_uplink_ring.size() >= AUDIO_FRAME_BYTES) {
+                // Stream 640-byte chunks over WebSocket binary frames. While the Wi-Fi is busy the audio
+                // waits in the ring (8 s) instead of the doll blocking on a send.
+                while (g_uplink_ring.size() >= AUDIO_FRAME_BYTES && netUplinkReady()) {
                     const size_t popped = g_uplink_ring.pop(g_ws_tx_chunk, AUDIO_FRAME_BYTES);
                     if (popped > 0) {
                         if (!netSendBinary(g_ws_tx_chunk, popped)) {
@@ -652,13 +683,16 @@ void appFsmTick() {
 
             // Blocking 20 ms DMA read lets FreeRTOS idle cleanly between frames
             const size_t got = audioInReadSamples(g_mic_frame, AUDIO_FRAME_SAMPLES, 25);
+            logSleepHeartbeat(got);
             if (got == 0) {
                 break;
             }
 
 #if SLEEP_KEEPS_WAKE_WORD_ON
             {
-                wakeFeedPcmFrame(g_mic_frame, got);
+                if (!wakeFeedPcmFrame(g_mic_frame, got)) {
+                    ++g_sleep_frames_dropped;
+                }
                 float conf = 0.0f;
                 if (wakePollNeuralDetection(&conf)) {
                     DOLL_LOG("fsm", "'%s' heard while sleeping (conf=%.2f) -> turning Wi-Fi ON & reconnecting",

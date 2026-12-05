@@ -19,23 +19,45 @@ _GOODBYE = re.compile(
     r"|(?:have to|need to|must|gotta|got to) go(?: now| home| bye| sorry)*$|talk (?:to you )?later|catch you later"
     r"|(?:go|going|time) to (?:sleep|bed)|go sleep|sleep now)\b"
 )
-_REPEAT = ("repeat", "say it again", "say that again", "again please", "say again", "pardon", "what did you say")
-_HINT = ("hint", "clue", "help")
+_REPEAT = (
+    "repeat", "say it again", "say that again", "again please", "say again", "pardon", "what did you say",
+    "what was the question", "what's the question", "whats the question",
+)
+_HINT = ("hint", "clue", "help", "stuck")
+_HARD = ("too hard", "that's hard", "thats hard", "it's hard", "its hard", "so hard", "too difficult", "it's difficult")
 _UNKNOWN = ("i don't know", "i do not know", "don't know", "dont know", "no idea", "not sure", "dunno", "i give up")
 _SKIP = ("skip", "next question", "next one", "pass")
 
 
+# A goodbye at the end of a longer sentence ("Nothing, I'm going to bed. Goodbye. See you later."): only clear
+# goodbye words in a short last part, so "say goodbye to my dog" or "my cat is going to sleep" are not one.
+_BYE_END = re.compile(
+    r"\b(?:bye|goodbye|good ?night|farewell|see (?:you|ya)(?: later| soon| tomorrow)?|talk (?:to you )?later|catch you later)\b"
+)
+MAX_BYE_END_WORDS = 5
+
+
+def _ends_with_goodbye(transcript: str) -> bool:
+    parts = [p for p in re.split(r"[.!?;]+", transcript.lower().replace("’", "'")) if p.strip()]
+    if len(parts) < 2:  # one long sentence with no full stop: not a goodbye
+        return False
+    last = " ".join(_WORD.findall(parts[-1]))
+    return 0 < len(last.split()) <= MAX_BYE_END_WORDS and bool(_BYE_END.search(last))
+
+
 def detect_intent(transcript: str) -> str | None:
     """One of "stop", "repeat", "hint", "unknown", "skip", or None when it sounds like an answer."""
-    words = _WORD.findall(transcript.lower())
-    if not words or len(words) > MAX_WORDS:
+    words = _WORD.findall(transcript.lower().replace("’", "'"))
+    if not words:
         return None
+    if len(words) > MAX_WORDS:
+        return "stop" if _ends_with_goodbye(transcript) else None
     text = " ".join(words)
     if _STOP_WORDS & set(words) or _GOODBYE.search(text):
         return "stop"
     if words == ["again"] or any(phrase in text for phrase in _REPEAT):
         return "repeat"
-    if any(word in words for word in _HINT):
+    if any(word in words for word in _HINT) or any(phrase in text for phrase in _HARD):
         return "hint"
     if any(phrase in text for phrase in _UNKNOWN):
         return "unknown"
@@ -72,6 +94,9 @@ def _words(transcript: str) -> str:
 # "play" must sit next to the game words, so "I want to play football" or "I played a game" do not count.
 _PLAY_IN = re.compile(
     r"\b(?:play|do)(?: the| a| some| more| another)? (?:question|questions|quiz|learning)(?: game| games)?\b"
+    r"|\b(?:get|go|come) back to (?:the |our |a )?(?:question |questions |quiz |learning )?(?:game|games|quiz|questions)\b"
+    r"|\b(?:continue|resume) (?:the |our )?(?:question |quiz )?(?:game|quiz|questions)\b|\bmore questions\b"
+    r"|\b(?:let's|lets|let us|can we|i want to|i wanna) (?:do |have |play )?(?:a |the |some )?(?:question|quiz) games?\b"
     r"|\bplay (?:a|the) (?:question |quiz |learning )?game\b|\bquiz me\b|\bask me (?:a |some |another |more )?questions?\b"
 )
 _TALK_IN = re.compile(
@@ -156,3 +181,42 @@ def detect_pause(transcript: str) -> str | None:
     if _FILLER.match(text):
         return "filler"
     return None
+
+
+# ---- during the game: "let's move on", "another topic", "can we do science?" ------------------------------
+SUBJECT_WORDS = {
+    "math": ("math", "maths", "mathematics", "numbers", "counting", "sums"),
+    "reading": ("reading", "words", "spelling", "letters", "english"),
+    "science": ("science", "nature"),
+}
+_SUBJECT = {word: subject for subject, words in SUBJECT_WORDS.items() for word in words}
+_SUBJECT_WORD = "|".join(sorted(_SUBJECT, key=len, reverse=True))
+_MOVE_ON = re.compile(
+    r"\bmov(?:e|ing) on\b|\b(?:another|different|other|new) (?:topic|subject|question|one|thing)\b|\bsomething else\b"
+    r"|\bchange (?:the |this )?(?:topic|subject|question)\b|\bnext (?:question|one)\b|\bskip (?:it|this|that)\b"
+)
+# A subject counts only with words that ask for it: "I like reading books" is not a request.
+_SUBJECT_ASKED = re.compile(
+    rf"\b(?:{_ASK}|please|switch to|change to|go to|how about|what about|for example|try|do|some|more) "
+    rf"(?:(?:a|an|the|some|more) )?(?:{_SUBJECT_WORD})\b"
+    rf"|\b(?:{_SUBJECT_WORD}) (?:question|questions|quiz|game|please|now|instead)\b|^(?:{_SUBJECT_WORD})(?: please)?$"
+)
+_OTHER_TOPIC = re.compile(r"\b(?:another|different|other|new) (?:topic|subject)\b|\bchange (?:the |this )?(?:topic|subject)\b")
+OTHER_SUBJECT = "other"
+_NOT_SUBJECT = re.compile(rf"\b(?:don't|do not|dont|not|never|no more|hate)\b(?: [a-z']+){{0,3}} (?:{_SUBJECT_WORD})\b")
+
+
+def detect_move_on(transcript: str) -> tuple[bool, str | None]:
+    """(True, subject or None) when the child wants a different question, or names a subject to do instead.
+    Works on sentences of any length ("Let's move on. Please choose another topic, for example science.")."""
+    text = _words(transcript)
+    if not text:
+        return False, None
+    moving = bool(_MOVE_ON.search(text))
+    subject = None
+    if (asked := _SUBJECT_ASKED.search(text)) and not _NOT_SUBJECT.search(text):  # not "I don't want to do science"
+        named = [w for w in _WORD.findall(asked.group(0)) if w in _SUBJECT]
+        subject = _SUBJECT[named[-1]] if named else None
+    if subject is None and _OTHER_TOPIC.search(text):
+        subject = OTHER_SUBJECT  # "another topic": a different subject from the one being asked
+    return moving or subject is not None, subject

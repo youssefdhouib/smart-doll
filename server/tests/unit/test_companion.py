@@ -12,15 +12,23 @@ from doll_server.tutor.companion import (
     BACK_TO_TALK,
     KEEP_TALKING,
     MODEL_DOWN,
+    NOTHING_SAID,
     OFFER,
     START_GAME,
     TALK_PROMPT,
     TIME_UP,
     WELCOME,
+    WELCOMES,
     CompanionResponder,
 )
 from doll_server.tutor.intents import detect_mode
-from doll_server.tutor.session import GOODBYE, LIMIT_REACHED, TAKE_YOUR_TIME, WHEN_READY, TutorResponder
+from doll_server.tutor.session import (
+    GOODBYE,
+    LIMIT_REACHED,
+    TAKE_YOUR_TIME,
+    WHEN_READY,
+    TutorResponder,
+)
 
 from .fakes import Q1, Q2, Q3, FakeSTT, FakeTTS, ScriptedBank
 
@@ -246,7 +254,7 @@ def test_reset_goes_back_to_talking(db):
     d.reset()
     assert d.mode == "talk"
     assert d._tutor.current_question is None
-    assert opening(d) == WELCOME
+    assert opening(d) == WELCOMES[1]  # a new wake-up: still "talk or play?", in other words
 
 
 @pytest.mark.parametrize("prying", ["Where do you live?", "What is your name?", "What's your address?",
@@ -337,8 +345,8 @@ def test_through_the_conversation_every_sentence_is_filtered(db):
 
 # ---- from the first voice test (2026-12-04): asking the doll, stopping the game, thinking -------------
 
-from doll_server.tutor.companion import ASK_AWAY, BACK_TO_GAME, NO_SPOILER  # noqa: E402
-from doll_server.tutor.intents import detect_asking, detect_pause, is_question_for_doll  # noqa: E402
+from doll_server.tutor.companion import ASK_AWAY, BACK_TO_GAME, NO_SPOILER
+from doll_server.tutor.intents import detect_asking, detect_pause, is_question_for_doll
 
 
 def in_game(db, llm=None):
@@ -349,12 +357,12 @@ def in_game(db, llm=None):
 
 
 def test_can_i_ask_a_question_pauses_the_game_and_the_answer_comes_back_to_it(db):
-    llm = TalkLLM("The sky looks blue because of sunlight.")
+    llm = TalkLLM("Giraffes have long necks to reach high leaves.")
     d = in_game(db, llm)
     assert say(d, "Okay, can I ask a question?") == ASK_AWAY
     assert d.expected_answers() == ()
-    reply = say(d, "why is the sky blue")
-    assert reply == f"The sky looks blue because of sunlight. {BACK_TO_GAME} {Q1.text}"
+    reply = say(d, "why do giraffes have long necks")
+    assert reply == f"Giraffes have long necks to reach high leaves. {BACK_TO_GAME} {Q1.text}"
     assert d._tutor._tries == 0 and d.mode == "game"
 
 
@@ -440,8 +448,89 @@ def test_detect_pause(text, kind):
 
 
 def test_a_long_answer_to_the_childs_question_is_cut_at_a_sentence_end(db):
-    long = "The sky is blue because of light. " + "Light bounces around in the air all day long and gets mixed up a lot. " * 3
+    long = "Giraffes eat leaves. " + "Their long necks reach the leaves at the very top of the tall trees all day. " * 3
     d = in_game(db, TalkLLM(long))
-    reply = say(d, "Why is the sky blue?")
+    reply = say(d, "Why do giraffes have long necks?")
     spoken = reply.replace(f"{BACK_TO_GAME} {Q1.text}", "").strip()
-    assert spoken.startswith("The sky is blue because of light.") and len(spoken.split()) <= 30
+    assert spoken.startswith("Giraffes eat leaves.") and len(spoken.split()) <= 30
+
+
+# ---- from the voice test of 2026-12-04 ---------------------------------------------------------------
+
+
+def test_repeat_while_talking_says_the_last_words_again(db):
+    d = doll(db, TalkLLM("Elephants are my favourite animal."))
+    opening(d)
+    assert say(d, "Can you repeat?") == WELCOME
+    say(d, "what is your favourite animal")
+    assert say(d, "Repeat what you said earlier.") == "Elephants are my favourite animal."
+
+
+def test_repeat_before_the_doll_spoke_is_answered_kindly(db):
+    d = doll(db)
+    assert say(d, "say it again") == NOTHING_SAID
+
+
+def test_thats_hard_can_you_help_me_gives_the_hint_in_the_game(db):
+    llm = TalkLLM("Of course, I am here to help.")
+    d = doll(db, llm)
+    say(d, "let's play")
+    out = say(d, "That's hard. Can you help me?")
+    assert Q1.hint in out and llm.prompts == []  # the lesson's own hint, not the chat model
+
+
+def test_can_you_repeat_the_question_during_the_game_repeats_it(db):
+    d = doll(db)
+    say(d, "let's play")
+    assert say(d, "Can you repeat the question?") == Q1.text
+
+
+def test_lets_move_on_during_the_game_gives_another_question(db):
+    d = doll(db)
+    say(d, "let's play")
+    out = say(d, "Let's move on. Please choose another topic, for example science.")
+    assert Q1.explanation in out and out.endswith(Q3.text) and d.mode == "game"
+
+
+def test_can_we_do_science_while_talking_starts_the_game_on_science(db):
+    d = doll(db)
+    out = say(d, "Can we do some science questions?")
+    assert out.startswith(START_GAME) and out.endswith(Q3.text) and d.mode == "game"
+
+
+def test_lets_get_back_to_the_question_game_starts_it(db):
+    d = doll(db)
+    say(d, "let's play")
+    say(d, "stop the question game")
+    out = say(d, "Okay, let's get back to question game.")
+    assert out.startswith(START_GAME) and d.mode == "game"
+
+
+def test_a_goodbye_at_the_end_of_a_long_sentence_puts_the_doll_to_sleep(db):
+    d = doll(db)
+    assert say(d, "Nothing, I'm going to bed. Goodbye. See you later.") == GOODBYE
+    assert d.said_goodbye
+
+
+def test_classic_why_questions_get_a_checked_answer_not_the_models(db):
+    llm = TalkLLM("The sky is blue because of tiny water droplets.")
+    d = doll(db, llm)
+    out = say(d, "Why is the sky blue?")
+    assert "water droplets" not in out and "blue light" in out and llm.prompts == []
+
+
+def test_a_checked_answer_is_also_used_during_the_game(db):
+    llm = TalkLLM("Because of water droplets.")
+    d = in_game(db, llm)
+    out = say(d, "Why is the sky blue?")
+    assert "blue light" in out and out.endswith(f"{BACK_TO_GAME} {Q1.text}") and llm.prompts == []
+
+
+def test_each_wake_up_gets_the_next_greeting(db):
+    d = doll(db)
+    seen = []
+    for _ in range(len(WELCOMES) + 1):
+        seen.append(opening(d))
+        d.reset()
+    assert seen[: len(WELCOMES)] == list(WELCOMES) and seen[-1] == WELCOME
+    assert all("talk" in g or "chat" in g for g in WELCOMES) and all("question game" in g for g in WELCOMES)

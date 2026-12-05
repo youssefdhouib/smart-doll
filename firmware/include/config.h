@@ -170,6 +170,12 @@
 #define RECONNECT_BACKOFF_MIN_MS    1000UL
 #define RECONNECT_BACKOFF_MID_MS    2000UL
 #define RECONNECT_BACKOFF_MAX_MS    5000UL
+// Slow Wi-Fi must not freeze the doll: the core's write() could block ~10 s per frame (2026-12-04: 40-55 s
+// freezes on a bad hotspot). A frame now gets at most WS_SEND_DEADLINE_MS; audio waits in the uplink ring
+// while the link is busy; a link that takes nothing for WS_SEND_STALL_MS is dropped and reconnected.
+#define WS_SEND_DEADLINE_MS         1000UL
+#define WS_SEND_STALL_MS            4000UL
+#define WS_SLOW_SEND_LOG_MS         250UL
 
 // ============================================================================
 // Debug Logging (Non-blocking USB Serial)
