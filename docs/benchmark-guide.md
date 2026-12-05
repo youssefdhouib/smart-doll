@@ -29,8 +29,9 @@ against the optimized one"). This guide **measures** what was only estimated, an
 ```powershell
 git clone https://github.com/youssefdhouib/smart-doll.git
 cd smart-doll
-git switch feat/parent-app
 ```
+
+(Everything is on `main`.)
 
 ### 0.2 Server
 
