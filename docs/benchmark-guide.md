@@ -5,9 +5,10 @@ your editor (Antigravity, VS Code...) and ask its AI to follow this file. It nee
 
 What already exists is in [`benchmarks/results/results.md`](../benchmarks/results/results.md): server speed, tutor
 accuracy, safety, worry alerts, and an **estimate** of the firmware's power use (section "Firmware: basic version
-against the optimized one"). This guide **measures** what was only estimated, and checks the rest on the real doll.
+against the optimized one"). This guide checks on the real doll everything that can be checked without a power meter (wake word, delays,
+sleep, Wi-Fi), and reruns the server benchmarks. Power stays **estimated**: we have no multimeter or USB power meter.
 
-**Total time:** about 2 to 2.5 hours, most of it with the doll in your hands. Part 2 runs alone.
+**Total time:** about 1.5 to 2 hours, most of it with the doll in your hands. Part 2 runs alone.
 
 ---
 
@@ -77,7 +78,7 @@ Pair the phone with the 6-digit code shown in the server window (`http://<your-p
 
 ---
 
-## Part 1: Firmware, basic version against the optimized one (about 1.5 h, with the doll)
+## Part 1: Firmware, basic version against the optimized one (about 1 h, with the doll)
 
 Three versions, each flashed in turn, same tests on each:
 
@@ -103,26 +104,22 @@ pio run -d ..\fw-A-basic\firmware -t upload
 If the old version does not build, open `..\fw-A-basic\firmware\platformio.ini` and change `platform = espressif32`
 to `platform = espressif32@8.0.0` (in that copy only). When everything is done: `git worktree remove ..\fw-A-basic`.
 
-Note: A is older than today's server. If it cannot hold a conversation with it, still measure its current asleep
-and awake, and write "talking: not possible with today's server".
+Note: A is older than today's server. If it cannot hold a conversation with it, test what it can do (sleep and the
+button wake) and write "talking: not possible with today's server".
 
-### 1.1 Current in each state (multimeter)
+### 1.1 Power: estimated, not measured
 
-The doll is powered by USB from the PC, so the current is measured on the USB cable's 5 V wire.
+We have no multimeter and no USB power meter, so the current is **not measured** in this guide. The numbers come
+from the ESP32-S3 datasheet: see the section "Firmware: basic version against the optimized one" in
+[`results.md`](../benchmarks/results/results.md) and `benchmarks/scripts/estimate_firmware_power.py`. Copy them into
+the table in Part 4 and keep the word **estimated** next to them.
 
-1. Take a spare USB cable you can sacrifice. Open the outer jacket over a few cm. Cut **only the red wire** (5 V).
-   Leave the other wires (ground and data) whole, so the serial log still works.
-2. Strip the two red ends. Multimeter on **DC current, 10 A range** (probe in the 10 A socket), one probe on each end.
-3. Read and write down:
-   - **Asleep** (wait for the log line `Sleeping: Wi-Fi off...` for B/C, or the sleep line for A). This one is small:
-     you may switch to the **mA range** (probe in the mA socket) for a more precise reading.
-   - **Awake, waiting** (after a wake, before you speak).
-   - **Talking** (while the doll speaks). The number jumps: write the lowest and highest.
-     **Stay on the 10 A range here**: the speaker amplifier can pull more than the mA socket's fuse allows.
-4. If the doll restarts while measuring (the meter's resistance drops the voltage), use the 10 A range only.
+What you can still check on the doll, for each version, with the serial log: that it really goes to sleep after the
+idle time (A after about 120 s, B and C after about 60 s or when you say "bye"), and that the log shows Wi-Fi off while
+asleep for B and C (`Sleeping: Wi-Fi off...`). Write "sleeps after ___ s, Wi-Fi off yes / no".
 
-What you measure is the **whole doll at 5 V** (chip, microphone, PAM8403 amplifier, LEDs, USB chip). The estimate
-counted the chip alone, plus about 10 mA for the PAM8403 at rest, so expect your numbers to be a bit higher.
+If a USB power meter becomes available later (a small "USB tester" that plugs between the cable and the doll), read
+the current asleep, awake and while talking for each version, and put the measured numbers next to the estimates.
 
 ### 1.2 Wake by voice (B and C; A only wakes by button)
 
@@ -209,11 +206,13 @@ Then commit on a new branch and open a pull request (never with `.env` or `wifi_
 
 **Firmware (Part 1)**
 
-| | A, basic | B, low power | C, today's | Estimate (chip only, + amp) |
+| | A, basic | B, low power | C, today's | Expected / note |
 | --- | --- | --- | --- | --- |
-| Asleep (mA at 5 V) | | | | A ~10.4, B 46-53, C 76-91 |
-| Awake, waiting (mA) | | | | ~98-132 |
-| Talking, low-high (mA) | | | | ~125-133 + speaker |
+| Asleep, mA (**estimated**) | ~10.4 | 46-53 | 76-91 | datasheet: chip + PAM8403 at rest |
+| Awake, waiting, mA (**estimated**) | 98-116 | 116-132 | 116-132 | |
+| Talking, mA (**estimated**) | 125-133 + speaker | same | same | |
+| Battery life on a 2000 mAh 18650 (**estimated**) | ~4 days | ~1 day | 14-16 h | |
+| Sleeps after (s) / Wi-Fi off asleep | / | / | / | A 120 s; B, C 60 s |
 | Wake from sleep, 1 m / 3 m | button only | / | / | |
 | Wake when awake, 1 m / 3 m | button only | / | / | |
 | False wakes (N in M min) | n/a | | | |
@@ -226,8 +225,5 @@ Then commit on a new branch and open a pull request (never with `.env` or `wifi_
 **Parent app (Part 3):** alert delay median ___ s / slowest ___ s; Home ___ s, Progress ___ s, Alerts ___ s;
 pairing first press ___ / 5.
 
-**Battery life from your numbers** (if you want it): `days = 1258 / (mAh per day)`, where 1258 mAh is what a 2000 mAh
-18650 gives at 5 V through the planned boost converter, and
-`mAh per day = 0.5 h x talking + 0.05 h x waiting + 23.45 h x asleep` (30 min of talk a day, 3 sessions; for A,
-which waits 120 s instead of 60 s before sleeping, use 0.1 h waiting and 23.4 h asleep).
+**Battery life** is estimated too (2000 mAh 18650 planned, not bought; 30 min of talk a day in 3 sessions).
 The script `benchmarks/scripts/estimate_firmware_power.py` shows the same sums for the estimate.
