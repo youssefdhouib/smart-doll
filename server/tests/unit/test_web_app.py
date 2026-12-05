@@ -63,7 +63,19 @@ def test_the_manifest_is_valid_and_points_at_files_that_exist():
     assert {"192x192", "512x512"} <= sizes  # the two sizes a browser asks for before offering "Install"
     for icon in manifest["icons"]:
         data = (WEB / icon["src"]).read_bytes()
-        assert data[:8] == b"\x89PNG\r\n\x1a\n"
+        if icon["type"] == "image/svg+xml":
+            assert data.startswith(b"<svg")
+        else:
+            assert icon["type"] == "image/png" and data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert any(i["purpose"] == "maskable" for i in manifest["icons"])  # Android crops it into its own shape
+
+
+def test_every_file_the_offline_copy_keeps_exists():
+    import re
+
+    shell = re.search(r"const SHELL = \[(.*?)\];", (WEB / "sw.js").read_text(encoding="utf-8")).group(1)
+    for name in re.findall(r'"([^"]+)"', shell):
+        assert name == "./" or (WEB / name).is_file(), name  # one missing file and the browser keeps no offline copy
 
 
 def test_the_icons_are_the_size_they_claim():

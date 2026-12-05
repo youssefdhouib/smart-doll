@@ -742,3 +742,31 @@ Asked by the user: a richer parent app ("see the subjects, the answers, the leve
 **Found while testing:** an edited starter question was first marked as the parent's own, so "delete" really deleted it, and the starter file would have added it back at the next start. Hence the three values of `custom`.
 
 **Checks.** 32 new tests (database, profile and its checks, the name reaching the tutor and the talk mode at once, start levels by age, reset, settings and profile kept together, live pronunciation, results and needs practice, week, alerts advice and talked-about, phrases, edits through the quality gate, WAV, Try the doll saving nothing and sending no alert, every new endpoint and its token, 503 when the models are not loaded). Suite **1028 passed**, ruff clean.
+
+## Step 27: Parent app redesign and new screens  (2026-12-05)
+
+The app side of step 26, as chosen by the user (phases 1, 2, 4 and part of 3).
+
+**New look ("toy-box labels").** Solid cards instead of the dashed "sewn" seams, heavier rounded headings, one strong colour per subject (cobalt math, raspberry reading, teal science) with a line icon (no more "+" / "Aa"), and the level as five beads on a thread. Cool lavender-white background, not cream. Grey placeholder cards while a screen loads, then the cards rise in once (not at every 15 s refresh; nothing moves with "reduce motion").
+
+**Doudi everywhere.** The header says "Doudi's doll"; "Doudi is playing" / "Doudi's doll is asleep"; "Doudi said" in alerts; "Type what Doudi might say". The name comes from the profile, so it follows a change in Settings.
+
+**Screens.** Five tabs: Home, Progress, Alerts, Doll, Settings.
+- *Home:* the doll's face as the status; "Something to look at" with the kind's icon and colour, the time, a short line of the child's words, and big Listen / Open buttons (only for an alert of the last 7 days not yet talked about); today's time; subject cards with level, stars, "right first time X of N", the right / hint / not yet tally and this week against last week.
+- *Progress:* "This week" (time, days played, questions, right first time, best subject and the one to practise, alerts not talked about), subject cards, "Needs practice", the 14-day charts and the last sessions. Each subject opens its own page: every question asked, how it went and the right answer, and "Start again at level N".
+- *Alerts:* each kind has an icon and colour, the child's words, the doll's answer, "What you can do", "We talked about it", Listen, Delete.
+- *Doll:* "Try the doll" (a chat; ideas to tap; each answer can be heard; a notice when a sentence would send an alert) and "What the doll says" (the real phrases by group, each with a play button).
+- *Settings:* the child (first name, how the doll says it with "Hear it", age and the start level it gives), subjects and time limit, theme (Automatic / Light / Dark), and links to Questions (change, turn off with a switch, remove, add), Phones and Diagnostics (the Debug screen, unchanged, moved here from Home).
+- *Server off:* a full screen with the sleeping doll and three steps (computer on, same Wi-Fi, try again; it retries every 10 s), and a banner when a refresh fails.
+
+**Install like an app.** New icon (the doll's face on the math blue) as `icon.svg`, PNGs at 192 and 512, and a maskable 512 for Android's shapes; `scripts/make_app_icons.py` (rewritten from the old one, same method: numpy and a tiny PNG writer) draws the PNGs from the same shapes. Manifest with `id` and the new colours; offline copy v4.
+
+**Accessibility.** Touch targets of 44-56 px, labels on icon buttons and switches, `aria-current` on the active tab, stars, beads and bars described for screen readers, visible focus ring.
+
+**Checked in the browser** (the real server, real data, phone size): every screen in dark and light; Try the doll with the real model (greeting with Doudi; the stranger sentence got the safe answer and "would send you an alert", and the real alert list stayed at 8); "Hear" returns the doll's voice (83 KB WAV); "We talked about it" set and taken back (data left as it was); the server-off screen (requests made to fail in the browser only).
+
+**Found and fixed while checking:** the header pill showed as an empty white shape on screens that do not set it (`display` beat the `hidden` attribute); the Doll tab opened directly showed "Smart Doll" (the name is now loaded on any screen); the manifest listed a maskable icon that did not exist yet, which would have stopped the offline copy (a test now checks every file it lists).
+
+**Not checked:** the "Install" prompt. The browser built into the editor refuses service workers (it did the same with the old version), so installing must be tried in Chrome on the phone or the PC. The doll itself was not used in this step.
+
+**Checks.** Web app tests updated (SVG and maskable icons, every offline file exists). Suite **1029 passed**, ruff clean.
