@@ -12,6 +12,51 @@ sleep, Wi-Fi), and reruns the server benchmarks. Power stays **estimated**: we h
 
 ---
 
+## Start here (with Antigravity or another AI editor)
+
+### If you already have the project on your PC
+
+In your `smart-doll` folder, in PowerShell:
+
+1. See if you changed anything: `git status`. If it lists changed files, save them with `git stash`.
+   (`server\.env` and `firmware\include\wifi_secrets.h` never show here: git ignores them, and a pull never touches them.)
+2. Get the latest version: `git switch main`, then `git pull origin main`.
+3. Check you have this guide: `dir docs\benchmark-guide.md`.
+4. Update the server's packages once: `cd server`, then `.venv\Scripts\python.exe -m pip install -e ".[dev]"`, then `cd ..`.
+5. Check your two secret files are there: `server\.env` and `firmware\include\wifi_secrets.h`. If one is missing,
+   ask the team to send it privately (never by GitHub). In `wifi_secrets.h`, `SERVER_HOST` must be **your** PC's
+   address (`ipconfig`, the IPv4 address on the Wi-Fi or hotspot the doll uses).
+
+If you do not have the project yet, follow step 0.1 below instead.
+
+To push your results at the end you must be a collaborator on the GitHub repository (ask the owner to add you in
+Settings, Collaborators). If you are not, send the results to the team instead.
+
+### Then paste this into the editor's AI
+
+Open the `smart-doll` folder in Antigravity, open its agent chat, and paste:
+
+```text
+You are helping me run the benchmarks of the Smart Doll project (an ESP32-S3 talking doll + a Python server on this PC).
+
+Follow docs/benchmark-guide.md step by step, in order: Setup (0), Part 1 (firmware A, B, C on the doll), Part 2 (server benchmarks), Part 3 (parent app), Part 4 (write the results). Skip "Start here": I already did it. Read the whole guide first, then tell me the plan before starting.
+
+Rules:
+- server/.env and firmware/include/wifi_secrets.h are already in place. Never print, copy, paste or commit their contents, and never commit these two files.
+- In wifi_secrets.h, check with me that SERVER_HOST is this PC's IPv4 address on the hotspot (run ipconfig). Fix it if not.
+- Power is already estimated and program size is already done: do not try to measure them.
+- Anything physical (plugging the doll, saying "Hey Jarvis", counting wakes, timing with a stopwatch, using the phone): tell me exactly what to do, wait for my answer, and write down the number I give you.
+- Tests are done with my own voice only, never a child's voice. Delete the test alerts in the parent app at the end.
+- Long commands (pio builds, benchmark scripts, the server) run in a terminal I can see. If a step fails, show me the error and propose a fix before changing anything.
+- For version B, set SLEEP_KEEPS_WAKE_WORD_ON back to 1 in firmware/include/config.h when done, and remove the worktree of version A at the end (git worktree remove).
+- Version A prints its serial log on the board's native USB port (marked USB), not the UART port.
+- My PC is different from the one used for the earlier results: write my PC's model, processor, RAM and graphics card next to every speed number.
+
+At the end: add a new dated section to benchmarks/results/results.md with the filled tables from Part 4, add a short entry to docs/devlog.md, commit on a new branch called benchmarks/measured-results, push it, and give me the link to open a pull request. Do not push to main.
+```
+
+---
+
 ## Rules (read first)
 
 - **Never commit** `server/.env` or `firmware/include/wifi_secrets.h`. They hold the passwords and tokens. They are
