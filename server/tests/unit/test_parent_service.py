@@ -74,7 +74,7 @@ def test_alerts_come_with_a_message_a_parent_can_read_and_the_sentence(parts):
     db.record_alert(service._child, "serious", "he hit me", "Please tell a grown-up.")
     alerts = service.alerts()
     assert [a["kind"] for a in alerts] == ["serious", "stranger"]  # newest first
-    assert alerts[0]["message"] == ALERT_MESSAGES["serious"] and set(alerts[0]) == {"id", "at", "kind", "message", "said", "reply", "has_audio"}
+    assert alerts[0]["message"] == ALERT_MESSAGES["serious"] and set(alerts[0]) == {"id", "at", "kind", "message", "said", "reply", "has_audio", "talked_about_at", "advice"}
     assert alerts[0]["said"] == "he hit me" and alerts[1]["said"] == ""
     assert service.overview()["alerts"]["count"] == 2 and service.overview()["alerts"]["latest"]["kind"] == "serious"
 

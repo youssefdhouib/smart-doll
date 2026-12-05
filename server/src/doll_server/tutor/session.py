@@ -28,6 +28,7 @@ from . import elo
 from .checker import check_answer
 from .guardrails import ALERT_KINDS, Guard, check
 from .intents import OTHER_SUBJECT, detect_intent, detect_move_on, detect_pause
+from .profile import read_profile
 from .questions import Question, QuestionBank
 
 log = logging.getLogger("doll_server.tutor")
@@ -95,7 +96,7 @@ class TutorResponder:
         self._llm = llm
         self._subjects = subjects or ["math", "reading", "science"]
         self._child = db.child_id(child_name)
-        self._name = spoken_name(child_name)
+        self._default_name = spoken_name(child_name)  # TUTOR_CHILD, until the parent sets a name in the app
         self._rng = rng or random.Random()
         self._guard = guard  # worrying, dangerous or private sentences: fixed phrases, then the model check
         self._question: Question | None = None
@@ -114,8 +115,9 @@ class TutorResponder:
 
     @property
     def child_name(self) -> str | None:
-        """The child's name to say aloud, or None when the parent did not set one."""
-        return self._name
+        """The child's name to say aloud, or None when the parent did not set one. Read each time: a name
+        changed in the app is used from the next sentence."""
+        return read_profile(self._db, self._child, self._default_name)["name"]
 
     # ---- what the parent chose --------------------------------------------------------------
 
@@ -335,8 +337,9 @@ class TutorResponder:
         if self._llm is not None and q is not None and kind in _FACTS:
             sentence = self._one_sentence(q.text, kind)
         sentence = sentence or self._rng.choice(_TEMPLATES[kind])
-        if self._name and kind in _FACTS and self._rng.random() < NAME_IN_PRAISE:
-            sentence = with_name(sentence, self._name)
+        name = self.child_name if kind in _FACTS else None
+        if name and self._rng.random() < NAME_IN_PRAISE:
+            sentence = with_name(sentence, name)
         return sentence
 
     def _one_sentence(self, question: str, kind: str) -> str | None:

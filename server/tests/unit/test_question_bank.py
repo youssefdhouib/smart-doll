@@ -117,7 +117,7 @@ def test_recording_an_attempt_updates_the_level_and_the_history(db):
 
     assert db.rating(child, "math") == (1005.0, 2)
     assert db.recent_question_ids(child, 5) == [q["id"], q["id"]]
-    assert db.summary(child) == [{"subject": "math", "answered": 2, "average": 0.5, "rating": 1005}]
+    assert db.summary(child) == [{"subject": "math", "answered": 2, "average": 0.5, "rating": 1005, "right_first": 1, "with_hint": 0, "not_yet": 1}]
 
 
 def test_children_do_not_share_levels(db):

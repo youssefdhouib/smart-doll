@@ -108,9 +108,7 @@ class CompanionResponder:
         self._tutor = tutor
         self._llm = llm
         self._offer_after = max(1, offer_after)
-        self._name = tutor.child_name
-        # The model may use the name in talk too; it never asks for more (full name, school...: see the prompt).
-        self._prompt = prompt + (f" The child's name is {self._name}; you may use it now and then." if self._name else "")
+        self._base_prompt = prompt
         self._mode = "talk"  # "talk" or "game"
         self._turns = 0  # talking turns since the last offer
         self._offered = False  # the doll just asked "do you want to play?"
@@ -125,6 +123,16 @@ class CompanionResponder:
     @property
     def said_goodbye(self) -> bool:
         return self._bye
+
+    @property
+    def _name(self) -> str | None:
+        return self._tutor.child_name  # the profile set in the app, read each time
+
+    @property
+    def _prompt(self) -> str:
+        # The model may use the name in talk too; it never asks for more (full name, school...: see the prompt).
+        name = self._name
+        return self._base_prompt + (f" The child's name is {name}; you may use it now and then." if name else "")
 
     def take_alert_id(self) -> int | None:
         return self._tutor.take_alert_id()  # the lesson records every alert, in talk and in game
@@ -146,7 +154,8 @@ class CompanionResponder:
             yield LIMIT_REACHED
             return
         self._tutor.open_session()
-        greetings = [g.format(name=self._name) for g in NAMED_WELCOMES] if self._name else WELCOMES
+        name = self._name
+        greetings = [g.format(name=name) for g in NAMED_WELCOMES] if name else WELCOMES
         self._last = greetings[self._wakes % len(greetings)]
         self._wakes += 1
         yield self._last

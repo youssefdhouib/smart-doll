@@ -55,11 +55,18 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         temperature=settings.llm_temperature,
         num_gpu=settings.llm_num_gpu,
     )
-    tts = PiperTTS(settings.models_dir / "piper" / f"{settings.tts_voice}.onnx")
-    if settings.tutor_child_say:
-        from .engines.piper_tts import Pronounce
+    from .engines.piper_tts import Pronounce
+    from .tutor.profile import read_profile
+    from .tutor.session import spoken_name
 
-        tts = Pronounce(tts, {settings.tutor_child: settings.tutor_child_say})
+    child = db.child_id(settings.tutor_child)
+
+    def name_sounds() -> dict[str, str]:
+        """How the doll says the child's name: the profile set in the app, else TUTOR_CHILD_SAY (read each time)."""
+        p = read_profile(db, child, spoken_name(settings.tutor_child), settings.tutor_child_say)
+        return {p["name"]: p["say"]} if p["name"] and p["say"] else {}
+
+    tts = Pronounce(PiperTTS(settings.models_dir / "piper" / f"{settings.tts_voice}.onnx"), name_sounds)
     safety = make_filter()  # every sentence is checked before it is spoken, in both modes
     # The worry check: fixed phrases, then the same model asked for one word (no randomness, at most 4 tokens).
     judge = (
@@ -85,12 +92,25 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         child_name=settings.tutor_child,
         guard=worry,
     )
-    if settings.tutor_mode == "talk_first":
-        from .tutor.companion import CompanionResponder
+    from .parent.sandbox import TryTheDoll
+    from .tutor.companion import CompanionResponder
 
-        companion = CompanionResponder(tutor, llm, offer_after=settings.talk_offer_after)
-        return Conversation(stt, llm, tts, responder=companion, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms, recordings=recordings)
-    return Conversation(stt, llm, tts, responder=tutor, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms, recordings=recordings)
+    def try_responder(copy: Database):
+        """The same lesson and talk as the doll, on an in-memory copy (Try the doll in the parent app)."""
+        pretend = TutorResponder(copy, QuestionBank(copy), llm if settings.tutor_llm_feedback else None,
+                                 subjects=settings.tutor_subjects, child_name=settings.tutor_child, guard=worry)  # fmt: skip
+        if settings.tutor_mode == "talk_first":
+            return CompanionResponder(pretend, llm, offer_after=settings.talk_offer_after)
+        return pretend
+
+    if settings.tutor_mode == "talk_first":
+        responder = CompanionResponder(tutor, llm, offer_after=settings.talk_offer_after)
+    else:
+        responder = tutor
+    conversation = Conversation(stt, llm, tts, responder=responder, sentence_filter=safety, min_speech_rms=settings.stt_min_speech_rms, recordings=recordings)
+    conversation.sandbox = TryTheDoll(db, settings.tutor_child, try_responder, safety)  # read by create_app
+    conversation.voice = lambda text: (tts.synthesize(text), tts.sample_rate)  # the doll's voice for "hear it"
+    return conversation
 
 
 def create_app(
@@ -125,7 +145,15 @@ def create_app(
         # A plain print: INFO log lines are not shown under uvicorn, and the parent must see this code.
         print(f"\n  Parent app pairing code: {pairing.new_code()}  (valid 10 minutes, works once)\n  Open http://<this-pc-address>:8000/app/ on the phone\n", flush=True)
         # The alert recordings belong to the conversation that saves them (tests with a fake conversation have none).
-        service = ParentService(db, settings.tutor_child, doll, recordings=getattr(conversation, "recordings", None))
+        service = ParentService(
+            db,
+            settings.tutor_child,
+            doll,
+            recordings=getattr(conversation, "recordings", None),
+            default_say=settings.tutor_child_say,
+            voice=getattr(conversation, "voice", None),
+            sandbox=getattr(conversation, "sandbox", None),
+        )
         app.include_router(build_parent_router(service, settings, pairing, trace))
         app.mount("/app", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="parent-app")  # the parent web app
     return app

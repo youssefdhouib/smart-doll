@@ -43,6 +43,14 @@ class Database:
             for column in ("said", "reply"):
                 if column not in have:
                     self._conn.execute(f"ALTER TABLE alerts ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+            if "talked_about_at" not in have:  # the parent marked it "talked about" (null = not yet)
+                self._conn.execute("ALTER TABLE alerts ADD COLUMN talked_about_at TEXT")
+        have = {r["name"] for r in self._conn.execute("PRAGMA table_info(questions)")}
+        with self._conn:
+            if "enabled" not in have:  # the parent can turn a question off (it stays in the results)
+                self._conn.execute("ALTER TABLE questions ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1")
+            if "custom" not in have:  # 0 starter, 1 the parent's own, 2 a starter question the parent edited
+                self._conn.execute("ALTER TABLE questions ADD COLUMN custom INTEGER NOT NULL DEFAULT 0")
 
     def close(self) -> None:
         self._conn.close()
@@ -54,16 +62,18 @@ class Database:
 
     # ---- questions ------------------------------------------------------------------------
 
-    def seed_questions(self, items: list[dict[str, Any]]) -> int:
-        """Add the questions that are not in the bank yet (matched by their text). Returns how many."""
+    def seed_questions(self, items: list[dict[str, Any]], custom: bool = False) -> int:
+        """Add the questions that are not in the bank yet (matched by their text). Returns how many.
+        custom=True: the parent's own questions (the starter file never changes them)."""
         added = 0
         with self._transaction() as conn:
             for q in items:
                 cursor = conn.execute(
-                    "INSERT OR IGNORE INTO questions (subject, level, kind, text, answers, hint, explanation) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (q["subject"], q["level"], q["kind"], q["text"], json.dumps(q["answers"]), q["hint"], q["explanation"]),
-                )
+                    "INSERT OR IGNORE INTO questions (subject, level, kind, text, answers, hint, explanation, custom) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (q["subject"], q["level"], q["kind"], q["text"], json.dumps(q["answers"]), q["hint"], q["explanation"],
+                     int(custom)),
+                )  # fmt: skip
                 added += cursor.rowcount
         return added
 
@@ -75,7 +85,7 @@ class Database:
             for q in items:
                 cursor = conn.execute(
                     "UPDATE questions SET subject = ?, level = ?, kind = ?, answers = ?, hint = ?, explanation = ? "
-                    "WHERE text = ? AND (subject, level, kind, answers, hint, explanation) IS NOT (?, ?, ?, ?, ?, ?)",
+                    "WHERE text = ? AND custom = 0 AND (subject, level, kind, answers, hint, explanation) IS NOT (?, ?, ?, ?, ?, ?)",
                     (q["subject"], q["level"], q["kind"], json.dumps(q["answers"]), q["hint"], q["explanation"],
                      q["text"],
                      q["subject"], q["level"], q["kind"], json.dumps(q["answers"]), q["hint"], q["explanation"]),
@@ -88,10 +98,39 @@ class Database:
         items = json.loads(path.read_text(encoding="utf-8"))["questions"]
         return self.seed_questions(items), self.update_seeded_questions(items)
 
-    def questions(self, subjects: list[str] | None = None) -> list[sqlite3.Row]:
+    def questions(self, subjects: list[str] | None = None, include_off: bool = False) -> list[sqlite3.Row]:
+        """The question bank (only the questions turned on, unless include_off)."""
         with self._lock:
             rows = self._conn.execute("SELECT * FROM questions ORDER BY id").fetchall()
-        return [r for r in rows if subjects is None or r["subject"] in subjects]
+        return [r for r in rows if (subjects is None or r["subject"] in subjects) and (include_off or r["enabled"])]
+
+    def update_question(self, question_id: int, q: dict[str, Any]) -> bool:
+        """The parent changed a question: it becomes theirs (the starter file no longer updates it)."""
+        with self._transaction() as conn:
+            return conn.execute(
+                "UPDATE questions SET subject = ?, level = ?, kind = ?, text = ?, answers = ?, hint = ?, explanation = ?, "
+                "custom = CASE WHEN custom = 0 THEN 2 ELSE custom END WHERE id = ?",
+                (q["subject"], q["level"], q["kind"], q["text"], json.dumps(q["answers"]), q["hint"], q["explanation"],
+                 question_id),
+            ).rowcount > 0  # fmt: skip
+
+    def set_question_enabled(self, question_id: int, enabled: bool) -> bool:
+        with self._transaction() as conn:
+            return conn.execute("UPDATE questions SET enabled = ? WHERE id = ?", (int(enabled), question_id)).rowcount > 0
+
+    def delete_question(self, question_id: int) -> str:
+        """"deleted" (the parent's own, never asked), "turned off" (a starter question, even edited, would come
+        back from the starter file; one with results would leave a hole in them) or "missing"."""
+        with self._transaction() as conn:
+            row = conn.execute("SELECT custom FROM questions WHERE id = ?", (question_id,)).fetchone()
+            if row is None:
+                return "missing"
+            used = conn.execute("SELECT 1 FROM attempts WHERE question_id = ? LIMIT 1", (question_id,)).fetchone()
+            if row["custom"] == 1 and not used:
+                conn.execute("DELETE FROM questions WHERE id = ?", (question_id,))
+                return "deleted"
+            conn.execute("UPDATE questions SET enabled = 0 WHERE id = ?", (question_id,))
+            return "turned off"
 
     # ---- children and levels --------------------------------------------------------------
 
@@ -99,6 +138,15 @@ class Database:
         with self._transaction() as conn:
             conn.execute("INSERT OR IGNORE INTO children (name) VALUES (?)", (name,))
             return conn.execute("SELECT id FROM children WHERE name = ?", (name,)).fetchone()["id"]
+
+    def set_rating(self, child_id: int, subject: str, rating: float) -> None:
+        """Set the child's level in a subject (the parent's reset, or the start level for their age). Keeps the count."""
+        with self._transaction() as conn:
+            conn.execute(
+                "INSERT INTO ratings (child_id, subject, rating, attempts) VALUES (?, ?, ?, 0) "
+                "ON CONFLICT (child_id, subject) DO UPDATE SET rating = excluded.rating",
+                (child_id, subject, rating),
+            )
 
     def rating(self, child_id: int, subject: str) -> tuple[float, int]:
         """(rating, number of finished questions) of the child in a subject."""
@@ -165,9 +213,17 @@ class Database:
         with self._transaction() as conn:
             _forget_old_alerts(conn, datetime.now(UTC))
             rows = conn.execute(
-                "SELECT id, at, kind, said, reply FROM alerts WHERE child_id = ? ORDER BY id DESC LIMIT ?", (child_id, limit)
+                "SELECT id, at, kind, said, reply, talked_about_at FROM alerts WHERE child_id = ? ORDER BY id DESC LIMIT ?",
+                (child_id, limit),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def mark_alert_talked_about(self, child_id: int, alert_id: int, done: bool) -> bool:
+        when = datetime.now(UTC).isoformat(timespec="seconds") if done else None
+        with self._transaction() as conn:
+            return conn.execute(
+                "UPDATE alerts SET talked_about_at = ? WHERE id = ? AND child_id = ?", (when, alert_id, child_id)
+            ).rowcount > 0
 
     def delete_alert(self, child_id: int, alert_id: int) -> bool:
         with self._transaction() as conn:
@@ -268,11 +324,63 @@ class Database:
             {"day": d.isoformat(), "answered": len(s), "average": round(sum(s) / len(s), 2)} for d, s in sorted(totals.items())
         ]
 
+    def question_results(self, child_id: int) -> list[dict[str, Any]]:
+        """Every question this child finished: how many times, right first time / with a hint / not yet, the last."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT q.id, q.subject, q.level, q.text, q.answers, q.enabled, COUNT(*) AS asked, "
+                "SUM(a.score = 1) AS right_first, SUM(a.score = 0.5) AS with_hint, SUM(a.score = 0) AS not_yet, "
+                "AVG(a.score) AS average, MAX(a.asked_at) AS last_asked, "
+                "(SELECT score FROM attempts b WHERE b.child_id = a.child_id AND b.question_id = q.id ORDER BY b.id DESC LIMIT 1) AS last_score "
+                "FROM attempts a JOIN questions q ON q.id = a.question_id WHERE a.child_id = ? GROUP BY q.id "
+                "ORDER BY last_asked DESC",
+                (child_id,),
+            ).fetchall()
+        return [
+            {**dict(r), "answers": json.loads(r["answers"]), "enabled": bool(r["enabled"]), "average": round(r["average"], 2)}
+            for r in rows
+        ]
+
+    def attempts_since(self, child_id: int, since_iso: str) -> list[dict[str, Any]]:
+        """Finished questions since a time, oldest first: [{"asked_at", "subject", "score"}]."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT a.asked_at, q.subject, a.score FROM attempts a JOIN questions q ON q.id = a.question_id "
+                "WHERE a.child_id = ? AND a.asked_at >= ? ORDER BY a.id",
+                (child_id, since_iso),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def session_list(self, child_id: int, limit: int = 30) -> list[dict[str, Any]]:
+        """The last wake-ups, newest first, each with its minutes and how its questions went."""
+        with self._lock:
+            sessions = self._conn.execute(
+                "SELECT id, started_at, last_seen_at, questions FROM sessions WHERE child_id = ? ORDER BY id DESC LIMIT ?",
+                (child_id, limit),
+            ).fetchall()
+            result = []
+            for s in sessions:
+                scores = [
+                    r["score"]
+                    for r in self._conn.execute(
+                        "SELECT score FROM attempts WHERE child_id = ? AND asked_at >= ? AND asked_at <= ?",
+                        (child_id, s["started_at"], s["last_seen_at"]),
+                    )
+                ]
+                minutes = (datetime.fromisoformat(s["last_seen_at"]) - datetime.fromisoformat(s["started_at"])).total_seconds() / 60
+                result.append({
+                    "id": s["id"], "started_at": s["started_at"], "ended_at": s["last_seen_at"], "minutes": round(minutes, 1),
+                    "questions": len(scores), "right_first": scores.count(1.0), "with_hint": scores.count(0.5),
+                    "not_yet": scores.count(0.0),
+                })  # fmt: skip
+        return result
+
     def summary(self, child_id: int) -> list[dict[str, Any]]:
         """Per subject: level, questions finished and the share answered right (for the parent app)."""
         with self._lock:
             rows = self._conn.execute(
-                "SELECT q.subject AS subject, COUNT(*) AS answered, AVG(a.score) AS average "
+                "SELECT q.subject AS subject, COUNT(*) AS answered, AVG(a.score) AS average, "
+                "SUM(a.score = 1) AS right_first, SUM(a.score = 0.5) AS with_hint, SUM(a.score = 0) AS not_yet "
                 "FROM attempts a JOIN questions q ON q.id = a.question_id WHERE a.child_id = ? GROUP BY q.subject",
                 (child_id,),
             ).fetchall()
@@ -280,7 +388,8 @@ class Database:
         for row in rows:
             rating, _ = self.rating(child_id, row["subject"])
             result.append(
-                {"subject": row["subject"], "answered": row["answered"], "average": round(row["average"], 2), "rating": round(rating)}
+                {"subject": row["subject"], "answered": row["answered"], "average": round(row["average"], 2), "rating": round(rating),
+                 "right_first": row["right_first"], "with_hint": row["with_hint"], "not_yet": row["not_yet"]}
             )
         return result
 
