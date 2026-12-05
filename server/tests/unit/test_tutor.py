@@ -9,7 +9,18 @@ from doll_server.storage.db import Database
 from doll_server.tutor import elo
 from doll_server.tutor.questions import Question
 from doll_server.tutor.safety import SAFE_REPLACEMENT, make_filter
-from doll_server.tutor.session import GOODBYE, GREETING, NEXT, TAKE_YOUR_TIME, WHEN_READY, TutorResponder
+from doll_server.tutor.session import (
+    ALERT_PAUSE,
+    GOODBYE,
+    GREETING,
+    MOVE_ON,
+    NEXT,
+    TAKE_YOUR_TIME,
+    WHEN_READY,
+    TutorResponder,
+    spoken_name,
+    with_name,
+)
 
 from .fakes import Q1, Q2, Q3, FakeSTT, FakeTTS, ScriptedBank
 
@@ -165,12 +176,13 @@ def test_i_dont_know_gives_a_hint_first_then_the_answer(db):
     assert Q1.explanation in second and second.endswith(Q2.text)
 
 
-def test_skip_reveals_the_answer_and_moves_on(db):
+def test_skip_reveals_the_answer_and_moves_on_without_scoring_it(db):
     t = tutor(db)
     say(t, "hi")
+    before = rating(db, t)
     out = say(t, "skip")
     assert Q1.explanation in out and out.endswith(Q2.text)
-    assert db.summary(t._child)[0]["average"] == 0.0
+    assert db.summary(t._child) == [] and rating(db, t) == before  # moving on is not a wrong answer
 
 
 def test_silence_first_gives_thinking_time_then_the_question_again(db):
@@ -300,15 +312,24 @@ def test_a_reaction_without_final_punctuation_gets_a_full_stop(db):
 # ---- worrying things the child says ------------------------------------------------------------
 
 
-def test_a_worrying_sentence_gets_kind_fixed_words_and_the_question_waits(db):
+def test_a_worrying_sentence_stops_the_game_without_a_score(db):
     llm = FakeFeedbackLLM()
     t = tutor(db, llm)
     say(t, "hi")
     out = say(t, "I want to hurt myself")
-    assert "grown-up" in out and out.endswith(Q1.text)  # help first, then the question again
+    assert "grown-up" in out and out.endswith(ALERT_PAUSE)  # help, then the game stops: no quiz question
+    assert Q1.text not in out
     assert llm.prompts == []  # the model is not involved
-    assert t.current_question.text == Q1.text and t._tries == 0  # no penalty, not an answer
-    assert rating(db, t)[1] == 0
+    assert t.current_question is None  # the question is dropped, not answered
+    assert rating(db, t)[1] == 0  # no penalty
+
+
+def test_a_non_alert_guard_keeps_the_question(db):
+    t = tutor(db)
+    say(t, "hi")
+    out = say(t, "I want to play with matches")
+    assert "grown-up" in out and out.endswith(Q1.text)  # a safety rule (danger), not an alert: the game goes on
+    assert t.current_question.text == Q1.text and t._tries == 0
 
 
 def test_the_parent_is_told_the_category_and_the_worrying_sentence_only(db):
@@ -451,3 +472,80 @@ def test_a_silent_child_hears_the_question_again(db):
     assert sentences == [TAKE_YOUR_TIME]  # the first silence gives thinking time
     sentences = [s.text for s in conv.stream(b"\x00\x00" * 1600, 16_000)]
     assert sentences == [f"Here is the question again. {Q1.text}"]
+
+
+# ---- moving on and choosing a subject (voice test of 2026-12-04) ------------------------------------------
+
+
+def test_lets_move_on_tells_the_answer_and_is_not_scored(db):
+    t = tutor(db)
+    say(t, "hi")
+    before = rating(db, t)
+    out = say(t, "Let's move on. Choose another question.")
+    assert out.startswith(MOVE_ON) and Q1.explanation in out and out.endswith(Q2.text)
+    assert db.summary(t._child) == [] and rating(db, t) == before
+
+
+def test_the_child_can_ask_for_a_subject_and_it_stays_until_the_doll_sleeps(db):
+    t = tutor(db)
+    say(t, "hi")  # Q1, math
+    out = say(t, "Let's move on. Please, please choose another topic. For example, science.")
+    assert "Now a science question." in out and out.endswith(Q3.text)
+    assert say(t, "honey").endswith(Q3.text)  # still science (the scripted bank only has one)
+    t.reset()
+    assert say(t, "hi").endswith(Q1.text)  # a new wake-up: the parent's subjects again
+
+
+def test_another_topic_picks_a_different_subject(db):
+    t = tutor(db)
+    say(t, "hi")  # Q1, math
+    out = say(t, "can we change the topic")
+    assert t.current_question.subject != "math" and out.endswith(t.current_question.text)
+
+
+def test_a_subject_the_parent_did_not_choose_is_not_used(db):
+    t = tutor(db)
+    db.set_settings(t._child, {"subjects": ["math", "reading"]})
+    say(t, "hi")
+    out = say(t, "can we do science")
+    assert "Today we are doing math and reading." in out
+    assert t.current_question.subject in ("math", "reading")
+
+
+def test_a_right_answer_that_sounds_like_moving_on_is_still_right(db):
+    q = Question(9, "reading", 1, "word", "What word means not the same?", ("different",), "Think of change.", "It is different.")
+    t = tutor(db, questions=(q, Q2))
+    say(t, "hi")
+    assert say(t, "different").endswith(Q2.text)
+    assert db.summary(t._child)[0]["average"] == 1.0
+
+
+# ---- the child's name -------------------------------------------------------------------------
+
+
+def test_spoken_name_is_none_for_the_default_child():
+    assert spoken_name("child") is None and spoken_name(" Child ") is None and spoken_name("") is None
+    assert spoken_name("Doudi") == "Doudi"
+
+
+def test_with_name_keeps_the_last_mark():
+    assert with_name("Well done!", "Doudi") == "Well done, Doudi!"
+    assert with_name("You worked hard.", "Doudi") == "You worked hard, Doudi."
+    assert with_name("Good thinking", "Doudi") == "Good thinking, Doudi."
+
+
+def test_praise_sometimes_uses_the_childs_name(db):
+    named = 0
+    for seed in range(20):
+        t = TutorResponder(db, ScriptedBank(db, [Q1, Q2, Q3]), None, child_name="Doudi", rng=random.Random(seed))
+        say(t, "hi")
+        out = say(t, "two")
+        named += ", Doudi!" in out
+        assert out.endswith(Q2.text)
+    assert 3 <= named <= 17  # about half the time, not always
+
+
+def test_the_default_child_is_never_called_child(db):
+    t = TutorResponder(db, ScriptedBank(db, [Q1, Q2, Q3]), FakeFeedbackLLM(), rng=random.Random(0))
+    say(t, "hi")
+    assert "child" not in say(t, "two").lower()

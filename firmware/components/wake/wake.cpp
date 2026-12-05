@@ -72,6 +72,8 @@ uint8_t g_stride_step = 0;
 int32_t g_warmup_remaining = WAKE_SLIDING_WINDOW_SIZE * 3;
 uint32_t g_cooldown_until_ms = 0;
 uint32_t g_near_miss_log_ms = 0;
+std::atomic<uint32_t> g_stat_runs{0};      // model runs since the last wakeTakeStats()
+std::atomic<uint32_t> g_stat_max_prob{0};  // highest single score (0-255) since then
 
 // ============================================================================
 // Stage-1 Sniff & Post-Wake VAD State (Core 1)
@@ -164,6 +166,10 @@ void runSingleFeatureSlice(const int8_t features[WAKE_FEATURE_SIZE]) {
 
     const TfLiteTensor* output = g_interpreter->output(0);
     const uint8_t prob_u8 = output->data.uint8[0];
+    g_stat_runs.fetch_add(1);
+    if (prob_u8 > g_stat_max_prob.load()) {
+        g_stat_max_prob.store(prob_u8);
+    }
 
     g_prob_window[g_prob_index] = prob_u8;
     g_prob_index = (g_prob_index + 1U) % WAKE_SLIDING_WINDOW_SIZE;
@@ -401,6 +407,12 @@ bool wakePollNeuralDetection(float* out_confidence) {
         *out_confidence = static_cast<float>(g_last_detected_prob_x1000.load()) / 1000.0f;
     }
     return true;
+}
+
+void wakeTakeStats(uint32_t* runs, float* max_prob) {
+    if (runs != nullptr) *runs = g_stat_runs.exchange(0);
+    const uint32_t best = g_stat_max_prob.exchange(0);
+    if (max_prob != nullptr) *max_prob = static_cast<float>(best) / 255.0f;
 }
 
 void wakeResetSniff() {

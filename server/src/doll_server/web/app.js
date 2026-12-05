@@ -176,6 +176,25 @@ async function progress() {
     h("h2", {}, "Where they are now"), p.subjects.map(subjectPatch));
 }
 
+// The child's voice for one alert. The phone's token must be sent, so the recording is fetched, then played from memory
+// (nothing is saved on the phone).
+function voice(id) {
+  const box = h("div", { style: "margin:6px 0" });
+  const button = h("button", { class: "quiet", onclick: async () => {
+    button.disabled = true; button.textContent = "Loading…";
+    try {
+      const token = store.get();
+      const response = await fetch(`/api/v1/alerts/${id}/audio`, { headers: token ? { Authorization: "Bearer " + token } : {} });
+      if (!response.ok) throw new Error(response.status === 404 ? "The recording is no longer there." : "Could not load the recording.");
+      const player = h("audio", { controls: true, autoplay: true, style: "width:100%" });
+      player.src = URL.createObjectURL(await response.blob());
+      box.replaceChildren(player);
+    } catch (e) { box.replaceChildren(h("p", { class: "muted" }, e.message)); }
+  } }, "▶ Hear what your child said");
+  box.append(button);
+  return box;
+}
+
 async function alerts() {
   const list = await api("/alerts?limit=200");
   document.getElementById("alert-dot").hidden = true;
@@ -185,12 +204,13 @@ async function alerts() {
     h("p", {}, h("strong", {}, a.message)),
     h("p", { class: "muted" }, when(a.at)),
     a.said ? [h("p", { class: "muted", style: "margin-top:8px" }, "Your child said"), h("div", { class: "dbg-quote" }, `“${a.said}”`)] : null,
+    a.has_audio ? voice(a.id) : null,
     a.reply ? [h("p", { class: "muted" }, "The doll answered"), h("div", { class: "dbg-quote", style: "font-weight:400" }, `“${a.reply}”`)] : null,
-    h("div", { style: "margin-top:8px;text-align:right" }, h("button", { class: "danger", onclick: () => remove("/alerts/" + a.id, "Delete this alert and the sentence?") }, "Delete")));
+    h("div", { style: "margin-top:8px;text-align:right" }, h("button", { class: "danger", onclick: () => remove("/alerts/" + a.id, "Delete this alert, the sentence and the recording?") }, "Delete")));
   show(h("h1", { style: "margin-top:8px" }, "Alerts"),
-    h("p", { class: "muted" }, "When your child said something worth a conversation. Only these sentences are kept, never ordinary talk, and each is deleted after 30 days. The words come from speech recognition and can be wrong: talk with your child before drawing conclusions."),
+    h("p", { class: "muted" }, "When your child said something worth a conversation. Only these moments are kept (the sentence and the recording), never ordinary talk, and each is deleted after 30 days. The words come from speech recognition and can be wrong: listen, and talk with your child before drawing conclusions."),
     list.length ? [h("section", { class: "patch" }, h("ul", { class: "plain" }, list.map(item))),
-      h("button", { class: "danger full", onclick: () => remove("/alerts", "Delete all alerts and their sentences?") }, "Delete all alerts")]
+      h("button", { class: "danger full", onclick: () => remove("/alerts", "Delete all alerts, their sentences and recordings?") }, "Delete all alerts")]
       : h("section", { class: "patch empty" }, dollFace(true), h("h3", {}, "Nothing to look at"), h("p", {}, "No worrying moments in the last 30 days.")));
 }
 

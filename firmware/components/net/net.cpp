@@ -7,7 +7,9 @@
 #include <WiFiClient.h>
 #include <cstdio>
 #include <cstring>
+#include <cerrno>
 #include <esp_random.h>
+#include <lwip/sockets.h>
 #include <mbedtls/base64.h>
 
 namespace {
@@ -43,6 +45,7 @@ uint32_t g_wifi_start_ms = 0;
 uint32_t g_next_retry_ms = 0;
 uint32_t g_last_rx_ms = 0;
 uint8_t g_backoff_step = 0;     // 0 -> 1 s, 1 -> 2 s, >=2 -> 5 s
+uint32_t g_unwritable_since_ms = 0;  // 0 = the socket took data at the last check
 char g_active_host[64] = SERVER_HOST;
 
 uint32_t currentBackoffMs() {
@@ -84,10 +87,65 @@ bool readExact(uint8_t* dst, size_t len, uint32_t timeout_ms) {
     return true;
 }
 
+// A frame that could not be sent whole leaves the WebSocket stream broken: close the socket, and netLoop
+// sees it next pass and reconnects (the same path as any dropped link).
+bool finishSend(bool ok, uint32_t started_ms, size_t bytes) {
+    const uint32_t took_ms = millis() - started_ms;
+    if (!ok) {
+        DOLL_LOG("net", "Send stuck for %lu ms (%u B frame) -> closing link to reconnect",
+                 static_cast<unsigned long>(took_ms), static_cast<unsigned int>(bytes));
+        g_tcp.stop();
+    } else if (took_ms >= WS_SLOW_SEND_LOG_MS) {
+        DOLL_LOG("net", "Slow Wi-Fi: a %u B frame took %lu ms", static_cast<unsigned int>(bytes),
+                 static_cast<unsigned long>(took_ms));
+    }
+    return ok;
+}
+
+bool socketWritable(uint32_t wait_ms) {
+    const int fd = g_tcp.fd();
+    if (fd < 0) {
+        return false;
+    }
+    fd_set set;
+    FD_ZERO(&set);
+    FD_SET(fd, &set);
+    timeval tv;
+    tv.tv_sec = static_cast<time_t>(wait_ms / 1000U);
+    tv.tv_usec = static_cast<suseconds_t>((wait_ms % 1000U) * 1000U);
+    return select(fd + 1, nullptr, &set, nullptr, &tv) > 0 && FD_ISSET(fd, &set);
+}
+
+// Sends all of buf before deadline_ms. The core's write() retries 10 x 1 s and resets on any progress, so a
+// slow link froze the whole doll; here the wait is bounded. False = not all sent: the frame is cut, so the
+// caller must close the link.
+bool writeAllBefore(const uint8_t* buf, size_t len, uint32_t deadline_ms) {
+    const int fd = g_tcp.fd();
+    size_t sent = 0;
+    while (sent < len && fd >= 0) {
+        const int32_t left = static_cast<int32_t>(deadline_ms - millis());
+        if (left <= 0) {
+            break;
+        }
+        if (!socketWritable(min<uint32_t>(static_cast<uint32_t>(left), 50U))) {
+            continue;
+        }
+        const int n = send(fd, buf + sent, len - sent, MSG_DONTWAIT);
+        if (n > 0) {
+            sent += static_cast<size_t>(n);
+        } else if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+            break;
+        }
+    }
+    return sent == len;
+}
+
 bool sendWsFrame(uint8_t opcode, const uint8_t* payload, size_t len) {
     if (!g_ws_connected || !g_tcp.connected()) {
         return false;
     }
+    const uint32_t started_ms = millis();
+    const uint32_t deadline_ms = started_ms + WS_SEND_DEADLINE_MS;
 
     uint8_t header[14];
     size_t hdr_len = 0;
@@ -114,13 +172,12 @@ bool sendWsFrame(uint8_t opcode, const uint8_t* payload, size_t len) {
         for (size_t i = 0; i < len; ++i) {
             g_ws_tx_buf[hdr_len + i] = static_cast<uint8_t>(payload[i] ^ mask[i & 3U]);
         }
-        const size_t written = g_tcp.write(g_ws_tx_buf, hdr_len + len);
-        return written == (hdr_len + len);
+        return finishSend(writeAllBefore(g_ws_tx_buf, hdr_len + len, deadline_ms), started_ms, hdr_len + len);
     }
 
     // Fallback for larger frames: send header then masked chunks
-    if (g_tcp.write(header, hdr_len) != hdr_len) {
-        return false;
+    if (!writeAllBefore(header, hdr_len, deadline_ms)) {
+        return finishSend(false, started_ms, hdr_len + len);
     }
     size_t offset = 0;
     while (offset < len) {
@@ -128,12 +185,12 @@ bool sendWsFrame(uint8_t opcode, const uint8_t* payload, size_t len) {
         for (size_t i = 0; i < chunk; ++i) {
             g_ws_tx_buf[i] = static_cast<uint8_t>(payload[offset + i] ^ mask[(offset + i) & 3U]);
         }
-        if (g_tcp.write(g_ws_tx_buf, chunk) != chunk) {
-            return false;
+        if (!writeAllBefore(g_ws_tx_buf, chunk, deadline_ms)) {
+            return finishSend(false, started_ms, hdr_len + len);
         }
         offset += chunk;
     }
-    return true;
+    return finishSend(true, started_ms, hdr_len + len);
 }
 
 void sendWsCloseFrame(uint16_t code) {
@@ -269,6 +326,7 @@ bool connectWebSocket() {
     }
 
     g_ws_connected = true;
+    g_unwritable_since_ms = 0;
     g_backoff_step = 0;
     g_next_retry_ms = 0;
     g_last_rx_ms = millis();
@@ -486,6 +544,26 @@ bool netSendText(const char* text) {
         return false;
     }
     return sendWsFrame(kWsOpText, reinterpret_cast<const uint8_t*>(text), strlen(text));
+}
+
+bool netUplinkReady() {
+    if (!g_ws_connected || !g_tcp.connected()) {
+        return false;
+    }
+    if (socketWritable(0)) {
+        g_unwritable_since_ms = 0;
+        return true;
+    }
+    const uint32_t now = millis();
+    if (g_unwritable_since_ms == 0) {
+        g_unwritable_since_ms = (now == 0U) ? 1U : now;
+    } else if ((now - g_unwritable_since_ms) >= WS_SEND_STALL_MS) {
+        DOLL_LOG("net", "Wi-Fi took no data for %lu ms -> closing link to reconnect",
+                 static_cast<unsigned long>(now - g_unwritable_since_ms));
+        g_unwritable_since_ms = 0;
+        g_tcp.stop();
+    }
+    return false;
 }
 
 bool netSendBinary(const uint8_t* data, size_t len) {

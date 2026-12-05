@@ -20,6 +20,7 @@ from dataclasses import asdict, dataclass, field
 
 import numpy as np
 
+from ..storage.recordings import AlertRecordings
 from .audio import SAMPLE_RATE, resample_pcm16
 from .interfaces import LanguageModel, Responder, SpeechToText, TextToSpeech
 from .responders import DEFAULT_SYSTEM_PROMPT, NOT_HEARD, ChatResponder
@@ -97,9 +98,11 @@ class Conversation:
         responder: Responder | None = None,
         sentence_filter: Callable[[str], str] | None = None,
         min_speech_rms: float = 0.0,
+        recordings: AlertRecordings | None = None,
     ) -> None:
         """min_speech_rms: if even the loudest 100 ms of a recording is quieter than this (16-bit RMS), nobody spoke and
-        speech recognition is skipped, because Whisper invents sentences from near-silence. 0 = always transcribe."""
+        speech recognition is skipped, because Whisper invents sentences from near-silence. 0 = always transcribe.
+        recordings: where the child's voice is kept when a turn raises an alert (None = never kept)."""
         if responder is None and llm is None:
             raise ValueError("give a language model or a responder")
         self._stt = stt
@@ -108,7 +111,15 @@ class Conversation:
         self._responder = responder or ChatResponder(llm, system_prompt)  # type: ignore[arg-type]
         self._filter = sentence_filter or (lambda sentence: sentence)
         self._min_speech_rms = min_speech_rms
+        self.recordings = recordings  # the parent API reads and deletes them
         self._lock = threading.Lock()  # one doll, one model: never run two turns at once
+
+    def _keep_alert_audio(self, pcm: bytes, sample_rate: int) -> None:
+        """If this turn raised an alert, keep the child's voice with it (only then)."""
+        take = getattr(self._responder, "take_alert_id", None)
+        alert_id = take() if take else None
+        if alert_id is not None and self.recordings is not None:
+            self.recordings.save(alert_id, pcm, sample_rate)
 
     @property
     def said_goodbye(self) -> bool:
@@ -166,6 +177,7 @@ class Conversation:
                     pieces.append(piece)
                 t.llm_ms = _ms_since(llm_start)
                 reply_text = self._filter_text(clean_for_speech("".join(pieces))) or NO_ANSWER
+            self._keep_alert_audio(pcm, sample_rate)
 
             audio = self._speak(reply_text, t)
             t.ttfa_ms = t.total_ms = _ms_since(start)
@@ -191,6 +203,8 @@ class Conversation:
             else:
                 texts = iter([self._responder.not_heard()])
             for text in texts:
+                if turn.transcript:  # the alert is recorded with the reply's first words: keep the voice before speaking
+                    self._keep_alert_audio(pcm, sample_rate)
                 audio = self._speak(text, t)
                 turn.spoken_text = f"{turn.spoken_text} {text}".strip()
                 if not t.ttfa_ms:

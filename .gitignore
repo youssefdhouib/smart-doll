@@ -57,3 +57,6 @@ server/tests/samples/real/
 
 # Synthetic voices made with a cloud text-to-speech account (never committed)
 server/tests/samples/synthetic/
+
+# The child's voice kept with each alert (on the PC only, deleted with the alert): never committed
+server/data/alert_audio/

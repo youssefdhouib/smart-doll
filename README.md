@@ -21,6 +21,8 @@ The architecture rules are in [`docs/architecture.md`](docs/architecture.md).
 
 **New here? Start with [`docs/quick-start.md`](docs/quick-start.md), then your list in [`docs/team-tasks.md`](docs/team-tasks.md).**
 
+**Before a child uses the doll:** read [`docs/privacy-and-consent.md`](docs/privacy-and-consent.md) (what is kept, for how long) and get the parent's signed consent note from it. Alerts keep the child's words and a short recording of that sentence for up to 30 days.
+
 ## Try the parent app
 
 Start the server (see `server/README.md`), then open `http://<pc-ip>:8000/app/` on a phone on the same Wi-Fi. The 6-digit pairing code is printed in the server window at start-up.

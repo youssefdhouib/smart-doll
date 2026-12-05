@@ -44,6 +44,9 @@ bool wakeFeedPcmFrame(const int16_t* pcm16, size_t sample_count);
 /** Polls whether Core-0 neural engine confirmed the wake phrase ("Hey Jarvis"). */
 bool wakePollNeuralDetection(float* out_confidence = nullptr);
 
+/** Model runs and the highest single score since the last call (for the sleep heartbeat log). */
+void wakeTakeStats(uint32_t* runs, float* max_prob);
+
 /** Stage-1 ultra-light acoustic sniff detector for 80 MHz Wi-Fi-off sleep. */
 void wakeResetSniff();
 bool wakeFeedSniffFrame(float frame_rms);

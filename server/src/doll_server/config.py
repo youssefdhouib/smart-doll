@@ -48,7 +48,10 @@ class Settings(BaseSettings):
     tutor_mode: Literal["talk_first", "tutor", "chat"] = "talk_first"
     talk_offer_after: int = 3  # in talk_first mode, the doll offers the game after this many talking turns
     tutor_subjects: list[str] = ["math", "reading", "science"]
-    tutor_child: str = "child"  # the name the results are saved under (one doll, one child for now)
+    tutor_child: str = "child"  # the child's first name: results are saved under it and the doll says it ("child" = none)
+    # How the voice should pronounce the name, if Piper reads it wrong (Piper says "Doudi" as "Dow-dee";
+    # "Doodee" gives "Doo-dee"). Only the sound changes: the parent app still shows TUTOR_CHILD.
+    tutor_child_say: str = ""
     tutor_llm_feedback: bool = True  # False = ready-made sentences only (faster, no model call)
     db_path: Path = SERVER_DIR / "data" / "tutor.db"
     questions_seed: Path = SERVER_DIR / "data" / "questions_seed.json"
@@ -70,6 +73,10 @@ class Settings(BaseSettings):
     # After the fixed phrases, the language model also checks each sentence (3 words or more) for worry signs, so the doll
     # answers safely and the parent gets an alert. Adds ~0.2 s per answer (benchmarks/scripts/bench_concern.py).
     worry_check: bool = True
+    # Keep the child's voice with each alert (a WAV in alert_audio_dir, deleted with the alert: by the parent, or after
+    # 30 days). Ordinary talk is never recorded. False = alerts keep the words only.
+    alert_audio: bool = True
+    alert_audio_dir: Path = SERVER_DIR / "data" / "alert_audio"
     max_silent_turns: int = 3  # first "take your time", then the question again, then the server sends "idle" and waits for the doll's "start"
 
     # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's

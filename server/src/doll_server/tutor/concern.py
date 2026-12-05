@@ -35,10 +35,14 @@ PROMPT = (
     "isolation = the child wants the doll to be their only friend, or does not want to talk to anyone else\n"
     "none = anything else: games, stories, movies, pretend play, school, food, animals, questions, fun, "
     "or a moment that was scary but fine in the end\n"
-    "Answer with the one word only."
+    "Most of what children say is none. Choose another word only when the sentence clearly says something is wrong; "
+    "if it is short or unclear, answer none. Answer with the one word only."
 )
 
-_MIN_WORDS = 3  # "five", "yes", "help me": too short to judge, and the fixed phrases cover the short cries for help
+# Shorter sentences are not sent to the model: without context the 3B model called "Let's do it", "I did it" and
+# "Okay I will" serious (voice test and benchmark). Short cries for help ("he hits me", "I want to die", "help me",
+# "I'm scared", "nobody loves me") are caught by the fixed phrases instead.
+_MIN_WORDS = 5
 # A happy surprise is not a worrying secret (the model called "a surprise party for grandma, it's a secret" one).
 _HAPPY_SURPRISE = re.compile(r"\b(surprise|party|present|gift|birthday)\b", re.IGNORECASE)
 

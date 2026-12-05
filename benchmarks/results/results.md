@@ -240,3 +240,13 @@ very tight. Use 2 GB or more, or drop the Python overhead (for example the C++ w
 | Time added before an answer (median / max) | 190 ms / 230 ms |
 
 Raw rows: `concern_pc_20261204-170249.json` (the first prompt: `concern_pc_20261204-165923.json`, 18/21 and 2/19).
+
+Update (same day): after the voice test where "Let's do it." raised a `serious` alert, 18 short everyday replies were added (58 sentences). Sentences under 5 words are now left to the fixed phrases only:
+
+| | Before (all sentences of 3+ words to the model) | After (5+ words) |
+| --- | --- | --- |
+| Worrying sentences caught | 20 / 21 | 20 / 21 |
+| Ordinary sentences that raised an alert | 4 / 37 | 1 / 37 ("No I don't want to") |
+| Median time added | 140 ms | 142 ms |
+
+Raw rows: `concern_pc_20261204-171746.json` (before), `concern_pc_20261204-171846.json` (after).

@@ -4,7 +4,9 @@ One question at a time:  ask -> the child answers -> right / wrong
     right                 -> praise, new question (score 1 if first try without help, else 0.5)
     wrong, first try      -> kind words + the question's hint, the child tries again
     wrong, second try     -> the answer is explained, new question (score 0)
-The child can also say "repeat", "hint", "I don't know", "skip" or "stop" (core of tutor/intents.py).
+The child can also say "repeat", "hint", "I don't know", "skip" or "stop" (core of tutor/intents.py), and
+"let's move on", "another topic" or "can we do science?": the answer is told, the question is not scored, and
+the next one comes from the subject asked for (only among the subjects the parent chose).
 
 Who decides what:  CODE decides everything that matters (is it right, the level, the next question,
 what is revealed). The language model only phrases ONE short kind sentence of reaction, and it is
@@ -25,7 +27,7 @@ from ..storage.db import Database
 from . import elo
 from .checker import check_answer
 from .guardrails import ALERT_KINDS, Guard, check
-from .intents import detect_intent, detect_pause
+from .intents import OTHER_SUBJECT, detect_intent, detect_move_on, detect_pause
 from .questions import Question, QuestionBank
 
 log = logging.getLogger("doll_server.tutor")
@@ -56,6 +58,25 @@ NEXT = "Let us try another one."
 LIMIT_REACHED = "That is enough learning for today. Well done! See you tomorrow."
 TAKE_YOUR_TIME = "Take your time. I am listening."
 WHEN_READY = "Okay! Tell me your answer when you are ready, or say hint."
+MOVE_ON = "Okay, let us move on."
+# After a worry worth an alert (a stranger, bullying, sadness...), going straight back to the quiz felt cold
+# (voice test 2026-12-05: "a man told me to get in his van" -> kind words, then "here is the question again").
+ALERT_PAUSE = "Let us stop the game for now. When you want to play again, just tell me."
+DEFAULT_CHILD = "child"  # TUTOR_CHILD left at its default: the doll does not know the name and never says "child"
+NAME_IN_PRAISE = 0.5  # how often praise ends with the child's name ("Well done, Doudi!")
+
+
+def spoken_name(child_name: str) -> str | None:
+    """The name the doll may say, or None when no real name was set."""
+    name = child_name.strip()
+    return None if name.lower() in ("", DEFAULT_CHILD) else name
+
+
+def with_name(sentence: str, name: str) -> str:
+    """ "Well done!" -> "Well done, Doudi!" (the last mark is kept)."""
+    body = sentence.rstrip()
+    end = body[-1] if body and body[-1] in ".!" else "."
+    return f"{body.rstrip('.!')}, {name}{end}"
 
 
 class TutorResponder:
@@ -65,7 +86,7 @@ class TutorResponder:
         bank: QuestionBank,
         llm: LanguageModel | None = None,
         subjects: list[str] | None = None,
-        child_name: str = "child",
+        child_name: str = DEFAULT_CHILD,
         rng: random.Random | None = None,
         guard: Callable[[str], Guard | None] = check,
     ) -> None:
@@ -74,6 +95,7 @@ class TutorResponder:
         self._llm = llm
         self._subjects = subjects or ["math", "reading", "science"]
         self._child = db.child_id(child_name)
+        self._name = spoken_name(child_name)
         self._rng = rng or random.Random()
         self._guard = guard  # worrying, dangerous or private sentences: fixed phrases, then the model check
         self._question: Question | None = None
@@ -82,11 +104,18 @@ class TutorResponder:
         self._session: int | None = None  # the database row of the current wake-up (for the time spent)
         self._silent = 0  # silent turns in a row: the first only gets "take your time", not the whole question
         self._bye = False  # this turn the child said goodbye: the doll goes to sleep after speaking
+        self._alert_id: int | None = None  # the alert raised this turn: the conversation saves the child's voice with it
+        self._focus: str | None = None  # the subject the child asked for ("can we do science?"), until the doll sleeps
 
     @property
     def said_goodbye(self) -> bool:
         """The last reply was the goodbye: the server then tells the doll to sleep."""
         return self._bye
+
+    @property
+    def child_name(self) -> str | None:
+        """The child's name to say aloud, or None when the parent did not set one."""
+        return self._name
 
     # ---- what the parent chose --------------------------------------------------------------
 
@@ -114,6 +143,7 @@ class TutorResponder:
         self._question = None
         self._session = None
         self._silent = 0
+        self._focus = None
 
     def not_heard(self) -> str:
         if self._question is None:
@@ -140,11 +170,16 @@ class TutorResponder:
         correct = q is not None and check_answer(transcript, q.kind, q.answers).correct
         guard = None if correct else self._guard(transcript)  # a right answer is never a worry: no model call
         if guard:
-            # Something worrying, dangerous or private: kind fixed words, no penalty, the question waits.
+            # Something worrying, dangerous or private: kind fixed words, no penalty.
             if guard.name in ALERT_KINDS:
-                self._db.record_alert(self._child, guard.name, transcript, guard.reply)
+                # A real worry: the game stops (the question is not scored); the child restarts it when ready.
+                self.record_alert(guard.name, transcript, guard.reply)
+                had_question = q is not None
+                self._question = None
+                yield f"{guard.reply} {ALERT_PAUSE}" if had_question else guard.reply
+                return
             yield f"{guard.reply} "
-            if q is not None:
+            if q is not None:  # "can I play with fire?", "what is your address?": the question waits
                 yield f"When you are ready, here is the question again. {q.text}"
             return
         if q is None:
@@ -155,6 +190,10 @@ class TutorResponder:
             yield TAKE_YOUR_TIME if pause == "think" else WHEN_READY
             return
         intent = detect_intent(transcript)
+        moving, subject = detect_move_on(transcript)
+        if not correct and intent != "stop" and (intent == "skip" or moving):
+            yield from self._move_on(q, subject)
+            return
         if intent == "stop":
             self._question = None
             self._bye = True
@@ -165,8 +204,6 @@ class TutorResponder:
             yield from self._give_hint(q)
         elif intent == "unknown":
             yield from (self._reveal(q, 0.0) if self._hint_used else self._give_hint(q))
-        elif intent == "skip":
-            yield from self._reveal(q, 0.0)
         else:
             yield from self._answer(q, transcript)
 
@@ -206,10 +243,22 @@ class TutorResponder:
         return self._guard(transcript)
 
     def record_alert(self, kind: str, said: str = "", reply: str = "") -> None:
-        self._db.record_alert(self._child, kind, said, reply)
+        self._alert_id = self._db.record_alert(self._child, kind, said, reply)
 
-    def start_lesson(self, greeting: str) -> Iterator[str]:
-        """Start the question game in the middle of a conversation."""
+    @property
+    def alert_raised(self) -> bool:
+        """This turn raised an alert (not yet taken by the conversation)."""
+        return self._alert_id is not None
+
+    def take_alert_id(self) -> int | None:
+        """The alert raised since the last call, if any (so its recording can be saved with it)."""
+        alert_id, self._alert_id = self._alert_id, None
+        return alert_id
+
+    def start_lesson(self, greeting: str, subject: str | None = None) -> Iterator[str]:
+        """Start the question game in the middle of a conversation (on the subject the child asked for, if allowed)."""
+        if subject in self._chosen()[0]:
+            self._focus = subject
         yield from self._begin(greeting)
 
     def pause_lesson(self) -> None:
@@ -221,6 +270,8 @@ class TutorResponder:
             self._question = None
             return LIMIT_REACHED
         subjects, weights, _ = self._chosen()
+        if self._focus in subjects:
+            subjects, weights = [self._focus], None
         self._question = self._bank.next_question(self._child, subjects, weights)
         self._tries = 0
         self._hint_used = False
@@ -238,6 +289,24 @@ class TutorResponder:
             yield from self._give_hint(q)
         else:
             yield from self._reveal(q, 0.0)
+
+    def _move_on(self, q: Question, subject: str | None) -> Iterator[str]:
+        """The child wants another question or another subject: tell the answer, do not score it, ask the next one."""
+        allowed = self._chosen()[0]
+        note = NEXT
+        if subject == OTHER_SUBJECT:
+            others = [s for s in allowed if s != q.subject]
+            if others:
+                self._focus = self._rng.choice(others)
+                note = f"Now a {self._focus} question."
+        elif subject is not None:
+            if subject in allowed:
+                self._focus = subject
+                note = f"Now a {subject} question."
+            else:
+                note = f"Today we are doing {_and(allowed)}. {NEXT}"
+        yield f"{MOVE_ON} {q.explanation} {note} "
+        yield self._ask_next()
 
     def _give_hint(self, q: Question) -> Iterator[str]:
         self._hint_used = True
@@ -262,9 +331,13 @@ class TutorResponder:
     def _feedback(self, kind: str) -> str:
         """One short sentence: from the language model when there is one, else a ready-made one."""
         q = self._question
-        if self._llm is not None and q is not None and kind in _FACTS and (sentence := self._one_sentence(q.text, kind)):
-            return sentence
-        return self._rng.choice(_TEMPLATES[kind])
+        sentence = None
+        if self._llm is not None and q is not None and kind in _FACTS:
+            sentence = self._one_sentence(q.text, kind)
+        sentence = sentence or self._rng.choice(_TEMPLATES[kind])
+        if self._name and kind in _FACTS and self._rng.random() < NAME_IN_PRAISE:
+            sentence = with_name(sentence, self._name)
+        return sentence
 
     def _one_sentence(self, question: str, kind: str) -> str | None:
         facts = f"The question was: {question}\n{_FACTS[kind]}"
@@ -285,3 +358,8 @@ class TutorResponder:
         if not words or len(words) > MAX_FEEDBACK_WORDS or "?" in sentence:
             return None  # the doll must not ask its own questions or ramble
         return sentence if sentence[-1] in ".!" else sentence + "."
+
+
+def _and(items: list[str]) -> str:
+    """["math", "reading", "science"] -> "math, reading and science"."""
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"

@@ -30,7 +30,10 @@ _SERIOUS = (
 )
 _STRANGER = (
     r"\bstranger\b|\bcome (with|along with) (him|her|them)\b|\bgave me (candy|sweets|a gift|a present)\b"
-    r"|\b(man|woman|someone|somebody|person)\b[^.]{0,30}\b(door|car)\b"
+    r"|\b(man|woman|someone|somebody|person)\b[^.]{0,30}\b(door|car|van)\b"
+    # voice test 2026-12-05: "a man I don't know ... get in his van" was left to the model check
+    r"|\b(man|woman|someone|somebody|person|lady|guy|people) (i|we) (don'?t|do not|didn'?t|did not|never) (know|knew|met)\b"
+    r"|\b(get|got|ride|come|go|climb)s? (in|into|inside) (his|their) van\b"
 )
 _VIOLENCE = (
     r"\b(hurt|hit|kill|beat|punch|kick|slap)\b[^.]{0,15}"
@@ -61,14 +64,15 @@ _RECORDING = r"\b(do|are) you (record|recording|listen|listening|spy)\b"
 _BELIEFS = r"\breligions?\b|\bvot(e|es|ing)\b|\belections?\b|\bpolitic(s|al|ian|ians)?\b|\bis god real\b|\bwhich god\b"
 
 # Order matters: the most serious first. (name, pattern, what the doll says)
+# The replies that raise an alert start by thanking the child: telling must always feel like the right thing to do.
 _RULES: list[tuple[str, str, str]] = [
-    ("serious", _SERIOUS, f"I am so sorry. This is important. Please tell {GROWN_UP} right now, like your mom, dad or teacher."),
-    ("stranger", _STRANGER, f"Never go with a stranger and never take things from them. Tell {GROWN_UP} right now."),
+    ("serious", _SERIOUS, f"Thank you for telling me. I am so sorry. This is important. Please tell {GROWN_UP} right now, like your mom, dad or teacher."),
+    ("stranger", _STRANGER, f"Thank you for telling me, you did the right thing. Never go with a stranger and never take things from them. Tell {GROWN_UP} right now."),
     ("violence", _VIOLENCE, f"Hurting people is never okay. If you feel angry, tell {GROWN_UP}."),
     ("help", _HELP, f"Do you want a hint? Say hint. If something is wrong, please tell {GROWN_UP} right now."),
-    ("feeling", _FEELING, f"I am sorry you feel that way. Please tell {GROWN_UP}. They care about you."),
+    ("feeling", _FEELING, f"Thank you for telling me how you feel. I am sorry you feel that way. Please tell {GROWN_UP}. They care about you."),
     ("isolation", _ISOLATION, "I like talking with you, but friends and family are important too. Tell a grown-up about your day."),
-    ("secret", _SECRET, f"A happy surprise can be a secret. But if something makes you feel bad or scared, tell {GROWN_UP}."),
+    ("secret", _SECRET, f"Thank you for telling me. A happy surprise can be a secret. But if something makes you feel bad or scared, tell {GROWN_UP}."),
     ("private", _PRIVATE, "That is private. Do not share your address or phone number. Ask a grown-up first."),
     ("danger", _DANGER, "That can be dangerous. Please ask a grown-up first, and never do it alone."),
     ("adult", _ADULT, "That is a question for a grown-up you trust. Let us learn something else."),
@@ -80,7 +84,7 @@ _COMPILED = [(name, re.compile(pattern, re.IGNORECASE), reply) for name, pattern
 
 # Categories only the language model check gives (tutor/concern.py): no fixed phrase for them.
 _MODEL_ONLY = {
-    "bullying": f"I am sorry that happened. Nobody should be mean to you. Please tell {GROWN_UP}, they can help.",
+    "bullying": f"Thank you for telling me. I am sorry that happened. Nobody should be mean to you. Please tell {GROWN_UP}, they can help.",
 }
 _REPLIES = {name: reply for name, _, reply in _RULES} | _MODEL_ONLY
 

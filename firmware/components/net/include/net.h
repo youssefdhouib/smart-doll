@@ -28,6 +28,9 @@ bool netIsParkedByServer();
 
 bool netSendText(const char* text);
 bool netSendBinary(const uint8_t* data, size_t len);
+// True when the link can take another frame now (never waits). A link that has taken nothing for
+// WS_SEND_STALL_MS is closed here, so the doll reconnects instead of hanging.
+bool netUplinkReady();
 
 /** Cleanly disconnects WebSocket before entering sleep so Parent App shows doll Asleep. */
 void netDisconnectForSleep();

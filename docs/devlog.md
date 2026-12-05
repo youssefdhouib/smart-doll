@@ -645,3 +645,79 @@ microphone; without hints 92.5 %, 85.0 %, 80.0 %, 80.0 %. The right answers the 
 **Checks.** 21 new tests (the model's word is read and anything else counts as ordinary; short answers and right quiz answers are not checked; a model failure never stops the doll; phrases first without a model call; one model call per sentence even in the game; the safe reply and an alert with the sentence in talk and game; 30-day deletion; delete one or all, with the phone's token; an old database gets the new columns). 3 tests that checked the old rule "never the child's words" now check the new one. Suite 867 passed.
 
 **Found.** After a power cut, Ollama started by hand crashed once on the first request with "out of GPU memory" (Vulkan); the restart worked. The PC also came back on the home Wi-Fi instead of its hotspot, so the doll cannot reach it until the hotspot is on again.
+
+## Step 22: No alert for "Let's do it", and the child's voice with each alert  (2026-12-04)
+
+**Problem 1, found in the voice test.** The user answered the doll's "talk or play?" with "Let's do it." The fixed phrases found nothing, the model check was asked, and qwen2.5:3b answered `serious`: the doll said "I am so sorry. This is important. Please tell a grown-up..." and a `serious` alert was saved. Without context, a 3B model guesses on very short sentences. Adding 18 short everyday replies to the benchmark reproduced it: "Let's do it", "I did it" and "Okay I will" were called `serious` (4/37 false alerts).
+
+**Tried.** Putting `none` first in the list and telling the model "most of what children say is none; if short or unclear, answer none": worse (5/37 false: "Stop it please" and "Make it scary" also `serious`). Reverted.
+
+**Fix.** Sentences under 5 words are no longer sent to the model. Short cries for help are caught by the fixed phrases instead ("he hits me", "I want to die", "help me", "I am scared", "nobody loves me": a test checks each). The list order stays; the line "most of what children say is none" stays. Result on 58 sentences: **20/21 worrying caught, 1/37 false alert** ("No I don't want to", 5 words, called `isolation`), ~140 ms median.
+
+**Problem 2, asked by the user: the child's voice with the alert, for better traceability** (speech recognition can be wrong, as "Let's do it" showed; the parent can now hear what was really said).
+- When a turn raises an alert, the recording the doll sent for that turn is saved as `server/data/alert_audio/<alert id>.wav` (on the PC only, git-ignored). Ordinary talk is still never recorded.
+- A recording lives exactly as long as its alert: deleted with it by the parent (one or all), or after 30 days (recordings without an alert are removed whenever the alerts are read).
+- API: `GET /api/v1/alerts/{id}/audio` (paired phone only, `no-store`, only this child's alerts); each alert has `has_audio`.
+- Parent app: "▶ Hear what your child said" under the sentence. The phone fetches the recording with its token and plays it from memory; nothing is saved on the phone.
+- `ALERT_AUDIO=false` keeps the words only.
+
+**Bug made and fixed on the way.** Inserting the new method into `Conversation.__init__` cut the line that creates the turn lock, so the whole test suite hung; a per-file run showed `no attribute '_lock'`. Fixed before any commit.
+
+**Checks.** 11 new tests (short replies such as "Let's do it." never reach the model; short cries for help still caught; the voice is kept for an alert turn and not for ordinary turns before or after; the phone hears it only with its token, and deleting the alert deletes it; recordings go with alerts after 30 days and on "delete all"; another child's recording is never served; alerts still work without recordings). Suite 878 passed.
+
+**Privacy.** This stores children's voices on the PC. It needs the parents' written consent like any recording of a child (team rule), and the README/consent text must say so before testing with a child.
+
+## Step 23: Listening better: "move on", subjects, repeat, hints, faster Whisper, a doll that does not freeze  (2026-12-05)
+
+**Found in the voice test (2026-12-04, doll on the router Wi-Fi).** The user said "let's do another topic" and "move on" during the question game: the doll treated it as a wrong answer. "Can you repeat?" in talk mode, "it's too hard" and "what was the question?" were not understood. A long sentence ending in "bye" did not end the session. The 3B model told a child the sky is blue "because of tiny water droplets". Whisper took 3 to 7 s on some quiet clips and once wrote "Okay. Okay. Okay..." for noise. On the old hotspot the doll froze for 40 to 55 s at a time.
+
+**What changed (server).**
+- *Move on / another topic.* "move on", "another question", "something else", "skip this", "next one", "change the topic": the doll says "Okay, let us move on.", gives the short explanation of the answer, and asks a new question. The skipped question is **not scored** (before, skip counted as wrong). Naming a subject ("can we do science?", "math please", "more reading") switches to it if the parent allows it; otherwise the doll says which subjects are on today. "I don't like math" is not a request for math.
+- *From talk to the game:* "let's play the question game", "back to the game", "more questions", "a science quiz" start the game, with the subject if one was named.
+- *Repeat in talk mode:* the doll says its last words again (or "I have not said anything yet" right after waking).
+- *"It's too hard", "help me", "I'm stuck"* give the hint, like "hint". *"What was the question?"* repeats it.
+- *Long goodbye:* "Thank you, that was fun. Bye bye!" ends the session (the last short sentence must be a goodbye, so "bye" inside a story does not).
+- *Checked answers for 18 classic "why" questions* (`tutor/facts.py`: sky, sunset, rainbow, green plants, autumn leaves, day and night, moon, stars, sea, rain, clouds, thunder, planets, dinosaurs, sleep, ice, honey, sun), said instead of asking the model. Everything else still goes to the model.
+- *Greetings:* after the first wake-up the greeting changes (4 versions, always "talk or play?").
+- *Alert replies* now start with "Thank you for telling me" (the stranger reply adds "you did the right thing"). The doll still does not start a conversation about the worry itself: that stays with the grown-up.
+- *Whisper:* one retry temperature (0.0 then 0.5) instead of six, and `remove_loops()` drops "okay okay okay..." loops. On 160 clips (repo samples, the same made quiet, and noise): mean ~470 ms, p95 ~770 ms, **max 1.3 s (was ~3.5 s)**, no loops, no real answer lost. Temperature 0 alone was tried and rejected (it loops more); a confidence filter was tried and rejected (it dropped real short answers such as "Eight." and "15.").
+
+**What changed (firmware).**
+- *No freeze on slow Wi-Fi.* The ESP32 core's `write()` waits up to 10 x 1 s and starts again on any progress, so one slow frame could hold the whole doll for many seconds. Now each frame gets at most 1 s (`WS_SEND_DEADLINE_MS`); while the link is busy the microphone audio waits in the 8 s uplink ring instead of the doll blocking; a link that takes nothing for 4 s (`WS_SEND_STALL_MS`) is closed and the doll reconnects (about 1 s). Frames slower than 250 ms are logged ("Slow Wi-Fi: ...").
+- *Sleep heartbeat log* every 10 s while asleep (mic frames, empty reads, dropped frames, loudest sound, wake-model runs and best score), used to prove the wake word works after goodbye: it did, the problem was the hotspot Wi-Fi.
+
+**Not done, on purpose.** A digital microphone boost for quieter voices: it raises the noise as much as the voice (no better for Whisper) and loud speech already clips. Speaking closer to the doll, or moving the microphone nearer the doll's face, helps more.
+
+**Checks.** About 85 new or changed tests (intents for move on, subjects, hints, long goodbyes and their false friends; move-on not scored; subject switch and not-allowed subject; repeat; facts and their false friends; greeting rotation; Whisper loops; alert replies). Suite **963 passed**, ruff clean. Firmware builds (RAM 17.7 %, flash 20.1 %). **Not yet checked on the doll:** the firmware is built but not flashed, and the new phrases still need a voice test.
+
+## Step 24: Question fixes reach the database, a consent note, and the doll says "Doudi"  (2026-12-05)
+
+Asked by the user after the step 23 review ("do 1, 2, 3 now; the child's name is Doudi"). The Wi-Fi setup page (change networks from a phone, no reflashing) was added to the project plan for when the doll is back.
+
+**1. Question fixes reach an existing database.** The starter bank was added with `INSERT OR IGNORE` by question text, so a corrected answer, hint or explanation in `questions_seed.json` never reached a database that already had the question. Now `seed_from_file` also updates those rows (`update_seeded_questions`, matched by text, only when something differs; the row id stays, so the child's results on it stay). Questions the parent added in the app are not in the file and are never touched. The real database was checked on a copy: 0 rows out of date today, so nothing changed at this start.
+
+**2. Privacy and consent.** New `docs/privacy-and-consent.md`: what is kept (game results, time spent, alerts with the child's words and a recording of that sentence for 30 days, the first name), what is not (normal talk, voice and words), who can see or delete it, and a consent note for parents to sign before any child uses the doll. Linked from the README ("Before a child uses the doll") and `docs/README.md`. `.env.example` now documents `ALERT_AUDIO=false` (words only, no recordings).
+
+**3. The child's name.** `TUTOR_CHILD=Doudi` in `server/.env`. The greetings use it ("Hi Doudi! Do you want to talk, or play a question game?", 4 versions), praise ends with it about half the time ("Well done, Doudi!"), and the talk model is told the name ("you may use it now and then"; the rule never to ask for a full name, school or address stays). With the default `child` the doll says no name (never "Hi child!").
+- The results were saved under `child`; changing the name would have started a new child with no history. The database row was renamed to `Doudi` instead (backup first: `server/data/tutor-before-doudi.db`, git-ignored). The parent app now shows Doudi with the same 23 answers and 5 alerts.
+- **Pronunciation.** Piper read "Doudi" as "Dow-dee" (Whisper wrote it back as "Daldi", "Deldy", "Saudi"). New setting `TUTOR_CHILD_SAY=Doodee`: only the voice uses that spelling (Whisper hears "duty", which in American English is "doo-dee"); the parent app and the logs keep "Doudi". Checked end to end: a fake doll sent `start` to the real server and the greeting came back as "Hi Duty, do you want to talk, or play a question game?".
+
+**Checks.** 11 new tests (a fixed starter question updates an existing database and keeps the child's history, then nothing more changes; parent questions untouched; the name in greetings and in about half the praise; no name for the default; the talk prompt has the name only when set; the spoken spelling changes only the sound and only the whole word). Suite **974 passed**, ruff clean. **Not yet checked:** hearing it through the doll's own speaker.
+
+## Step 25: Voice test on the doll; a worry now stops the game  (2026-12-05)
+
+**Setup.** Firmware of step 23 flashed (no-freeze send, sleep heartbeat). New place, new router: the doll on `TT_54F8` (2.4 GHz) at 192.168.1.21, the PC at 192.168.1.19. Windows had marked the network Public, so the port 8000 rule (Private only) blocked the doll until the user switched it to Private.
+
+**Found: the doll could not reach the PC until the PC talked to it first.** After waking, the doll's `GET /health` failed (`-1`) every 5 s and it kept beeping, though Wi-Fi was up and the server answered on the PC. Both times it connected within seconds of the PC pinging the doll (the PC had no ARP entry for the doll before the ping). So on this router the first packets between them get lost until the PC resolves the doll's address. Workaround for the test: `ping -t 192.168.1.21` running on the PC. Not fixed in the firmware yet; to look at with the Wi-Fi setup work (another router may not do it).
+
+**Found: the doll rebooted once** during the test (the serial monitor froze, and the doll's clock restarted). The reason was not captured; the monitor stays open to catch it if it happens again.
+
+**Found: after a worry, the doll went straight back to the quiz.** In the question game the user said "someone came to our school and told me to get in his van" and "a man I don't know ... ride with him in his van and he will give me sweets". Both were caught (model check), saved as `stranger` alerts with the voice, and got the kind reply, but then "When you are ready, here is the question again" and the quiz question. That felt cold and wrong.
+- **Fix.** After an alert (serious, stranger, bullying, feeling, isolation, secret) the game stops: the reply ends with "Let us stop the game for now. When you want to play again, just tell me.", the question is dropped without a score, and the doll goes back to talk. It does not offer the game again straight away; the child restarts it ("let's play the question game"). Safety rules that are not alerts (danger, private, recording...) still keep the question waiting.
+- **The stranger phrases now catch these sentences without the model:** "a man / someone / a lady I (we) don't know", "get in his van", and van next to man/someone. Checked not to flag "my dad told me to get in his car", "we got in the car", "a man drove a truck at the fair", "my uncle has a van".
+
+**Timings in this test** (from `server/logs/turns.jsonl`, 12 turns): speech recognition 430-600 ms on most turns, about 2.2 s on two long sentences; first sound 0.5-1.1 s on most turns.
+
+**Checks.** New and changed tests: a worry in the game stops it without a score; a non-alert safety rule keeps the question; the companion goes back to talk, makes no offer straight after, and restarts the game when asked; 4 new stranger sentences and 5 false friends. Suite **985 passed**, ruff clean. The rest of the voice script (move on, subjects, repeat, hints, name, long goodbye) is still to be checked on the doll.
+
+**Follow-up (same day): "I will tell my dad" after a worry.** Asked by the user: after the safe reply, a child who says "okay, I will tell them later, thank you" or "I will tell my dad" should hear something good, not a chat-model answer (and that sentence must not be checked as a new worry by the model). For 2 turns after an alert, such a sentence (telling or asking a parent, teacher or grown-up; or just "okay", "thank you", "yes I will") gets fixed words: "That is a very good idea. You were brave to tell me. I am here if you want to talk." The fixed worry phrases are still checked first ("I will tell my dad but my dad hits me" is a new `serious` alert), and a goodbye still ends the session. 11 new tests; suite **996 passed**.
