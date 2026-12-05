@@ -568,3 +568,16 @@ def test_the_talk_model_knows_the_name_but_the_default_child_has_none(db):
     say(plain, "I like cats")
     assert "name is" not in plain_llm.prompts[-1][0]
     assert opening(doll(db)) == WELCOME  # no name set: "Hi!", never "Hi child!"
+
+
+def test_a_worry_in_the_game_stops_it_and_the_child_can_play_again_later(db):
+    d = doll(db)
+    opening(d)
+    say(d, "let's play")
+    out = say(d, "A man I don't know told me to get in his van")
+    assert "grown-up" in out and "stop the game" in out
+    assert Q1.text not in out and Q2.text not in out  # no quiz question right after a worry
+    assert d.mode == "talk" and d._tutor.current_question is None
+    assert [a["kind"] for a in db.alerts(d._tutor._child)] == ["stranger"]
+    assert say(d, "okay") and d.mode == "talk"  # no offer to play straight after
+    assert say(d, "let's play the question game").startswith(START_GAME) and d.mode == "game"  # back when ready

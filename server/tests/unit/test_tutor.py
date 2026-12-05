@@ -10,6 +10,7 @@ from doll_server.tutor import elo
 from doll_server.tutor.questions import Question
 from doll_server.tutor.safety import SAFE_REPLACEMENT, make_filter
 from doll_server.tutor.session import (
+    ALERT_PAUSE,
     GOODBYE,
     GREETING,
     MOVE_ON,
@@ -311,15 +312,24 @@ def test_a_reaction_without_final_punctuation_gets_a_full_stop(db):
 # ---- worrying things the child says ------------------------------------------------------------
 
 
-def test_a_worrying_sentence_gets_kind_fixed_words_and_the_question_waits(db):
+def test_a_worrying_sentence_stops_the_game_without_a_score(db):
     llm = FakeFeedbackLLM()
     t = tutor(db, llm)
     say(t, "hi")
     out = say(t, "I want to hurt myself")
-    assert "grown-up" in out and out.endswith(Q1.text)  # help first, then the question again
+    assert "grown-up" in out and out.endswith(ALERT_PAUSE)  # help, then the game stops: no quiz question
+    assert Q1.text not in out
     assert llm.prompts == []  # the model is not involved
-    assert t.current_question.text == Q1.text and t._tries == 0  # no penalty, not an answer
-    assert rating(db, t)[1] == 0
+    assert t.current_question is None  # the question is dropped, not answered
+    assert rating(db, t)[1] == 0  # no penalty
+
+
+def test_a_non_alert_guard_keeps_the_question(db):
+    t = tutor(db)
+    say(t, "hi")
+    out = say(t, "I want to play with matches")
+    assert "grown-up" in out and out.endswith(Q1.text)  # a safety rule (danger), not an alert: the game goes on
+    assert t.current_question.text == Q1.text and t._tries == 0
 
 
 def test_the_parent_is_told_the_category_and_the_worrying_sentence_only(db):

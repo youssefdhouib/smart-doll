@@ -59,6 +59,9 @@ LIMIT_REACHED = "That is enough learning for today. Well done! See you tomorrow.
 TAKE_YOUR_TIME = "Take your time. I am listening."
 WHEN_READY = "Okay! Tell me your answer when you are ready, or say hint."
 MOVE_ON = "Okay, let us move on."
+# After a worry worth an alert (a stranger, bullying, sadness...), going straight back to the quiz felt cold
+# (voice test 2026-12-05: "a man told me to get in his van" -> kind words, then "here is the question again").
+ALERT_PAUSE = "Let us stop the game for now. When you want to play again, just tell me."
 DEFAULT_CHILD = "child"  # TUTOR_CHILD left at its default: the doll does not know the name and never says "child"
 NAME_IN_PRAISE = 0.5  # how often praise ends with the child's name ("Well done, Doudi!")
 
@@ -167,11 +170,16 @@ class TutorResponder:
         correct = q is not None and check_answer(transcript, q.kind, q.answers).correct
         guard = None if correct else self._guard(transcript)  # a right answer is never a worry: no model call
         if guard:
-            # Something worrying, dangerous or private: kind fixed words, no penalty, the question waits.
+            # Something worrying, dangerous or private: kind fixed words, no penalty.
             if guard.name in ALERT_KINDS:
+                # A real worry: the game stops (the question is not scored); the child restarts it when ready.
                 self.record_alert(guard.name, transcript, guard.reply)
+                had_question = q is not None
+                self._question = None
+                yield f"{guard.reply} {ALERT_PAUSE}" if had_question else guard.reply
+                return
             yield f"{guard.reply} "
-            if q is not None:
+            if q is not None:  # "can I play with fire?", "what is your address?": the question waits
                 yield f"When you are ready, here is the question again. {q.text}"
             return
         if q is None:

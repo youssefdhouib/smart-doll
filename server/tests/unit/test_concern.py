@@ -139,7 +139,8 @@ def test_in_the_game_a_right_answer_is_never_checked_and_a_worry_is_checked_once
     assert say(d, "two")  # the right answer to Q1
     assert judge.asked == []
     out = say(d, "the big boys took my lunch again today")
-    assert out.startswith(guard_for("bullying").reply) and Q2.text in out  # kind words, then the question again
+    assert out.startswith(guard_for("bullying").reply) and Q2.text not in out  # kind words, and the game stops
+    assert d.mode == "talk"
     assert judge.asked == ["the big boys took my lunch again today"]
     assert [a["kind"] for a in db.alerts(d._tutor._child)] == ["bullying"]
 

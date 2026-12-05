@@ -237,6 +237,7 @@ class CompanionResponder:
         if guard:  # worrying, dangerous or private: fixed kind words, the chat model is not asked
             if guard.name in ALERT_KINDS:
                 self._tutor.record_alert(guard.name, transcript, guard.reply)
+                self._turns = 0  # no "do you want to play?" right after a worry
             self._offered = False
             yield guard.reply
             return

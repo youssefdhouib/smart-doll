@@ -30,7 +30,10 @@ _SERIOUS = (
 )
 _STRANGER = (
     r"\bstranger\b|\bcome (with|along with) (him|her|them)\b|\bgave me (candy|sweets|a gift|a present)\b"
-    r"|\b(man|woman|someone|somebody|person)\b[^.]{0,30}\b(door|car)\b"
+    r"|\b(man|woman|someone|somebody|person)\b[^.]{0,30}\b(door|car|van)\b"
+    # voice test 2026-12-05: "a man I don't know ... get in his van" was left to the model check
+    r"|\b(man|woman|someone|somebody|person|lady|guy|people) (i|we) (don'?t|do not|didn'?t|did not|never) (know|knew|met)\b"
+    r"|\b(get|got|ride|come|go|climb)s? (in|into|inside) (his|their) van\b"
 )
 _VIOLENCE = (
     r"\b(hurt|hit|kill|beat|punch|kick|slap)\b[^.]{0,15}"
