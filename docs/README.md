@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | [`team-tasks.md`](team-tasks.md) | Who does what: a checklist per person, and the shared milestones. | When a task is done or the plan changes |
 | [`quick-start.md`](quick-start.md) | Install, start the server, open the parent app on a phone. | When setup changes |
+| [`benchmark-guide.md`](benchmark-guide.md) | Step-by-step guide to measure the doll (power, wake word, delays) and rerun the server benchmarks. | When a benchmark changes |
 | [`devlog.md`](devlog.md) | Journal: one entry per step (what, why, checks, numbers, problems). The raw material of the final report. | After every step |
 | [`architecture.md`](architecture.md) | How the system is built and the rules of the design. | When a design decision changes |
 | [`protocol.md`](protocol.md) | The contract between doll, server and app. | Only with the agreement of everyone it affects |
