@@ -101,6 +101,13 @@ copy firmware\include\wifi_secrets.h ..\fw-A-basic\firmware\include\
 pio run -d ..\fw-A-basic\firmware -t upload
 ```
 
+Checked on 2026-12-05: A, B and C all build (A with PlatformIO's espressif32 9.0.0, B and C with the pinned 8.0.0),
+and all three use the doll's current pins (microphone GPIO 42/40/41, speaker PDM GPIO 6 to the PAM8403, LED GPIO 48).
+
+**A's serial log is on the other USB-C port.** A sends its log through the board's native USB port (the one marked
+USB), B and C through the UART port (marked UART / COM). For A, plug the cable into the USB port to see the log; it
+shows up as a different COM port (`pio device list`).
+
 If the old version does not build, open `..\fw-A-basic\firmware\platformio.ini` and change `platform = espressif32`
 to `platform = espressif32@8.0.0` (in that copy only). When everything is done: `git worktree remove ..\fw-A-basic`.
 
@@ -155,8 +162,15 @@ it connected to the server again. 3 times.
 
 ### 1.7 Program size
 
-`pio run -d firmware` (and `-d ..\fw-A-basic\firmware` for A) prints two lines `RAM:` and `Flash:` with the percent
-and bytes used. Copy them for each version.
+Already done (built on 2026-12-05); nothing to do. Out of 320 KB of RAM and 6.25 MB of program space:
+
+| | A, basic | B, low power | C, today's |
+| --- | --- | --- | --- |
+| RAM | 58,096 B (17.7 %) | 57,928 B (17.7 %) | 57,912 B (17.7 %) |
+| Flash | 1,116,803 B (17.0 %) | 1,320,847 B (20.2 %) | 1,319,583 B (20.1 %) |
+
+The wake-word model adds about 200 KB of program to B and C; RAM stays the same (the model's working memory is in
+the 8 MB PSRAM).
 
 ---
 
@@ -220,7 +234,7 @@ Then commit on a new branch and open a pull request (never with `.env` or `wifi_
 | False wakes (N in M min) | n/a | | | |
 | Wake to greeting, median / slowest (s) | n/a | | | C ~4.9 |
 | Back after Wi-Fi loss (s) | | | | |
-| RAM / Flash used | | | | |
+| RAM / Flash used | 17.7 % / 17.0 % | 17.7 % / 20.2 % | 17.7 % / 20.1 % | done (1.7) |
 
 **Reply time (1.5):** median ___ s, slowest ___ s (silence ___, Whisper ___, AI ___, voice ___).
 

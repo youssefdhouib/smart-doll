@@ -12,8 +12,8 @@ This guide documents the confirmed Sfax bench and prototype wiring for the **`ES
 | :--- | :--- | :--- | :--- |
 | **MCU & Memory** | `ESP32-S3-DevKitC-1 N16R8` | `QIO` Flash + `OPI` PSRAM | `board_build.arduino.memory_type = qio_opi` |
 | **Microphone (Ears)** | `INMP441` MEMS I2S Mic | `I2S_NUM_1` (Standard Philips RX) | `VDD → 3V3`, `GND → GND`, `L/R → GND` (Left), `SCK → GPIO 42`, `WS → GPIO 40`, `SD → GPIO 41` |
-| **Speaker (Mouth — Default)** | `1 kΩ` + `10 nF` RC Filter → `LM386` (or `FIT0449`) → `8 Ω` Speaker | `I2S_NUM_0` (One-Line DAC PDM TX) | `DOUT → GPIO 6` → `1 kΩ` series → `LM386 IN` (`10 nF` to `GND`, $f_c \approx 15.92\text{ kHz}$) |
-| **Speaker (Optional I2S DAC)** | `GY-PCM5102` + `PAM8403` (`SPEAKER_OUTPUT_MODE = 0`) | `I2S_NUM_0` (Standard Philips TX) | `BCK → GPIO 15`, `WS → GPIO 16`, `DOUT → GPIO 7`, `XSMT → GPIO 17` |
+| **Speaker (Mouth — Default)** | `1 kΩ` + `10 nF` RC Filter → `PAM8403` board → speaker (from an old doll) | `I2S_NUM_0` (One-Line DAC PDM TX) | `DOUT → GPIO 6` → `1 kΩ` series → `PAM8403 L IN` (`10 nF` to `GND`, $f_c \approx 15.92\text{ kHz}$) |
+| **Speaker (Optional I2S DAC)** | `GY-PCM5102` + the same `PAM8403` (`SPEAKER_OUTPUT_MODE = 0`) | `I2S_NUM_0` (Standard Philips TX) | `BCK → GPIO 15`, `WS → GPIO 16`, `DOUT → GPIO 7`, `XSMT → GPIO 17` |
 | **Wake Word & VAD (100% Buttonless)** | Embedded INT8 `"Hey Jarvis"` TFLite Micro CNN (`Core 0`) | `I2S_NUM_1` + `8 MB` OPI PSRAM | **Zero external button wiring required**; onboard PCB `BOOT` (`GPIO 0`) is optional bench shortcut only |
 | **Status RGB LED** | Onboard WS2812 Addressable LED | RMT / `rgbLedWrite` | `GPIO 48` |
 | **Battery Monitor (Optional)** | `2 × 100 kΩ` resistor divider from Li-ion `VBAT` | `ADC1_CH0` | Divider midpoint → `GPIO 1` (bench USB mode auto-detected if `< 0.3 V`) |
@@ -36,14 +36,23 @@ SD    ──────────> GPIO 41  (Data Out -> MCU DIN)
 
 ### B. Analog PDM Speaker Path (`I2S_NUM_0` on `GPIO 6` — Default Active Mode)
 ```text
-ESP32-S3 GPIO 6 (PDM DOUT) ──[ 1 kΩ ]──┬──> LM386 IN+ (or FIT0449 Signal In)
+ESP32-S3 GPIO 6 (PDM DOUT) ──[ 1 kΩ ]──┬──> PAM8403 L IN  (input GND -> ESP32-S3 GND)
                                        │
                                     [ 10 nF ]   fc = 1 / (2 * pi * 1k * 10nF) ≈ 15.92 kHz
                                        │
                                       GND
 ```
-* Power the `LM386` (or `DFRobot FIT0449`) from `5 V` (`VBUS` / boost rail) and tie its `GND` to the `ESP32-S3` `GND`.
-* Start with the `LM386` gain/volume potentiometer near minimum and raise gradually during the first voice turn.
+```text
+PAM8403 board
+─────────────
+VCC (+5V) ──> 5 V (USB VBUS, later the MT3608 boost rail)    GND ──> ESP32-S3 GND
+L IN      <── the RC filter above                             R IN: not used
+L+ / L-   ──> the speaker's two wires (speaker from an old doll)
+```
+* The amplifier in the doll is a `PAM8403` mini board (2 × 3 W, class D, fixed gain about 24 dB). An `LM386` or `DFRobot FIT0449` also works on the same RC filter, but is not the one fitted.
+* **Never connect `L-` (or `R-`) to `GND`**: the PAM8403's outputs are bridged, so both speaker wires go to `L+` and `L-` only. Tying a minus output to ground can destroy the chip.
+* If the board has a volume knob, start low and raise it during the first voice turn; the digital volume can also be tuned live in the parent app's Debug screen.
+* The board has no power switch and the firmware cannot turn it off: it draws about 10 mA even in silence, also while the doll sleeps. A MOSFET on its `VCC` (planned in [`materials.md`](materials.md)) would remove that during sleep.
 * `audio_out` automatically flushes zero frames on boot and after every reply (`auto_clear = true`) to prevent idle buzz or amplifier pops.
 
 ### C. Battery Voltage Divider (`ADC1_CH0` on `GPIO 1`)

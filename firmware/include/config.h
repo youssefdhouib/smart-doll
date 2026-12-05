@@ -56,7 +56,8 @@
 #define PIN_MIC_SD                  41
 
 // Speaker Output Mode Selection
-//   MODE_PDM_ANALOG_LM386 (1, default): GPIO 6 PDM TX -> 1k + 10nF RC -> LM386 / FIT0449 -> 8 ohm speaker
+//   MODE_PDM_ANALOG_LM386 (1, default): GPIO 6 PDM TX -> 1k + 10nF RC -> analog amp -> speaker
+//                                       (the doll uses a PAM8403 board; LM386 / FIT0449 also work; the name is historical)
 //   MODE_EXTERNAL_I2S_DAC (0):          External PCM5102 I2S DAC + PAM8403 amp w/ XSMT mute
 #define MODE_EXTERNAL_I2S_DAC       0
 #define MODE_PDM_ANALOG_LM386       1

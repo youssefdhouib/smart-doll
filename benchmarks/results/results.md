@@ -274,6 +274,7 @@ assumption: `benchmarks/scripts/estimate_firmware_power.py`; numbers: `firmware_
 | Non-stop talking on one charge ² | 9.7 h | 9.7 h | 9.7 h |
 | Wakes by voice from sleep | No (button only; the doll has no button inside) | Badly: about 1 try in 20 (Dec 4 test); still missed after the 1 s pre-roll fix | Yes: 3 out of 3 after a goodbye (Dec 4); on Dec 5 some tries scored 0.52 - 0.75 (needs 0.85) before one woke it |
 | Wake to greeting | Wi-Fi reconnect, not measured | Wi-Fi reconnect, not measured | 4.9 s (doll log, Dec 5) |
+| Program size, RAM / Flash (**measured**, build of Dec 5) | 58.1 KB / 1.12 MB (17.7 % / 17.0 %) | 57.9 KB / 1.32 MB (17.7 % / 20.2 %) | 57.9 KB / 1.32 MB (17.7 % / 20.1 %) |
 
 ¹ 30 min of talk a day in 3 sessions, each followed by the idle wait before sleep; asleep the rest of the day.
 ² A 2000 mAh 18650 cell (the one planned in `docs/materials.md`) through a 5 V boost (85 %) and the 3.3 V
