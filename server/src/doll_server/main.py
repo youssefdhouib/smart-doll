@@ -28,8 +28,8 @@ log = logging.getLogger("doll_server")
 def open_database(settings: Settings) -> Database:
     """The results database, with the starter question bank added if it is not there yet."""
     db = Database(settings.db_path)
-    added = db.seed_from_file(settings.questions_seed)
-    log.info("question bank ready (%d new questions)", added)
+    added, updated = db.seed_from_file(settings.questions_seed)
+    log.info("question bank ready (%d new questions, %d updated)", added, updated)
     return db
 
 
@@ -56,6 +56,10 @@ def build_conversation(settings: Settings, db: Database) -> Conversation:
         num_gpu=settings.llm_num_gpu,
     )
     tts = PiperTTS(settings.models_dir / "piper" / f"{settings.tts_voice}.onnx")
+    if settings.tutor_child_say:
+        from .engines.piper_tts import Pronounce
+
+        tts = Pronounce(tts, {settings.tutor_child: settings.tutor_child_say})
     safety = make_filter()  # every sentence is checked before it is spoken, in both modes
     # The worry check: fixed phrases, then the same model asked for one word (no randomness, at most 4 tokens).
     judge = (

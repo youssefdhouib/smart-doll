@@ -12,6 +12,7 @@ from doll_server.tutor.companion import (
     BACK_TO_TALK,
     KEEP_TALKING,
     MODEL_DOWN,
+    NAMED_WELCOMES,
     NOTHING_SAID,
     OFFER,
     START_GAME,
@@ -534,3 +535,36 @@ def test_each_wake_up_gets_the_next_greeting(db):
         d.reset()
     assert seen[: len(WELCOMES)] == list(WELCOMES) and seen[-1] == WELCOME
     assert all("talk" in g or "chat" in g for g in WELCOMES) and all("question game" in g for g in WELCOMES)
+
+
+# ---- the child's name -------------------------------------------------------------------------
+
+
+def named_doll(db, llm=None):
+    tutor = TutorResponder(db, ScriptedBank(db, [Q1, Q2, Q3]), None, child_name="Doudi", rng=random.Random(0))
+    return CompanionResponder(tutor, llm or TalkLLM())
+
+
+def test_the_greetings_use_the_childs_name(db):
+    d = named_doll(db)
+    seen = []
+    for _ in range(len(NAMED_WELCOMES)):
+        seen.append(opening(d))
+        d.reset()
+    assert seen == [g.format(name="Doudi") for g in NAMED_WELCOMES]
+    assert all("Doudi" in g for g in seen) and all("question game" in g for g in seen)
+
+
+def test_the_talk_model_knows_the_name_but_the_default_child_has_none(db):
+    llm = TalkLLM()
+    d = named_doll(db, llm)
+    opening(d)
+    say(d, "I like cats")
+    assert "The child's name is Doudi" in llm.prompts[-1][0]
+
+    plain_llm = TalkLLM()
+    plain = doll(db, plain_llm)
+    opening(plain)
+    say(plain, "I like cats")
+    assert "name is" not in plain_llm.prompts[-1][0]
+    assert opening(doll(db)) == WELCOME  # no name set: "Hi!", never "Hi child!"

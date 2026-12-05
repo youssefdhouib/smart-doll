@@ -66,8 +66,41 @@ def test_number_questions_have_numeric_answers_and_words_are_lowercase():
 
 
 def test_seeding_twice_does_not_duplicate_questions(db):
-    assert db.seed_from_file(SEED) == 0
+    assert db.seed_from_file(SEED) == (0, 0)
     assert len(db.questions()) == 60
+
+
+def test_a_fixed_starter_question_reaches_an_existing_database(tmp_path):
+    """A question corrected in the starter file (new answer, hint or explanation) is updated at the next start,
+    without losing the child's history on it."""
+    path = tmp_path / "tutor.db"
+    old = dict(SEED_QUESTIONS[0], answers=["wrong"], hint="old hint", explanation="old explanation")
+    first = Database(path)
+    first.seed_questions([old])
+    qid = first.questions()[0]["id"]
+    child = first.child_id("Mia")
+    first.record_attempt(child, qid, old["subject"], 1.0, 1, 1010.0)
+    first.close()
+
+    seed_file = tmp_path / "seed.json"
+    seed_file.write_text(json.dumps({"questions": [SEED_QUESTIONS[0]]}), encoding="utf-8")
+    again = Database(path)
+    assert again.seed_from_file(seed_file) == (0, 1)
+    row = again.questions()[0]
+    assert row["id"] == qid
+    assert json.loads(row["answers"]) == SEED_QUESTIONS[0]["answers"]
+    assert (row["hint"], row["explanation"]) == (SEED_QUESTIONS[0]["hint"], SEED_QUESTIONS[0]["explanation"])
+    assert again.rating(again.child_id("Mia"), old["subject"])[1] == 1
+    assert again.seed_from_file(seed_file) == (0, 0)  # nothing left to change
+    again.close()
+
+
+def test_updating_the_starter_bank_leaves_parent_questions_alone(db):
+    parent_question = {"subject": "math", "level": 1, "kind": "number", "text": "How many legs does a cat have?",
+                       "answers": ["4"], "hint": "Count them.", "explanation": "A cat has 4 legs."}
+    db.seed_questions([parent_question])
+    assert db.seed_from_file(SEED) == (0, 0)
+    assert any(q["text"] == parent_question["text"] for q in db.questions())
 
 
 def test_a_new_child_starts_at_the_initial_rating(db):

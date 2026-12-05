@@ -48,7 +48,10 @@ class Settings(BaseSettings):
     tutor_mode: Literal["talk_first", "tutor", "chat"] = "talk_first"
     talk_offer_after: int = 3  # in talk_first mode, the doll offers the game after this many talking turns
     tutor_subjects: list[str] = ["math", "reading", "science"]
-    tutor_child: str = "child"  # the name the results are saved under (one doll, one child for now)
+    tutor_child: str = "child"  # the child's first name: results are saved under it and the doll says it ("child" = none)
+    # How the voice should pronounce the name, if Piper reads it wrong (Piper says "Doudi" as "Dow-dee";
+    # "Doodee" gives "Doo-dee"). Only the sound changes: the parent app still shows TUTOR_CHILD.
+    tutor_child_say: str = ""
     tutor_llm_feedback: bool = True  # False = ready-made sentences only (faster, no model call)
     db_path: Path = SERVER_DIR / "data" / "tutor.db"
     questions_seed: Path = SERVER_DIR / "data" / "questions_seed.json"

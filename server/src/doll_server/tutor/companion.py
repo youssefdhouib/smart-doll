@@ -58,6 +58,13 @@ WELCOMES = (
     "Hi friend! Shall we talk, or play a question game?",
     "Yay, you are back! Do you want to talk, or play a question game?",
 )
+# The same greetings with the child's name (TUTOR_CHILD), in the same order.
+NAMED_WELCOMES = (
+    "Hi {name}! Do you want to talk, or play a question game?",
+    "Hello again, {name}! Do you want to chat, or play the question game?",
+    "Hi {name}, my friend! Shall we talk, or play a question game?",
+    "Yay, {name}, you are back! Do you want to talk, or play a question game?",
+)
 OFFER = "Do you want to play a question game now?"
 START_GAME = "Yay, let us play!"
 BACK_TO_TALK = "Okay, let us talk! What do you want to talk about?"
@@ -91,7 +98,9 @@ class CompanionResponder:
         self._tutor = tutor
         self._llm = llm
         self._offer_after = max(1, offer_after)
-        self._prompt = prompt
+        self._name = tutor.child_name
+        # The model may use the name in talk too; it never asks for more (full name, school...: see the prompt).
+        self._prompt = prompt + (f" The child's name is {self._name}; you may use it now and then." if self._name else "")
         self._mode = "talk"  # "talk" or "game"
         self._turns = 0  # talking turns since the last offer
         self._offered = False  # the doll just asked "do you want to play?"
@@ -125,7 +134,8 @@ class CompanionResponder:
             yield LIMIT_REACHED
             return
         self._tutor.open_session()
-        self._last = WELCOMES[self._wakes % len(WELCOMES)]
+        greetings = [g.format(name=self._name) for g in NAMED_WELCOMES] if self._name else WELCOMES
+        self._last = greetings[self._wakes % len(greetings)]
         self._wakes += 1
         yield self._last
 

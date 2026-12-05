@@ -67,8 +67,26 @@ class Database:
                 added += cursor.rowcount
         return added
 
-    def seed_from_file(self, path: Path) -> int:
-        return self.seed_questions(json.loads(path.read_text(encoding="utf-8"))["questions"])
+    def update_seeded_questions(self, items: list[dict[str, Any]]) -> int:
+        """Bring questions already in the bank (same text) up to date with the starter file: a fixed answer,
+        hint or explanation reaches an existing database too. Returns how many rows changed."""
+        changed = 0
+        with self._transaction() as conn:
+            for q in items:
+                cursor = conn.execute(
+                    "UPDATE questions SET subject = ?, level = ?, kind = ?, answers = ?, hint = ?, explanation = ? "
+                    "WHERE text = ? AND (subject, level, kind, answers, hint, explanation) IS NOT (?, ?, ?, ?, ?, ?)",
+                    (q["subject"], q["level"], q["kind"], json.dumps(q["answers"]), q["hint"], q["explanation"],
+                     q["text"],
+                     q["subject"], q["level"], q["kind"], json.dumps(q["answers"]), q["hint"], q["explanation"]),
+                )  # fmt: skip
+                changed += cursor.rowcount
+        return changed
+
+    def seed_from_file(self, path: Path) -> tuple[int, int]:
+        """Add the starter questions that are missing and update the ones that changed. (added, updated)"""
+        items = json.loads(path.read_text(encoding="utf-8"))["questions"]
+        return self.seed_questions(items), self.update_seeded_questions(items)
 
     def questions(self, subjects: list[str] | None = None) -> list[sqlite3.Row]:
         with self._lock:

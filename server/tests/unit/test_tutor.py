@@ -17,6 +17,8 @@ from doll_server.tutor.session import (
     TAKE_YOUR_TIME,
     WHEN_READY,
     TutorResponder,
+    spoken_name,
+    with_name,
 )
 
 from .fakes import Q1, Q2, Q3, FakeSTT, FakeTTS, ScriptedBank
@@ -506,3 +508,34 @@ def test_a_right_answer_that_sounds_like_moving_on_is_still_right(db):
     say(t, "hi")
     assert say(t, "different").endswith(Q2.text)
     assert db.summary(t._child)[0]["average"] == 1.0
+
+
+# ---- the child's name -------------------------------------------------------------------------
+
+
+def test_spoken_name_is_none_for_the_default_child():
+    assert spoken_name("child") is None and spoken_name(" Child ") is None and spoken_name("") is None
+    assert spoken_name("Doudi") == "Doudi"
+
+
+def test_with_name_keeps_the_last_mark():
+    assert with_name("Well done!", "Doudi") == "Well done, Doudi!"
+    assert with_name("You worked hard.", "Doudi") == "You worked hard, Doudi."
+    assert with_name("Good thinking", "Doudi") == "Good thinking, Doudi."
+
+
+def test_praise_sometimes_uses_the_childs_name(db):
+    named = 0
+    for seed in range(20):
+        t = TutorResponder(db, ScriptedBank(db, [Q1, Q2, Q3]), None, child_name="Doudi", rng=random.Random(seed))
+        say(t, "hi")
+        out = say(t, "two")
+        named += ", Doudi!" in out
+        assert out.endswith(Q2.text)
+    assert 3 <= named <= 17  # about half the time, not always
+
+
+def test_the_default_child_is_never_called_child(db):
+    t = TutorResponder(db, ScriptedBank(db, [Q1, Q2, Q3]), FakeFeedbackLLM(), rng=random.Random(0))
+    say(t, "hi")
+    assert "child" not in say(t, "two").lower()

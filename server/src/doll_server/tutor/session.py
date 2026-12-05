@@ -59,6 +59,21 @@ LIMIT_REACHED = "That is enough learning for today. Well done! See you tomorrow.
 TAKE_YOUR_TIME = "Take your time. I am listening."
 WHEN_READY = "Okay! Tell me your answer when you are ready, or say hint."
 MOVE_ON = "Okay, let us move on."
+DEFAULT_CHILD = "child"  # TUTOR_CHILD left at its default: the doll does not know the name and never says "child"
+NAME_IN_PRAISE = 0.5  # how often praise ends with the child's name ("Well done, Doudi!")
+
+
+def spoken_name(child_name: str) -> str | None:
+    """The name the doll may say, or None when no real name was set."""
+    name = child_name.strip()
+    return None if name.lower() in ("", DEFAULT_CHILD) else name
+
+
+def with_name(sentence: str, name: str) -> str:
+    """ "Well done!" -> "Well done, Doudi!" (the last mark is kept)."""
+    body = sentence.rstrip()
+    end = body[-1] if body and body[-1] in ".!" else "."
+    return f"{body.rstrip('.!')}, {name}{end}"
 
 
 class TutorResponder:
@@ -68,7 +83,7 @@ class TutorResponder:
         bank: QuestionBank,
         llm: LanguageModel | None = None,
         subjects: list[str] | None = None,
-        child_name: str = "child",
+        child_name: str = DEFAULT_CHILD,
         rng: random.Random | None = None,
         guard: Callable[[str], Guard | None] = check,
     ) -> None:
@@ -77,6 +92,7 @@ class TutorResponder:
         self._llm = llm
         self._subjects = subjects or ["math", "reading", "science"]
         self._child = db.child_id(child_name)
+        self._name = spoken_name(child_name)
         self._rng = rng or random.Random()
         self._guard = guard  # worrying, dangerous or private sentences: fixed phrases, then the model check
         self._question: Question | None = None
@@ -92,6 +108,11 @@ class TutorResponder:
     def said_goodbye(self) -> bool:
         """The last reply was the goodbye: the server then tells the doll to sleep."""
         return self._bye
+
+    @property
+    def child_name(self) -> str | None:
+        """The child's name to say aloud, or None when the parent did not set one."""
+        return self._name
 
     # ---- what the parent chose --------------------------------------------------------------
 
@@ -297,9 +318,13 @@ class TutorResponder:
     def _feedback(self, kind: str) -> str:
         """One short sentence: from the language model when there is one, else a ready-made one."""
         q = self._question
-        if self._llm is not None and q is not None and kind in _FACTS and (sentence := self._one_sentence(q.text, kind)):
-            return sentence
-        return self._rng.choice(_TEMPLATES[kind])
+        sentence = None
+        if self._llm is not None and q is not None and kind in _FACTS:
+            sentence = self._one_sentence(q.text, kind)
+        sentence = sentence or self._rng.choice(_TEMPLATES[kind])
+        if self._name and kind in _FACTS and self._rng.random() < NAME_IN_PRAISE:
+            sentence = with_name(sentence, self._name)
+        return sentence
 
     def _one_sentence(self, question: str, kind: str) -> str | None:
         facts = f"The question was: {question}\n{_FACTS[kind]}"
