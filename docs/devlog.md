@@ -776,3 +776,15 @@ The app side of step 26, as chosen by the user (phases 1, 2, 4 and part of 3).
 **Follow-up 2 (same day): "That code is wrong or has expired" with the right code.** Found by the user on the phone after moving the doll and the PC to a phone hotspot. The routing fix above added a `go()` helper, but the pairing screen's button was also called `go`, which hid the helper there. So the first press paired the phone and stored its token, then crashed when moving to Home; the button came back, and a second press found the code already used. The button is now `pairBtn`. A new test fails if anything in the app is declared with the name `go` (it fails on the old code). Checked in the browser: signed out, a new code, one press -> paired and on Home. Suite **1030 passed**, ruff clean.
 
 Also this session (not in git): the doll's `wifi_secrets.h` now points at the hotspot and the PC's hotspot address, with the home router values kept as comments; firmware rebuilt and flashed, and the doll connected at once. The server was run with `DEBUG_TRACE` on, for this run only.
+
+## Step 28: Firmware benchmark, basic version against the optimized one (estimated)  (2026-12-05)
+
+Asked by the user: compare the first firmware (commit 2c61a06, before power management and the later optimizations) with today's. The doll runs from the PC's USB-C cable and we only have a multimeter (no battery, no USB power meter), so, as the user chose, the current is **estimated** from the ESP32-S3 datasheet v2.2 (section 5.6) and not measured.
+
+Three versions are compared: **A** basic (button or loud sound wakes it; light sleep, woken only by the button), **B** today's firmware with `SLEEP_KEEPS_WAKE_WORD_ON 0` (Wi-Fi off asleep, 80 MHz loudness "sniff"), **C** today's firmware (wake-word model always on asleep, 240 MHz). The behaviour of each came from reading the code (two temporary worktrees, removed afterwards).
+
+New `benchmarks/scripts/estimate_firmware_power.py` names every datasheet figure and every assumption (30 min of talk a day in 3 sessions, 3-6 % of the time transmitting while talking, a 2000 mAh 18650 through an 85 % boost) and writes `benchmarks/results/firmware_power_estimate.json`. The table, the assumptions and the limits are in `benchmarks/results/results.md`.
+
+Result (chip only): asleep A 0.38 mA, B 36-43 mA, C 66-81 mA; awake and talking about the same in all three (~88-123 mA). Battery life on the planned cell: A 15-17 days, B 1.2-1.4 days, C 15-19 hours. The basic version lasts far longer only because it is deaf when asleep (button only); C is the only one that wakes on "Hey Jarvis" every time. The optimizations bought responsiveness, not battery life; B is the middle ground if a battery is fitted.
+
+Not measured; the microphone, amplifier and LEDs are left out (same in all three). A real check later: the multimeter in series with the 5 V line (a cut USB cable or the battery lead) for each state.
