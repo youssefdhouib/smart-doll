@@ -856,3 +856,35 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 **Still to fill in by the team** (marked in red on the cover): module name, teacher's name, school. The split of roles A/B/C was inferred from the git history (Mohamed Mahdi: firmware and the 06/12 hardware tests; Youssef: server, AI, safety and the parent web app; Sadak: phone tests of the app, question content, report assembly) and needs to be confirmed. The edited demo video is 3 min 39 s, longer than the 2-3 min asked.
 
 **Files.** `docs/report/**` (sources, tools, generated SVGs and pictures, the PDF), `docs/devlog.md`.
+
+## Step 32: Report redesign: results chapter and tables  (2026-12-07)
+
+**Asked.** The user found the benchmark chapter hard to follow, and the tables hard to read (small text, little contrast, not enough bold). They asked for a simpler, clearer chapter that can be understood quickly and still shows everything, and for tables nicer than the project plan's.
+
+**Chapter 6, rebuilt around questions.**
+- **6.1 "Les résultats en un coup d'œil"** is one page with the plan's 15 metrics (`docs/spec/`, "What we measure") as a 4 × 4 grid of cards. Each card shows the metric, our value, the plan's target, a status and the section with the details. A colour bar gives the totals: 5 reached, 4 partly, 1 not reached, 5 not measured. Before, the plan's table sat at the end of the chapter (old 6.10) and listed only 11 of the 15 metrics.
+- Below it, "Ce que nous avons mesuré en plus du plan" has 6 cards: red team, alert detection, live alerts, adaptation, firmware A/B/C, and the 1,037 tests.
+- **6.2 "Comment lire les résultats"** has three cards: bench vs real doll, PC 1 vs PC 2, measured vs estimated. A table follows, mapping each question to what was done, where, and the section.
+- **6.3 to 6.9** use one format each: a question band (data and machine), an "En bref" box with 2-3 takeaways and a status, then the evidence (charts, tables, notes).
+  - The server bench and the live doll latency are now together in 6.3. The PAM8403 note sits with the firmware results in 6.6. Alerts are in 6.8, the app and the automated tests in 6.9.
+  - Nothing was dropped. Every earlier number, caveat and file name is still there: the 7.27 s miss, the PAM8403 note and the unexplained PC 2 phase 1/2 series (annex A.3).
+
+**Design, report-wide.**
+- Body text is now Segoe UI 10.6 pt, left-aligned (it was Cambria and justified).
+- Tables have a light blue header with a blue rule, cell borders, more padding, a bold first column, bold numbers, rounded corners and 9.9 pt text.
+- Long tables can now continue onto the next page, with the header repeated. Before, they were kept whole and left half-empty pages.
+- The global `.ok`/`.mid`/`.ko` colour classes now apply only to table cells, so they no longer leak into the new cards.
+
+**Small fixes found on the way.**
+- "annexe C/D" pointed to annexes that do not exist; it is now A.3/A.4.
+- Section references were updated to the new numbering, and captions were renumbered.
+- Chapter 1 was shortened by a few lines and chapter 3's design notes were moved under 3.1, so neither spills onto an extra page.
+- The demo frames were cropped to their lower part.
+- 8.1 now lists the 5 plan metrics that were not measured.
+
+**Checked.**
+- The PDF is 39 pages (was 34 with the smaller serif text), with the table of contents rebuilt.
+- Every decimal and thousand in the text was traced to `benchmarks/results/` (rounded ms values: 694.5 → 0.69 s, 1747.5 → 1 748 ms, and so on).
+- The layout was checked chapter by chapter with single-chapter preview renders.
+
+**Files.** `docs/report/src/rapport.html`, `docs/report/src/style.css`, `docs/report/src/toc-pages.js`, `docs/report/Rapport-Smart-Doll-TD1.pdf`, `docs/devlog.md`.

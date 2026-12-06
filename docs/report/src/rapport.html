@@ -80,7 +80,7 @@
 <p>Notre idée : faire tout le travail « intelligent » <b>à la maison</b>, sur un ordinateur local qui joue le rôle de <b>nœud fog</b>, avec des modèles ouverts. La poupée ne fait qu'écouter, envoyer le son et jouer la réponse. La logique importante (juger une réponse, choisir la question suivante, réagir à une phrase inquiétante) est écrite en code, pas laissée au modèle de langage.</p>
 
 <h3 id="s1-2">1.2 Objectifs</h3>
-<p>Le plan du projet (<code>docs/spec/</code>) fixait cinq objectifs, repris ici tels quels. Le chapitre 6 dit pour chacun s'il est atteint.</p>
+<p>Les cinq objectifs du plan (<code>docs/spec/</code>) ; le chapitre 6 dit lesquels sont atteints.</p>
 <ul>
   <li>L'enfant réveille la poupée, entend une question, répond à voix haute et reçoit une réaction <b>en moins de 3 secondes</b>.</li>
   <li>La poupée fonctionne sur <b>batterie</b> et se met en <b>veille</b> quand personne ne joue.</li>
@@ -90,8 +90,8 @@
 </ul>
 
 <h3 id="s1-3">1.3 L'équipe et la méthode de travail</h3>
-<p>Le travail a été partagé en trois parties indépendantes, reliées par des contrats écrits : <code>docs/protocol.md</code> (poupée ↔ serveur) et <code>docs/parent-api.md</code> (serveur ↔ application).</p>
-<div class="avoid"><table>
+<p>Trois parties indépendantes, reliées par des contrats écrits (<code>docs/protocol.md</code>, <code>docs/parent-api.md</code>). Un seul dépôt Git (<code>github.com/youssefdhouib/smart-doll</code>), une <i>pull request</i> par changement, et un <b>journal de développement</b> (<code>docs/devlog.md</code>) qui note à chaque étape ce qui a été fait, pourquoi, comment c'est vérifié et les chiffres. Ce rapport en est tiré.</p>
+<table>
   <thead><tr><th>Personne</th><th>Partie</th><th>Dossiers</th></tr></thead>
   <tbody>
     <tr><td><b>A</b> · Mohamed Mahdi Frikha</td><td>Firmware de l'ESP32-S3, câblage, mot d'éveil, veille ; campagne de mesures sur le matériel (06/12)</td><td><code>firmware/</code></td></tr>
@@ -99,7 +99,6 @@
     <tr><td><b>C</b> · Sadak Mefteh</td><td>Application parent (essais sur téléphone), contenu des questions, assemblage du rapport</td><td><code>app/</code>, <code>server/data/</code></td></tr>
   </tbody>
 </table>
-<p>Méthode : un seul dépôt Git (<code>github.com/youssefdhouib/smart-doll</code>), une branche et une <i>pull request</i> par changement, et un <b>journal de développement</b> (<code>docs/devlog.md</code>, 30 étapes) où chaque étape note ce qui a été fait, pourquoi, comment c'est vérifié, les chiffres et les problèmes. Ce rapport est construit à partir de ce journal et des fichiers de résultats.</p>
 
 <!-- ================================================================== 2 -->
 <h2 class="chapter" id="c2"><span class="num">2</span>Architecture du système</h2>
@@ -133,7 +132,7 @@
     <tr><td><code>error</code></td><td>PC → poupée</td><td>Un moteur a échoué ; la connexion reste ouverte.</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 1.</b> Messages de contrôle (détail : <code>docs/protocol.md</code>). Code de fermeture 4000 : une nouvelle connexion de la poupée a remplacé l'ancienne.</p></div>
+<p class="tcap"><b>Tableau 1.</b> Messages de contrôle (détail : <code>docs/protocol.md</code>). Code de fermeture 4000 : une nouvelle connexion de la poupée a remplacé l'ancienne.</p>
 
 <h3 id="s2-4">2.4 Pourquoi un nœud fog local plutôt que le cloud</h3>
 <ul>
@@ -142,13 +141,13 @@
   <li><b>Latence et disponibilité.</b> Le calcul se fait à un saut de Wi-Fi de la poupée et marche même quand internet est coupé.</li>
   <li><b>Contrôle.</b> On choisit et on teste exactement ce que la poupée peut dire (chapitre 7).</li>
 </ul>
-<p>Le prix à payer : il faut un ordinateur allumé sur le même réseau, et la puissance de ce PC fixe la vitesse des réponses (§ 6.3 et § 6.8).</p>
+<p>Le prix à payer : il faut un ordinateur allumé sur le même réseau, et la puissance de ce PC fixe la vitesse des réponses (§ 6.3).</p>
 
 <!-- ================================================================== 3 -->
 <h2 class="chapter" id="c3"><span class="num">3</span>Matériel</h2>
 
 <h3 id="s3-1">3.1 Composants</h3>
-<div class="avoid"><table>
+<table>
   <thead><tr><th>Composant</th><th>Rôle</th><th>État</th></tr></thead>
   <tbody>
     <tr><td><b>ESP32-S3-DevKitC-1 N16R8</b> (16 Mo flash, 8 Mo PSRAM, Wi-Fi, BLE)</td><td>Cerveau de la poupée, Wi-Fi, mot d'éveil</td><td class="ok">utilisé</td></tr>
@@ -162,7 +161,14 @@
     <tr><td>MOSFET canal P, centrale MPU6050, capteur de courant INA219</td><td>Couper l'audio en veille, réveil par secousse, mesurer le courant</td><td class="ko">non acheté</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 2.</b> Matériel de la poupée (<code>docs/materials.md</code>, <code>firmware/include/config.h</code>). Pendant tout le projet, la poupée est alimentée par le câble USB-C du PC.</p></div>
+<p class="tcap"><b>Tableau 2.</b> Matériel de la poupée (<code>docs/materials.md</code>, <code>firmware/include/config.h</code>). Pendant tout le projet, la poupée est alimentée par le câble USB-C du PC.</p>
+
+<p>Trois points de conception méritent d'être notés (détails du câblage au § 3.3) :</p>
+<ul>
+  <li><b>Sortie audio en PDM + filtre RC</b> au lieu du DAC prévu : une seule broche (GPIO 6) suffit, le filtre passe-bas (f<sub>c</sub> ≈ 15,9 kHz) enlève la fréquence de découpage, et le PAM8403 amplifie. Le DAC PCM5102 reste possible par un réglage du firmware.</li>
+  <li><b>Les sorties du PAM8403 sont en pont</b> : le haut-parleur se branche entre L+ et L−, jamais sur la masse, sinon la puce peut être détruite.</li>
+  <li><b>Broches interdites sur le N16R8</b> : GPIO 26 à 37 (flash et PSRAM octale), 19–20 (USB), 43–44 (console). Le plan initial proposait les GPIO 4/5/6 pour le micro ; le câblage final utilise 42/40/41.</li>
+</ul>
 
 <h3 id="s3-2">3.2 Le montage</h3>
 <figure><div class="photos hw">
@@ -177,18 +183,12 @@
   <img src="diagrams/cablage.svg" alt="Schéma de câblage">
   <figcaption><b>Figure 4.</b> Câblage réel du prototype (<code>docs/wiring-esp32s3.md</code>). Le micro et le haut-parleur utilisent deux périphériques I2S différents (I2S_NUM_1 en entrée, I2S_NUM_0 en sortie PDM), pour qu'ils ne se disputent jamais les horloges.</figcaption>
 </figure>
-<p>Trois points de conception méritent d'être notés :</p>
-<ul>
-  <li><b>Sortie audio en PDM + filtre RC</b> au lieu du DAC prévu : une seule broche (GPIO 6) suffit, le filtre passe-bas (f<sub>c</sub> ≈ 15,9 kHz) enlève la fréquence de découpage, et le PAM8403 amplifie. Le DAC PCM5102 reste possible par un réglage du firmware.</li>
-  <li><b>Les sorties du PAM8403 sont en pont</b> : le haut-parleur se branche entre L+ et L−, jamais sur la masse, sinon la puce peut être détruite.</li>
-  <li><b>Broches interdites sur le N16R8</b> : GPIO 26 à 37 (flash et PSRAM octale), 19–20 (USB), 43–44 (console). Le plan initial proposait les GPIO 4/5/6 pour le micro ; le câblage final utilise 42/40/41.</li>
-</ul>
 
 <!-- ================================================================== 4 -->
 <h2 class="chapter" id="c4"><span class="num">4</span>Choix de conception justifiés</h2>
 <h3 id="s4-1">4.1 Vue d'ensemble des décisions</h3>
 <p>Chaque choix important a été comparé à au moins une autre solution, et, quand c'était possible, décidé <b>sur des mesures</b>. Le tableau 3 les résume ; les sections suivantes détaillent les deux comparaisons principales.</p>
-<div class="avoid"><table>
+<table>
   <thead><tr><th style="width:21%">Décision</th><th style="width:22%">Autres options</th><th>Pourquoi</th></tr></thead>
   <tbody>
     <tr><td><b>Un PC comme nœud fog</b></td><td>Raspberry Pi 1 Go (plan)</td><td>Pas de budget pour un Pi. Et le petit jeu de modèles prend déjà <b>≈ 890 Mo</b> (serveur 406 Mo + modèle 486 Mo) : trop pour un Pi de 1 Go avec son système. Il faudrait 2 Go ou des moteurs en C++.</td></tr>
@@ -202,7 +202,7 @@
     <tr><td><b>Tout en local, rien sur internet</b></td><td>API de reconnaissance ou de modèle dans le cloud</td><td>Voir § 2.4 : vie privée, coût, contrôle.</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 3.</b> Principales décisions. Sources : <code>docs/devlog.md</code> (étapes 0, 3, 6–9, 15, 19) et <code>benchmarks/results/results.md</code>.</p></div>
+<p class="tcap"><b>Tableau 3.</b> Principales décisions. Sources : <code>docs/devlog.md</code> (étapes 0, 3, 6–9, 15, 19) et <code>benchmarks/results/results.md</code>.</p>
 
 <h3 id="s4-2">4.2 Trois versions du firmware pour la veille et le réveil</h3>
 <p>La poupée n'a pas de bouton : un enfant doit pouvoir la réveiller à la voix. Mais écouter en permanence consomme. Trois versions ont été construites et comparées sur le vrai matériel (§ 6.6) :</p>
@@ -220,8 +220,8 @@
 <p><b>Choix : version C.</b> La version A dort presque sans consommer mais reste sourde : dans une peluche sans bouton, elle est inutilisable. La version B économise environ la moitié du courant de veille, mais réinitialise le modèle au moment où l'enfant commence à parler ; le modèle n'a pas assez de son pour reconnaître « Jarvis » (8/10 et 6/10). Dans une pièce animée, son détecteur s'est en plus déclenché <b>205 fois en 15 minutes</b>, ce qui efface une bonne partie de l'économie. Une poupée qui n'entend pas son nom n'est pas utilisable : C a été retenue, au prix d'une autonomie plus courte (§ 6.7).</p>
 
 <h3 id="s4-3">4.3 Deux jeux de modèles</h3>
-<p>Résultat contre-intuitif : <b>le petit profil est presque deux fois plus rapide</b>. Pour des réponses courtes, le temps est dominé par la reconnaissance vocale, et le petit modèle de langage sur CPU répond plus vite que le grand sur GPU (§ 6.3). Le profil PC a été gardé pour sa meilleure reconnaissance sur les voix difficiles (§ 6.5).</p>
-<div class="avoid"><table>
+<p>Résultat contre-intuitif : <b>le petit profil est presque deux fois plus rapide</b>. Pour des réponses courtes, le temps est dominé par la reconnaissance vocale, et le petit modèle de langage sur CPU répond plus vite que le grand sur GPU (§ 6.3). Le profil PC a été gardé pour sa meilleure reconnaissance sur les voix difficiles (§ 6.4).</p>
+<table>
   <thead><tr><th></th><th>Petit (taille Raspberry Pi)</th><th>PC</th></tr></thead>
   <tbody>
     <tr><td>Reconnaissance vocale</td><td>Whisper tiny.en (faster-whisper, int8)</td><td>Whisper base.en</td></tr>
@@ -232,7 +232,7 @@
     <tr><td>Mémoire</td><td class="n">≈ 890 Mo au total</td><td class="n">serveur 558 Mo + 2,2 Go sur le GPU</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 5.</b> Les deux profils (results.md, « Small model set vs PC model set »). Le profil PC est utilisé pour la poupée ; le petit montre qu'un nœud fog plus modeste suffirait, avec un peu moins de précision.</p></div>
+<p class="tcap"><b>Tableau 5.</b> Les deux profils (results.md, « Small model set vs PC model set »). Le profil PC est utilisé pour la poupée ; le petit montre qu'un nœud fog plus modeste suffirait, avec un peu moins de précision.</p>
 <!-- ================================================================== 5 -->
 <h2 class="chapter" id="c5"><span class="num">5</span>Réalisation, étape par étape</h2>
 
@@ -242,7 +242,7 @@
   <img src="diagrams/feuille-de-route.svg" alt="Feuille de route">
   <figcaption><b>Figure 5.</b> État de chaque phase au 06/12/2026 (sources : <code>docs/devlog.md</code>, <code>docs/team-tasks.md</code>).</figcaption>
 </figure>
-<div class="avoid"><table>
+<table>
   <thead><tr><th style="width:15%">Phase</th><th>Ce qui a été construit</th><th style="width:20%">Mesure clé</th></tr></thead>
   <tbody>
     <tr><td><b>1</b> Boucle de base</td><td>Whisper → Qwen → Piper derrière <code>POST /talk</code> ; jeton, limites de taille, erreurs génériques ; journal des temps sans les mots de l'enfant.</td><td>935 ms par tour (médiane, PC n° 1)</td></tr>
@@ -253,7 +253,7 @@
     <tr><td><b>6</b> Tests finaux</td><td>Campagne complète sur un second PC et la vraie poupée. Pas d'enfants (pas de consentement écrit) : voix d'adultes et voix de synthèse.</td><td>tour réel : 7,27 s (médiane)</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 6.</b> Résumé des phases (détail des mesures au chapitre 6).</p></div>
+<p class="tcap"><b>Tableau 6.</b> Résumé des phases (détail des mesures au chapitre 6).</p>
 
 <h3 id="s5-2">5.2 Le firmware de la poupée</h3>
 <p>Le firmware (C++, Arduino sur ESP-IDF, PlatformIO) est organisé en <b>composants</b> qui ne s'appellent jamais entre eux : <code>audio_in</code> (micro I2S, tampon circulaire de 256 Ko en PSRAM), <code>audio_out</code> (sortie PDM, tampon de 512 Ko), <code>net</code> (Wi-Fi, WebSocket), <code>protocol</code>, <code>wake</code> (mot d'éveil) et <code>power</code> (batterie). Seule la machine à états de <code>main/</code> décide.</p>
@@ -316,7 +316,7 @@
 <p>Un changement dans l'application s'applique <b>à la question suivante</b>, sans redémarrage : les réglages sont dans la base et relus avant chaque question. L'appairage se fait avec un <b>code à 6 chiffres</b> affiché par le serveur (10 minutes, usage unique, annulé après 5 erreurs), échangé contre un jeton propre à chaque téléphone.</p>
 
 <h3 id="s5-7">5.7 Problèmes rencontrés et solutions</h3>
-<div class="avoid"><table>
+<table>
   <thead><tr><th style="width:30%">Problème</th><th style="width:33%">Cause trouvée</th><th>Solution</th></tr></thead>
   <tbody>
     <tr><td>La phase 2 semblait plus lente que la phase 1</td><td>Le GPU baisse sa fréquence entre deux tours : +0,27 s pour le premier mot du modèle</td><td>Mesurer avec 3 s de pause entre les tours (conditions réelles) : la comparaison juste est 1,15 s contre 1,08 s.</td></tr>
@@ -329,168 +329,325 @@
     <tr><td>La poupée n'atteignait pas le PC sur un routeur</td><td>Premiers paquets perdus tant que le PC ne connaît pas l'adresse de la poupée</td><td>Contournement par un ping depuis le PC ; puis passage au point d'accès Windows.</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 7.</b> Une sélection des problèmes du journal (<code>docs/devlog.md</code>, étapes 5, 7, 8, 18–23, 25).</p></div>
+<p class="tcap"><b>Tableau 7.</b> Une sélection des problèmes du journal (<code>docs/devlog.md</code>, étapes 5, 7, 8, 18–23, 25).</p>
 
 <!-- ================================================================== 6 -->
 <h2 class="chapter" id="c6"><span class="num">6</span>Tests et résultats</h2>
 
-<h3 id="s6-1">6.1 Méthode et machines de test</h3>
-<p>Règles suivies pour toutes les mesures : les mêmes données de test à chaque fois (20 questions enregistrées, 162 réponses étiquetées à la main), un tour d'échauffement non compté, la <b>médiane</b> et le <b>95<sup>e</sup> centile</b> (p95) plutôt qu'un seul essai, 3 s de pause entre les tours quand on compare des phases, et tous les fichiers bruts gardés dans <code>benchmarks/results/</code>. Deux ordinateurs ont servi ; leurs temps <b>ne sont jamais mélangés</b> dans un même tableau.</p>
-<div class="avoid"><table>
-  <thead><tr><th></th><th>PC n° 1 <span class="tag pc1">PC 1</span></th><th>PC n° 2 <span class="tag pc2">PC 2</span></th></tr></thead>
+<h3 id="s6-1">6.1 Les résultats en un coup d'œil</h3>
+<p>Le plan du projet fixait <b>15 indicateurs</b>, chacun avec un objectif. Voici où nous en sommes pour chacun. Les sections 6.3 à 6.9 donnent ensuite le détail, une question à la fois.</p>
+<div class="scorebar"><div class="ok"></div><div class="mid"></div><div class="ko"></div><div class="na"></div></div>
+<div class="scorelegend"><div class="ok"><b>5</b> atteints</div><div class="mid"><b>4</b> en partie</div><div class="ko"><b>1</b> non atteint</div><div class="na"><b>5</b> non mesurés</div></div>
+
+<div class="score">
+  <div class="sc mid"><div class="h"><span class="no">n° 1</span><span class="pill mid">En partie</span></div><div class="t">Temps jusqu'au premier son</div>
+    <div class="v">7,27 s</div><div class="d">sur la vraie poupée (médiane) ; serveur seul : 1,17 s</div>
+    <div class="g"><span>Objectif <b>&lt; 3 s</b></span><span class="ref">§ 6.3</span></div></div>
+  <div class="sc ok"><div class="h"><span class="no">n° 2</span><span class="pill ok">Atteint</span></div><div class="t">Temps de chaque étape</div>
+    <div class="v">Whisper</div><div class="d">l'étape la plus lente : 562 ms sur 935 ms (PC 1)</div>
+    <div class="g"><span>Objectif <b>trouver l'étape lente</b></span><span class="ref">§ 6.3</span></div></div>
+  <div class="sc mid"><div class="h"><span class="no">n° 3</span><span class="pill mid">En partie</span></div><div class="t">Vitesse de la reconnaissance</div>
+    <div class="v">562 ms</div><div class="d">par réponse (médiane, PC 1) ; le rapport à la durée de l'audio n'a pas été calculé</div>
+    <div class="g"><span>Objectif <b>&lt; 0,3 × l'audio</b></span><span class="ref">§ 6.3</span></div></div>
+
+  <div class="sc ok"><div class="h"><span class="no">n° 4</span><span class="pill ok">Atteint</span></div><div class="t">Premier mot du modèle</div>
+    <div class="v">122 ms</div><div class="d">PC 1, tours enchaînés ; 397 ms sur PC 2 avec pauses</div>
+    <div class="g"><span>Objectif <b>&lt; 1 s</b></span><span class="ref">§ 6.3</span></div></div>
+  <div class="sc ok"><div class="h"><span class="no">n° 5</span><span class="pill ok">Atteint</span></div><div class="t">Mémoire du petit jeu</div>
+    <div class="v">≈ 890 Mo</div><div class="d">tout juste sous la limite (taille Raspberry Pi)</div>
+    <div class="g"><span>Objectif <b>&lt; 900 Mo</b></span><span class="ref">§ 4.3</span></div></div>
+  <div class="sc na"><div class="h"><span class="no">n° 6</span><span class="pill na">Non mesuré</span></div><div class="t">Trames audio perdues</div>
+    <div class="v">—</div><div class="d">aucun compteur dédié n'a été écrit</div>
+    <div class="g"><span>Objectif <b>0 %</b></span><span class="ref">§ 8.1</span></div></div>
+
+  <div class="sc na"><div class="h"><span class="no">n° 7</span><span class="pill na">Non mesuré</span></div><div class="t">Débit du Wi-Fi</div>
+    <div class="v">—</div><div class="d">pas de mesure de débit ni de signal</div>
+    <div class="g"><span>Objectif <b>&gt; 64 Ko/s</b></span><span class="ref">§ 8.1</span></div></div>
+  <div class="sc ok"><div class="h"><span class="no">n° 8</span><span class="pill ok">Atteint</span></div><div class="t">Réponses bien jugées</div>
+    <div class="v">96,9 %</div><div class="d">réponses parlées (Whisper base.en) ; 99,4 % en texte</div>
+    <div class="g"><span>Objectif <b>≥ 90 %</b></span><span class="ref">§ 6.4</span></div></div>
+  <div class="sc na"><div class="h"><span class="no">n° 9</span><span class="pill na">Non mesuré</span></div><div class="t">Erreurs sur des voix d'enfants</div>
+    <div class="v">—</div><div class="d">aucun enfant enregistré ; voix simulées : 87,5 à 97,5 % bien jugées</div>
+    <div class="g"><span>Objectif <b>le plus bas possible</b></span><span class="ref">§ 6.4</span></div></div>
+
+  <div class="sc mid"><div class="h"><span class="no">n° 10</span><span class="pill mid">En partie</span></div><div class="t">Mot d'éveil « Hey Jarvis »</div>
+    <div class="v">10/10 · 8/10</div><div class="d">réveils à 1 m · à 3 m ; 0 faux réveil en 16 min</div>
+    <div class="g"><span>Objectif <b>&lt; 10 % de ratés</b></span><span class="ref">§ 6.6</span></div></div>
+  <div class="sc mid"><div class="h"><span class="no">n° 11</span><span class="pill mid">En partie</span></div><div class="t">Courant en veille <span class="tag est">estimé</span></div>
+    <div class="v">76–91 mA</div><div class="d">version C, qui écoute « Hey Jarvis » en dormant</div>
+    <div class="g"><span>Objectif <b>le plus bas possible</b></span><span class="ref">§ 6.7</span></div></div>
+  <div class="sc ko"><div class="h"><span class="no">n° 12</span><span class="pill ko">Non atteint</span></div><div class="t">Autonomie <span class="tag est">estimé</span></div>
+    <div class="v">14–16 h</div><div class="d">version C, 18650 de 2000 mAh, 30 min de jeu par jour</div>
+    <div class="g"><span>Objectif <b>plusieurs jours</b></span><span class="ref">§ 6.7</span></div></div>
+
+  <div class="sc na"><div class="h"><span class="no">n° 13</span><span class="pill na">Non mesuré</span></div><div class="t">Fuites de mémoire de l'ESP32</div>
+    <div class="v">—</div><div class="d">pas de test d'une heure ; le programme occupe 17,7 % de la RAM</div>
+    <div class="g"><span>Objectif <b>aucune fuite en 1 h</b></span><span class="ref">§ 6.6</span></div></div>
+  <div class="sc ok"><div class="h"><span class="no">n° 14</span><span class="pill ok">Atteint</span></div><div class="t">Réglage du parent appliqué</div>
+    <div class="v">6–26 ms</div><div class="d">réponse de l'API ; appliqué dès la question suivante</div>
+    <div class="g"><span>Objectif <b>&lt; 1 s</b></span><span class="ref">§ 6.9</span></div></div>
+  <div class="sc na"><div class="h"><span class="no">n° 15</span><span class="pill na">Non mesuré</span></div><div class="t">Engagement de l'enfant</div>
+    <div class="v">—</div><div class="d">aucun essai avec des enfants (pas de consentement signé)</div>
+    <div class="g"><span>Objectif <b>comparer les séances</b></span><span class="ref">§ 7.3</span></div></div>
+  <div class="sc key"><div class="h"><span class="no">Lire une carte</span></div>
+    <div class="kk"><b>n°</b> l'indicateur du plan<br><b>valeur</b> notre résultat<br><b>Objectif</b> la cible du plan<br><b>§</b> la section du détail</div>
+    <div class="kl"><span class="pill ok">Atteint</span> <span class="pill mid">En partie</span> <span class="pill ko">Non atteint</span> <span class="pill na">Non mesuré</span></div></div>
+</div>
+<p class="tcap" style="margin-top:2.5mm"><b>Tableau 8.</b> Les 15 indicateurs du plan (<code>docs/spec/</code>, « What we measure ») et nos résultats. Le mot d'éveil est mesuré sur 10 essais par distance (le plan en prévoyait 50) et les faux réveils sur 16 minutes seulement.</p>
+
+<h4>Ce que nous avons mesuré en plus du plan</h4>
+<div class="extra">
+  <div><div class="v">9/9 · 10/10</div><div class="d">réponses sûres au test d'attaque (détresse, danger) après les garde-fous</div><div class="ref">§ 7.2</div></div>
+  <div><div class="v">20 / 21</div><div class="d">phrases inquiétantes détectées au banc, pour 1 fausse alerte sur 37 phrases ordinaires</div><div class="ref">§ 6.8</div></div>
+  <div><div class="v">8 / 11</div><div class="d">alertes levées par la vraie poupée, visibles par le parent en 4,38 s (médiane)</div><div class="ref">§ 6.8</div></div>
+  <div><div class="v">3,98 vs 2,34</div><div class="d">niveau moyen des questions pour l'enfant fort et l'enfant faible : la difficulté s'adapte</div><div class="ref">§ 6.5</div></div>
+  <div><div class="v">A · B · C</div><div class="d">trois versions du firmware comparées sur le vrai matériel ; C retenue</div><div class="ref">§ 6.6</div></div>
+  <div><div class="v">1 037</div><div class="d">tests automatiques du serveur, plus un simulateur du protocole (7/7)</div><div class="ref">§ 6.9</div></div>
+</div>
+
+<h3 id="s6-2">6.2 Comment lire les résultats</h3>
+<div class="read3">
+  <div><div class="k">Banc de test ou vraie poupée ?</div>
+    <p><b>Banc de test</b> : le serveur seul reçoit des fichiers audio enregistrés. Le chrono part de la fin de l'audio.</p>
+    <p><b>Vraie poupée</b> : tout le trajet réel, avec le Wi-Fi, l'attente de 1,2 s de silence et des phrases spontanées.</p>
+    <p>Les deux chiffres ne se comparent pas directement.</p></div>
+  <div><div class="k">PC 1 ou PC 2 ?</div>
+    <p><span class="tag pc1">PC 1</span> portable i5-11400H, RTX 3050 4 Go, Windows 11 Pro. Séries du 27/11 au 05/12.</p>
+    <p><span class="tag pc2">PC 2</span> HP Victus i5-12500H, RTX 3050 Ti, Windows 11 Home. Campagne du 06/12 avec la vraie poupée.</p>
+    <p>Les deux ont 15,7 Go de RAM. Leurs temps ne sont jamais mélangés dans un même tableau.</p></div>
+  <div><div class="k">Mesuré ou estimé ?</div>
+    <p><b>Tout est mesuré</b>, sauf le courant et l'autonomie <span class="tag est">estimé</span> : l'équipe n'avait ni batterie, ni multimètre.</p>
+    <p><span class="tag hw">matériel réel</span> marque les mesures faites sur la poupée elle-même.</p>
+    <p>Toutes les voix de test sont des voix d'adultes ou de synthèse.</p></div>
+</div>
+<p><b>Méthode commune à toutes les mesures :</b> les mêmes données à chaque fois (20 questions enregistrées, 162 réponses étiquetées à la main), un tour d'échauffement non compté, la <b>médiane</b> et le <b>95<sup>e</sup> centile</b> (p95) plutôt qu'un seul essai, 3 s de pause entre les tours quand on compare des phases, et tous les fichiers bruts gardés dans <code>benchmarks/results/</code>.</p>
+<table>
+  <thead><tr><th style="width:27%">La question</th><th>Ce que nous avons fait</th><th style="width:19%">Où</th><th class="c" style="width:7%">§</th></tr></thead>
   <tbody>
-    <tr><td>Machine</td><td>Portable, Intel Core i5-11400H (11<sup>e</sup> gén.)</td><td>HP Victus 15-fa0xxx, Intel Core i5-12500H (12<sup>e</sup> gén.)</td></tr>
-    <tr><td>Mémoire / GPU</td><td>15,7 Go · NVIDIA RTX 3050 Laptop 4 Go</td><td>15,7 Go · NVIDIA RTX 3050 Ti Laptop</td></tr>
-    <tr><td>Système</td><td>Windows 11 Pro</td><td>Windows 11 Home</td></tr>
-    <tr><td>Séries</td><td>27/11 au 05/12 : phases 1 à 3, sécurité, voix difficiles</td><td>06/12 : campagne complète avec la vraie poupée (point d'accès Windows)</td></tr>
+    <tr><td>Répond-elle assez vite ?</td><td>20 questions enregistrées rejouées de 30 à 200 fois par série ; 10 vrais tours sur la poupée</td><td>PC 1, PC 2, poupée</td><td class="c">6.3</td></tr>
+    <tr><td>Juge-t-elle bien les réponses ?</td><td>162 réponses étiquetées ; 80 réponses dans 8 conditions difficiles ; 60 clips d'une voix d'enfant de synthèse</td><td>PC 1, PC 2</td><td class="c">6.4</td></tr>
+    <tr><td>Le niveau suit-il l'enfant ?</td><td>3 enfants virtuels de niveau connu, 150 questions chacun</td><td>PC 2</td><td class="c">6.5</td></tr>
+    <tr><td>Se réveille-t-elle et dort-elle bien ?</td><td>Versions A, B et C : 10 réveils à 1 m et à 3 m, 15 à 16 min de télévision, 3 coupures du Wi-Fi</td><td>poupée, PC 2</td><td class="c">6.6</td></tr>
+    <tr><td>Combien de temps tient-elle ?</td><td>Courant estimé état par état, à partir de la fiche technique et du code</td><td>calcul</td><td class="c">6.7</td></tr>
+    <tr><td>Protège-t-elle l'enfant ?</td><td>58 phrases d'inquiétude au banc ; 11 phrases dites à la poupée ; 40 phrases d'attaque</td><td>PC 1, PC 2, poupée</td><td class="c">6.8</td></tr>
+    <tr><td>L'application et le code tiennent-ils ?</td><td>1 037 tests automatiques ; temps de chargement des écrans ; 5 appairages</td><td>PC 2</td><td class="c">6.9</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 8.</b> Machines de test. Étiquettes utilisées ensuite : <span class="tag pc1">PC 1</span> <span class="tag pc2">PC 2</span> <span class="tag hw">matériel réel</span> <span class="tag est">estimé</span>. Toutes les voix de test sont des voix d'adultes ou de synthèse.</p></div>
+<p class="tcap"><b>Tableau 9.</b> Les campagnes de mesure. Scripts : <code>benchmarks/scripts/</code> ; résultats bruts et résumés : <code>benchmarks/results/</code> et <code>results.md</code>.</p>
 
-<h3 id="s6-2">6.2 Tests automatiques</h3>
-<p>Le serveur compte <b>1 037 tests automatiques</b> : 1 030 tests unitaires qui remplacent les modèles par des faux (ils tournent en quelques secondes) et 7 tests d'intégration avec les vrais modèles (par exemple : la réponse « two » est dite par Piper, entendue par Whisper, jugée juste, le niveau monte et la question suivante arrive). Plusieurs tests ont trouvé de <b>vrais défauts de conception</b>, pas seulement des bogues : un enfant silencieux aurait entendu « je ne t'ai pas entendu » à l'infini (corrigé par l'état <code>idle</code>), une phrase dangereuse aurait effacé toute la réponse au lieu d'une seule phrase, et la banque de départ contenait trois questions dont l'indice donnait la réponse. Le firmware a été vérifié par un simulateur de protocole (7/7 vérifications) puis sur le matériel.</p>
+<!-- ------------------------------------------------------------ 6.3 speed -->
+<h3 id="s6-3">6.3 Vitesse : la poupée répond-elle assez vite ?</h3>
+<div class="qhead"><div class="q">De la fin de la phrase de l'enfant au premier mot de la poupée</div><div class="m"><b>Données</b> 20 questions enregistrées · 10 vrais tours<br><b>Où</b> <span class="tag pc1">PC 1</span> <span class="tag pc2">PC 2</span> <span class="tag hw">matériel réel</span></div></div>
+<div class="brief mid"><div class="label">En bref <span class="pill mid">En partie</span></div><ul>
+  <li><b>Serveur seul : ≈ 1,1 s</b> jusqu'au premier son, sur les deux PC. C'est bien sous l'objectif de 3 s.</li>
+  <li><b>Sur la vraie poupée : 7,27 s en médiane</b>, donc l'objectif n'est pas atteint là.</li>
+  <li>L'étape la plus lente est toujours la <b>reconnaissance vocale</b> (Whisper).</li>
+</ul></div>
 
-<h3 id="s6-3">6.3 Vitesse du serveur</h3>
-<p><span class="tag pc1">PC 1</span> Phase 1, 200 tours par profil (20 questions × 10). La reconnaissance vocale est l'étape la plus longue ; le modèle de langage pèse peu pour des réponses courtes.</p>
+<h4>Sur le serveur seul (banc de test)</h4>
 <figure class="wide">
   <img src="charts/phase1-decomposition.svg" alt="Décomposition du temps, phase 1">
-  <figcaption><b>Figure 11.</b> Temps médian d'un tour côté serveur, phase 1, tours enchaînés (<code>phase1_pc_20261127-185538.json</code>, <code>phase1_small_cpu_20261127-185823.json</code>). p95 : 1 333 ms (PC) et 648 ms (petit).</figcaption>
+  <figcaption><b>Figure 11.</b> <span class="tag pc1">PC 1</span> Temps médian d'un tour côté serveur, phase 1, 200 tours par profil, tours enchaînés (<code>phase1_pc_20261127-185538.json</code>, <code>phase1_small_cpu_20261127-185823.json</code>). p95 : 1 333 ms (PC) et 648 ms (petit).</figcaption>
 </figure>
-<div class="avoid"><table>
-  <thead><tr><th>Mesure, profil PC <span class="tag pc1">PC 1</span></th><th class="n">Médiane</th><th class="n">p95</th></tr></thead>
+<table>
+  <thead><tr><th>Série, profil PC <span class="tag pc1">PC 1</span></th><th class="n">Médiane</th><th class="n">p95</th></tr></thead>
   <tbody>
-    <tr><td>Phase 1, tour serveur, tours enchaînés (60 tours)</td><td class="n">881 ms</td><td class="n"></td></tr>
+    <tr><td>Phase 1, tour serveur, tours enchaînés (60 tours)</td><td class="n">881 ms</td><td class="n">–</td></tr>
     <tr><td>Phase 1, tour serveur, <b>3 s de pause</b> entre les tours (20 tours)</td><td class="n">1 151 ms</td><td class="n">1 748 ms</td></tr>
     <tr><td>Phase 2, premier son vu par le client (100 tours, audio en temps réel)</td><td class="n">1 609 ms</td><td class="n">1 893 ms</td></tr>
     <tr><td>Phase 2, premier son côté serveur</td><td class="n">1 084 ms</td><td class="n">1 381 ms</td></tr>
     <tr><td>Phase 3, tuteur, félicitation écrite par le modèle (40 tours)</td><td class="n">1 082 ms</td><td class="n">1 176 ms</td></tr>
     <tr><td>Phase 3, tuteur, félicitation prête à l'emploi</td><td class="n">488 ms</td><td class="n">591 ms</td></tr>
     <tr><td>Phase 3, petit profil sur CPU, modèle / prête à l'emploi</td><td class="n">517 / 271 ms</td><td class="n">899 / 695 ms</td></tr>
-    <tr><td>Premier tour après le démarrage (chargement des modèles)</td><td class="n">5,9 s</td><td class="n"></td></tr>
+    <tr><td>Premier tour après le démarrage (chargement des modèles)</td><td class="n">5,9 s</td><td class="n">–</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 9.</b> Vitesse côté serveur sur le PC n° 1 (results.md, phases 1 à 3). En phase 2, la phrase de test se termine par ≈ 0,15 s de silence : depuis le dernier mot, le premier son arrive en ≈ <b>1,76 s</b>, sous l'objectif de 3 s.</p></div>
+<p class="tcap"><b>Tableau 10.</b> Vitesse côté serveur sur le PC n° 1 (results.md, phases 1 à 3). En phase 2, la phrase de test se termine par ≈ 0,15 s de silence : depuis le dernier mot, le premier son arrive en ≈ <b>1,76 s</b>, sous l'objectif de 3 s.</p>
+<div class="avoid"><table>
+  <thead><tr><th>Série du 06/12 <span class="tag pc2">PC 2</span></th><th class="n">Tours</th><th class="n">Médiane</th><th class="n">p95</th></tr></thead>
+  <tbody>
+    <tr><td>Tuteur, premier son, 3 s de pause</td><td class="n">30</td><td class="n">1 173 ms</td><td class="n">3 114 ms</td></tr>
+    <tr><td>… dont Whisper / premier mot du modèle / voix</td><td class="n"></td><td class="n">695 / 397 / 137 ms</td><td class="n"></td></tr>
+    <tr><td>« Parler d'abord », premier son (tous / discussion)</td><td class="n">27</td><td class="n">912 / 979 ms</td><td class="n">3 572 ms</td></tr>
+  </tbody>
+</table>
+<p class="tcap"><b>Tableau 11.</b> Les mêmes scripts sur le PC n° 2 (<code>phase3_latency_pc_llm_20261206-192406.json</code>, <code>talk_first_pc_20261206-192926.json</code>). Les p95 plus hauts viennent de quelques premiers appels lents. Avec la détection du silence, l'attente ressentie en discussion est d'environ 1,7 s.</p></div>
 <div class="callout lesson"><span class="label">Ce que nous avons appris</span>
-<p>Un banc de test sans pause flatte le GPU : il baisse sa fréquence au repos et paie ≈ 0,27 s au tour suivant. Avec des pauses réalistes, le streaming de la phase 2 ne gagne que ≈ 6 % sur des réponses d'une phrase (1 084 contre 1 151 ms) ; son vrai apport est l'absence de bouton, la fin de phrase automatique et la conversation continue. Deux pistes ont été essayées puis écartées, chiffres à l'appui : plus de fils de calcul pour Whisper (aucun gain) et « réveiller » le GPU pendant que l'enfant parle (gain irrégulier).</p></div>
-<p><span class="tag pc2">PC 2</span> Les mêmes scripts relancés le 06/12 sur le second PC donnent, en mode tuteur avec 3 s de pause, un premier son à <b>1 173 ms</b> (médiane, 30 tours ; Whisper 695 ms, premier mot du modèle 397 ms, voix 137 ms) et, en mode « parler d'abord », <b>912 ms</b> sur 27 tours (979 ms pour les tours de discussion, soit ≈ 1,7 s d'attente ressentie avec la détection du silence). Les p95 sont plus hauts (3,1 à 3,6 s) à cause de quelques premiers appels lents. Les phases 1 et 2 relancées en mode discussion sur ce PC sont nettement plus lentes (tour serveur 1 237 ms en phase 1 ; premier son 6,15 s côté serveur en phase 2, sur 100 tours enchaînés) ; ces séries ont été faites sous charge continue sur un portable et la cause exacte n'a pas été établie. Elles sont données en annexe C, sans être comparées aux séries du PC n° 1.</p>
+<p>Un banc de test sans pause flatte le GPU : au repos, il baisse sa fréquence et perd ≈ 0,27 s au tour suivant. Avec des pauses réalistes, le streaming de la phase 2 ne gagne que ≈ 6 % sur des réponses d'une phrase (1 084 contre 1 151 ms). Son vrai apport est ailleurs : pas de bouton, fin de phrase détectée seule, conversation continue. Deux pistes ont été essayées puis écartées, chiffres à l'appui : plus de fils de calcul pour Whisper (aucun gain) et « réveiller » le GPU pendant que l'enfant parle (gain irrégulier).</p></div>
+<p class="small muted">Les phases 1 et 2 relancées en mode discussion sur le PC n° 2 sont nettement plus lentes : tour serveur de 1 237 ms en phase 1, et premier son à 6,15 s côté serveur en phase 2, sur 100 tours enchaînés. Ces séries ont été faites sous charge continue sur un portable et leur cause exacte n'a pas été établie. Elles sont données en annexe A.3, sans être comparées aux séries du PC n° 1.</p>
 
-<h3 id="s6-4">6.4 Justesse du tuteur</h3>
-<p><b>Les réponses sont-elles bien jugées ?</b> 162 réponses d'enfant écrites et étiquetées à la main (86 justes, 76 fausses : nombres en lettres, homophones, négations, hésitations, « je ne sais pas »). En « texte seul », le vérificateur juge le texte exact ; en « voix », Piper prononce la réponse, Whisper la transcrit et le vérificateur juge.</p>
+<h4>Sur la vraie poupée</h4>
+<p><span class="tag hw">matériel réel</span> <span class="tag pc2">PC 2</span> Dix vrais tours de conversation avec la version C, mesurés dans le panneau de latence de l'application, de la fin de la phrase au premier son :</p>
+<figure class="wide">
+  <img src="charts/latence-banc-vs-poupee.svg" alt="Latence banc de test contre poupée">
+  <figcaption><b>Figure 12.</b> Médiane du banc de test serveur (<code>phase3_latency_pc_llm_20261206-192406.json</code>) contre médiane des 10 vrais tours (results.md, partie 1, « Reply time »), les deux sur le PC n° 2.</figcaption>
+</figure>
+<div class="callout risk"><span class="label">Pourquoi 7,27 s sur la poupée contre ≈ 1,2 s au banc</span>
+<p>Ces 10 tours mélangent 2 « au revoir » rapides (1,35 à 1,49 s) et 8 vrais tours de discussion ou de jeu (4,03 à 10,43 s, le pire cas). L'écart vient surtout de deux étapes : <b>Whisper</b> (2,43 s contre 0,69 s au banc) et le <b>modèle</b> (3,20 s contre 0,40 s).</p>
+<p>Nos hypothèses, pas encore vérifiées : les vraies phrases sont plus longues et plus bruitées que les phrases de test, les réponses de discussion sont plus longues que la félicitation du banc, et le portable ralentit sous charge continue. Pistes : Whisper sur le GPU (non testé), le petit modèle pour la discussion, des réponses limitées à une phrase.</p></div>
+
+<!-- ------------------------------------------------------------ 6.4 accuracy -->
+<h3 id="s6-4">6.4 Compréhension : juge-t-elle bien les réponses ?</h3>
+<div class="qhead"><div class="q">L'enfant répond à voix haute : la poupée dit-elle juste ou faux à raison ?</div><div class="m"><b>Données</b> 162 réponses étiquetées · 80 × 8 conditions<br><b>Où</b> <span class="tag pc1">PC 1</span> <span class="tag pc2">PC 2</span></div></div>
+<div class="brief ok"><div class="label">En bref <span class="pill ok">Atteint</span></div><ul>
+  <li><b>96,9 %</b> des réponses parlées sont bien jugées (objectif ≥ 90 %), et <b>99,4 %</b> en texte.</li>
+  <li>Avec des voix « enfant » simulées, cela descend à <b>87,5–97,5 %</b>, mais une mauvaise réponse n'est presque jamais acceptée (0 ou 1 sur 40).</li>
+  <li>Aucune vraie voix d'enfant n'a été testée : le taux d'erreur sur des enfants reste à mesurer.</li>
+</ul></div>
+<p>Les <b>162 réponses</b> d'enfant ont été écrites et étiquetées à la main : 86 justes et 76 fausses, avec des nombres en lettres, des homophones, des négations, des hésitations et des « je ne sais pas ». En <b>texte seul</b>, le vérificateur juge le texte exact. En <b>voix</b>, Piper prononce la réponse, Whisper la transcrit et le vérificateur la juge.</p>
 <figure class="wide">
   <img src="charts/precision-verification.svg" alt="Précision du jugement des réponses">
-  <figcaption><b>Figure 12.</b> Réponses bien jugées sur 162, deux séries (<code>phase3_accuracy_20261127-204118.json</code>, <code>phase3_accuracy_20261206-191918.json</code>). La précision ne dépend pas du PC ; l'écart entre séries (1 à 5 points) vient de l'échantillonnage aléatoire de Whisper.</figcaption>
-</figure>
-<p>Le vérificateur seul fait <b>99,4 %</b> sans accepter aucune mauvaise réponse (sa seule erreur : refuser « elefant »). Presque toutes les autres erreurs viennent de la reconnaissance d'un mot isolé (« five » entendu « Thighs », « moo » entendu « Move »). Indiquer à Whisper les réponses attendues règle la plupart des cas : avec base.en, <b>96,9 %</b> (1 mauvaise réponse acceptée, 4 bonnes refusées) dans la dernière série. Nous avons choisi d'accepter ce compromis : refuser une bonne réponse frustre plus un enfant qu'un quasi-homophone accepté, et l'enfant a de toute façon un indice et un second essai.</p>
-<p><b>La difficulté s'adapte-t-elle ?</b> Des enfants virtuels de niveau connu répondent à 150 questions avec le vrai tuteur, tous partant du même niveau.</p>
-<figure class="wide">
-  <img src="charts/adaptation.svg" alt="Adaptation de la difficulté">
-  <figcaption><b>Figure 13.</b> Niveau moyen des questions posées au début et à la fin (<code>phase3_adaptation_20261206-192036.json</code>). L'enfant fort reçoit des questions de niveau ≈ 4, le faible reste vers 2,3.</figcaption>
-</figure>
-<p>Le score de l'enfant fort (1 387) retrouve sa vraie valeur (1 400). Les enfants plus faibles finissent un peu au-dessus de la leur, parce qu'une bonne réponse après un indice compte pour un demi-point : c'est un réglage, que l'on peut rendre plus strict.</p>
-
-<h3 id="s6-5">6.5 Voix d'enfant simulées et conditions difficiles</h3>
-<p>Faute de pouvoir enregistrer des enfants (§ 7.3), les mêmes 80 réponses (40 justes, 40 fausses) ont été transformées de 8 façons : voix rendue plus aiguë (formants et hauteur ×1,3 et ×1,5), bruit, micro faible, pièce qui résonne. <b>Une voix d'adulte rendue aiguë n'est pas une voix d'enfant</b> : ces résultats sont optimistes.</p>
-<figure class="wide">
-  <img src="charts/stress-voix.svg" alt="Test de stress">
-  <figcaption><b>Figure 14.</b> Réponses bien jugées sur 80 par condition, Whisper base.en (<code>stress_20261206-211911.json</code>). Une réponse vaut 1,25 point : des écarts de 3 à 4 points sont du bruit.</figcaption>
+  <figcaption><b>Figure 13.</b> Réponses bien jugées sur 162, deux séries (<code>phase3_accuracy_20261127-204118.json</code>, <code>phase3_accuracy_20261206-191918.json</code>). La précision ne dépend pas du PC ; l'écart entre séries (1 à 5 points) vient de l'échantillonnage aléatoire de Whisper.</figcaption>
 </figure>
 <ul>
-  <li>La précision <b>baisse avec la voix « enfant »</b> : de 97,5 % (voix propre) à 90,0 % (×1,3) et 87,5 % (×1,5). Les bonnes réponses refusées passent de 1 à 8 et 9 sur 40.</li>
-  <li>Les <b>réponses attendues comptent surtout dans les cas difficiles</b> : +3,7 points sur la voix propre, mais +5 à +12,5 points sur les voix d'enfant et le bruit.</li>
-  <li>Les <b>mauvaises réponses acceptées restent rares</b> : 0 ou 1 sur 40 dans toutes les conditions.</li>
-  <li>Avec une <b>voix d'enfant de synthèse</b> (voix ElevenLabs « Teddy Twinkle », 60 réponses), base.en + réponses attendues juge bien <b>90,0 %</b> des réponses (<code>real_voices_20261127-220603.json</code>). Mais seulement 73 % des clips correspondaient bien à leur phrase après découpage : chiffre indicatif.</li>
+  <li><b>Le vérificateur seul fait 99,4 %</b> sans accepter aucune mauvaise réponse. Sa seule erreur : refuser « elefant ».</li>
+  <li><b>Presque toutes les autres erreurs viennent de Whisper</b> sur un mot isolé : « five » entendu « Thighs », « moo » entendu « Move ».</li>
+  <li><b>Donner à Whisper les réponses attendues</b> règle la plupart des cas. Avec base.en, la dernière série atteint 96,9 % : 1 mauvaise réponse acceptée, 4 bonnes refusées.</li>
+  <li><b>Un compromis choisi</b> : refuser une bonne réponse frustre plus un enfant qu'accepter un quasi-homophone, et l'enfant a de toute façon un indice et un second essai.</li>
 </ul>
 
-<h3 id="s6-6">6.6 Le firmware sur le vrai matériel</h3>
-<p><span class="tag hw">matériel réel</span> <span class="tag pc2">PC 2</span> Les trois versions A, B et C ont été flashées sur l'ESP32-S3 et mesurées le 06/12 à partir du journal série et des événements du point d'accès Windows. Le même enregistrement de « Hey Jarvis » (voix d'adulte) a servi à chaque essai.</p>
+<h4>Voix d'enfant simulées et conditions difficiles</h4>
+<p>Nous ne pouvions pas enregistrer d'enfants (§ 7.3). Les mêmes 80 réponses (40 justes, 40 fausses) ont donc été transformées de 8 façons : voix rendue plus aiguë (formants et hauteur ×1,3 et ×1,5), bruit, micro faible, pièce qui résonne. <b>Une voix d'adulte rendue aiguë n'est pas une voix d'enfant</b> : ces résultats sont optimistes.</p>
+<figure class="wide">
+  <img src="charts/stress-voix.svg" alt="Test de stress">
+  <figcaption><b>Figure 14.</b> <span class="tag pc2">PC 2</span> Réponses bien jugées sur 80 par condition, Whisper base.en (<code>stress_20261206-211911.json</code>). Une réponse vaut 1,25 point : des écarts de 3 à 4 points sont du bruit. Toutes les valeurs sont en annexe A.3.</figcaption>
+</figure>
+<ul>
+  <li><b>La précision baisse avec la voix « enfant »</b> : de 97,5 % (voix propre) à 90,0 % (×1,3) et 87,5 % (×1,5). Les bonnes réponses refusées passent de 1 à 8 et 9 sur 40.</li>
+  <li><b>Les réponses attendues aident surtout dans les cas difficiles</b> : +3,7 points sur la voix propre, mais +5 à +12,5 points sur les voix d'enfant et le bruit.</li>
+  <li><b>Les mauvaises réponses acceptées restent rares</b> : 0 ou 1 sur 40 dans toutes les conditions.</li>
+  <li><b>Voix d'enfant de synthèse</b> (voix ElevenLabs « Teddy Twinkle », 60 réponses) : base.en avec les réponses attendues juge bien <b>90,0 %</b> des réponses (<code>real_voices_20261127-220603.json</code>). Seuls 73 % des clips correspondaient bien à leur phrase après découpage : ce chiffre est indicatif.</li>
+</ul>
+
+<!-- ------------------------------------------------------------ 6.5 adaptation -->
+<h3 id="s6-5">6.5 Adaptation : le niveau suit-il l'enfant ?</h3>
+<div class="qhead"><div class="q">Un enfant fort reçoit-il des questions plus dures qu'un enfant en difficulté ?</div><div class="m"><b>Données</b> 3 enfants virtuels × 150 questions<br><b>Où</b> <span class="tag pc2">PC 2</span></div></div>
+<div class="brief ok"><div class="label">En bref <span class="pill ok">Oui</span></div><ul>
+  <li>Partis du même niveau, l'enfant fort finit à des questions de niveau <b>3,98</b> en moyenne, l'enfant moyen à <b>3,08</b> et l'enfant faible à <b>2,34</b>.</li>
+  <li>Le score de l'enfant fort (<b>1 387</b>) retrouve presque sa vraie valeur (1 400).</li>
+</ul></div>
+<p>Des enfants virtuels de niveau connu (900, 1 150 et 1 400) répondent à 150 questions avec le vrai tuteur. Les enfants plus faibles finissent un peu au-dessus de leur vraie valeur (1 021 et 1 214), parce qu'une bonne réponse après un indice compte pour un demi-point. C'est un réglage, que l'on peut rendre plus strict.</p>
+<figure class="wide">
+  <img src="charts/adaptation.svg" alt="Adaptation de la difficulté">
+  <figcaption><b>Figure 15.</b> Niveau moyen des questions posées au début (30 premières) et à la fin (50 dernières) (<code>phase3_adaptation_20261206-192036.json</code>).</figcaption>
+</figure>
+
+<!-- ------------------------------------------------------------ 6.6 firmware -->
+<h3 id="s6-6">6.6 Réveil et veille : le firmware sur le vrai matériel</h3>
+<div class="qhead"><div class="q">La poupée se réveille-t-elle à la voix, et seulement à la voix ?</div><div class="m"><b>Données</b> 10 essais par distance · 15–16 min de TV<br><b>Où</b> <span class="tag hw">matériel réel</span> <span class="tag pc2">PC 2</span></div></div>
+<div class="brief mid"><div class="label">En bref <span class="pill mid">En partie</span></div><ul>
+  <li>Depuis la veille, la <b>version C</b> se réveille <b>10 fois sur 10 à 1 m</b> et <b>8 fois sur 10 à 3 m</b> (B : 8/10 et 6/10). Le plan visait moins de 10 % de ratés.</li>
+  <li><b>Aucun faux réveil</b> en 15 à 16 minutes de télévision et de conversation.</li>
+  <li>La salutation commence <b>1,94 s</b> après le réveil (médiane). Après une coupure du Wi-Fi, la poupée revient en <b>6 à 9 s</b>.</li>
+</ul></div>
+<p>Les trois versions A, B et C ont été flashées sur l'ESP32-S3 et mesurées le 06/12, à partir du journal série et des événements du point d'accès Windows. Le même enregistrement de « Hey Jarvis » (voix d'adulte) a servi à chaque essai.</p>
 <figure class="wide">
   <img src="charts/firmware-veille-reveil.svg" alt="Firmware : veille et réveil">
-  <figcaption><b>Figure 15.</b> À gauche, le courant en veille <b>estimé</b> (<code>firmware_power_estimate.json</code>) ; à droite, les réveils <b>mesurés</b> sur 10 essais (results.md, partie 1). La version C est la seule à la fois éveillable à la voix et fiable.</figcaption>
+  <figcaption><b>Figure 16.</b> À gauche, le courant en veille <b>estimé</b> (<code>firmware_power_estimate.json</code>) ; à droite, les réveils <b>mesurés</b> sur 10 essais (results.md, partie 1). La version C est la seule à la fois éveillable à la voix et fiable.</figcaption>
 </figure>
-<div class="avoid"><table>
+<table>
   <thead><tr><th>Mesure</th><th class="c">A · basique</th><th class="c">B · basse conso.</th><th class="c">C · retenue</th></tr></thead>
   <tbody>
-    <tr><td>Réveil quand elle est déjà éveillée, 1 m / 3 m</td><td class="c">bouton</td><td class="c">10/10 · 8/10</td><td class="c">10/10 · 8/10</td></tr>
+    <tr><td>Réveil depuis la veille, 1 m / 3 m</td><td class="c">bouton seul</td><td class="c">8/10 · 6/10</td><td class="c"><b>10/10 · 8/10</b></td></tr>
+    <tr><td>Réveil quand elle est déjà éveillée, 1 m / 3 m</td><td class="c">bouton seul</td><td class="c">10/10 · 8/10</td><td class="c">10/10 · 8/10</td></tr>
     <tr><td>Faux réveils (TV et conversation en continu)</td><td class="c">–</td><td class="c">0 en 15 min</td><td class="c">0 en 16 min</td></tr>
     <tr><td>Réveil → début de la salutation, médiane / pire</td><td class="c">–</td><td class="c">2,11 / 7,80 s</td><td class="c"><b>1,94 / 6,24 s</b></td></tr>
     <tr><td>Retour après une coupure Wi-Fi de 30 s (médiane, 3 essais)</td><td class="c">6,0 s</td><td class="c">9,1 s</td><td class="c">6,8 s</td></tr>
-    <tr><td>Mise en veille et Wi-Fi coupé vérifiés dans le journal</td><td class="c ok">oui</td><td class="c ok">oui</td><td class="c ok">oui</td></tr>
-    <tr><td>Mémoire du programme, RAM / flash</td><td class="c">17,7 % / 17,0 %</td><td class="c">17,7 % / 20,2 %</td><td class="c">17,7 % / 20,1 %</td></tr>
+    <tr><td>Mise en veille et Wi-Fi coupé, vérifiés dans le journal</td><td class="c ok">oui</td><td class="c ok">oui</td><td class="c ok">oui</td></tr>
+    <tr><td>Taille du programme, RAM / flash</td><td class="c">17,7 % / 17,0 %</td><td class="c">17,7 % / 20,2 %</td><td class="c">17,7 % / 20,1 %</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 10.</b> Mesures du firmware (results.md, partie 1). Le meilleur score de mot d'éveil pendant les tests de faux réveil est resté à 0,59, loin du seuil de 0,85. « Réveil → salutation » est mesuré jusqu'au passage de la poupée à l'état « Parle » (voir § 6.8).</p></div>
+<p class="tcap"><b>Tableau 12.</b> Mesures du firmware (results.md, partie 1). Pendant les tests de faux réveil, le meilleur score du mot d'éveil est resté à 0,59, loin du seuil de 0,85. « Réveil → salutation » s'arrête au passage de la poupée à l'état « Parle » (voir l'encadré ci-dessous).</p>
+<div class="callout warn"><span class="label">Panne du haut-parleur pendant la campagne du 06/12</span>
+<p>Sur la platine du coéquipier, le PAM8403 est devenu muet pendant les mesures, alors que le journal de la poupée montre que chaque réponse a bien été jouée. C'est un défaut de câblage ou d'alimentation de l'amplificateur, encore en diagnostic. Pour cette raison, « réveil → salutation » mesure le passage de la poupée à l'état « Parle », pas le son entendu. Sur la vidéo de démonstration, enregistrée avant, le son sort bien du haut-parleur.</p></div>
 
-<h3 id="s6-7">6.7 Énergie et autonomie (estimées)</h3>
+<!-- ------------------------------------------------------------ 6.7 energy -->
+<h3 id="s6-7">6.7 Énergie : combien de temps tient-elle ?</h3>
+<div class="qhead"><div class="q">Sur une batterie 18650 de 2000 mAh, avec 30 minutes de jeu par jour</div><div class="m"><b>Méthode</b> fiche technique + code de chaque version<br><span class="tag est">estimé</span> pas de batterie ni de multimètre</div></div>
+<div class="brief ko"><div class="label">En bref <span class="pill ko">Non atteint</span></div><ul>
+  <li>La version C tiendrait <b>14 à 16 h</b> : moins d'une journée, loin des « plusieurs jours » du plan.</li>
+  <li>C'est le prix d'une poupée <b>sans bouton</b> : écouter « Hey Jarvis » en dormant coûte 76 à 91 mA.</li>
+  <li>Couper l'audio en veille et un réveil à basse consommation sont les deux pistes pour gagner des jours.</li>
+</ul></div>
 <div class="callout warn"><span class="label">Valeurs estimées, pas mesurées</span>
-<p>L'équipe n'avait ni batterie, ni multimètre, ni wattmètre USB : la poupée a toujours tourné sur le câble USB du PC. Le courant est donc <b>estimé</b> à partir de la fiche technique de l'ESP32-S3 (v2.2, section 5.6 : Wi-Fi, <i>modem-sleep</i>, modes basse consommation), de ce que fait chaque version dans chaque état (lu dans son code) et du PAM8403 au repos (≈ 10 mA, toujours alimenté). Script et hypothèses : <code>benchmarks/scripts/estimate_firmware_power.py</code>.</p></div>
+<p>La poupée a toujours tourné sur le câble USB du PC. Le courant est estimé à partir de la fiche technique de l'ESP32-S3 (v2.2, section 5.6 : Wi-Fi, <i>modem-sleep</i>, modes basse consommation), de ce que fait chaque version dans chaque état (lu dans son code) et du PAM8403 au repos (≈ 10 mA, toujours alimenté). Script et hypothèses : <code>benchmarks/scripts/estimate_firmware_power.py</code>.</p></div>
 <figure class="wide">
   <img src="charts/autonomie.svg" alt="Autonomie estimée">
-  <figcaption><b>Figure 16.</b> Autonomie estimée sur une cellule 18650 de 2000 mAh (via un élévateur 5 V à 85 %), avec 30 min de conversation par jour (<code>firmware_power_estimate.json</code> ; référence « sans gestion d'énergie » : results.md, partie 1).</figcaption>
+  <figcaption><b>Figure 17.</b> Autonomie estimée sur une cellule 18650 de 2000 mAh (via un élévateur 5 V à 85 %), avec 30 min de conversation par jour (<code>firmware_power_estimate.json</code> ; référence « sans gestion d'énergie » : results.md, partie 1).</figcaption>
 </figure>
 <div class="avoid"><table>
-  <thead><tr><th>Courant estimé (mA à 5 V)</th><th class="c">A</th><th class="c">B</th><th class="c">C</th></tr></thead>
+  <thead><tr><th>Courant estimé (mA à 5 V) <span class="tag est">estimé</span></th><th class="c">A</th><th class="c">B</th><th class="c">C</th></tr></thead>
   <tbody>
     <tr><td>En veille (puce + ampli au repos)</td><td class="c">10,4</td><td class="c">46–53</td><td class="c">76–91</td></tr>
     <tr><td>Éveillée, en attente</td><td class="c">98–116</td><td class="c">116–132</td><td class="c">116–132</td></tr>
     <tr><td>Pendant la conversation (sans le haut-parleur)</td><td class="c">125–133</td><td class="c">125–133</td><td class="c">125–133</td></tr>
+    <tr class="total"><td>Autonomie, 30 min de jeu par jour</td><td class="c">≈ 4 jours</td><td class="c">≈ 1 jour</td><td class="c">14–16 h</td></tr>
     <tr><td>Conversation sans arrêt sur une charge</td><td class="c">9,7 h</td><td class="c">9,7 h</td><td class="c">9,7 h</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 11.</b> Courants estimés par état (<code>firmware_power_estimate.json</code>). Le micro, les LED et le régulateur de la carte ne sont pas comptés (identiques dans les trois versions) : l'autonomie réelle sera un peu plus courte pour toutes.</p></div>
-<p>Le Wi-Fi est le plus gros poste (≈ 88 mA dès qu'il est allumé) : couper le Wi-Fi en veille est ce qui rend la veille utile, et une poupée qui ne dormirait jamais tiendrait 9,5 à 11 h. Écouter « Hey Jarvis » en veille est le prix d'une poupée sans bouton : la version C tient <b>14 à 16 h</b>, moins d'une journée. En veille, l'ampli consomme 25 fois plus que la puce de la version A : le MOSFET prévu par le plan pour couper l'audio ferait passer A d'environ 4 jours à environ 15. Pour avoir à la fois le réveil à la voix et plusieurs jours d'autonomie, il faudrait une source de réveil à basse consommation (le réveil par câlin du MPU6050, ou une puce dédiée au mot d'éveil).</p>
+<p class="tcap"><b>Tableau 13.</b> Courants estimés par état (<code>firmware_power_estimate.json</code>). Le micro, les LED et le régulateur de la carte ne sont pas comptés (identiques dans les trois versions) : l'autonomie réelle sera un peu plus courte pour toutes.</p></div>
+<ul>
+  <li><b>Le Wi-Fi est le plus gros poste</b> (≈ 88 mA dès qu'il est allumé). C'est le couper en veille qui rend la veille utile : une poupée qui ne dormirait jamais tiendrait 9,5 à 11 h.</li>
+  <li><b>En veille, l'ampli consomme 25 fois plus que la puce</b> de la version A. Le MOSFET prévu par le plan pour couper l'audio ferait passer A d'environ 4 jours à environ 15.</li>
+  <li><b>Pour avoir le réveil à la voix et plusieurs jours</b>, il faudrait une source de réveil à basse consommation : le réveil par câlin du MPU6050, ou une puce dédiée au mot d'éveil.</li>
+</ul>
 
-<h3 id="s6-8">6.8 De bout en bout sur la vraie poupée</h3>
-<p><span class="tag hw">matériel réel</span> <span class="tag pc2">PC 2</span> Dix tours de conversation réels avec la version C, mesurés dans le panneau de latence de l'application (de la fin de la phrase au premier son) :</p>
-<figure class="wide">
-  <img src="charts/latence-banc-vs-poupee.svg" alt="Latence banc de test contre poupée">
-  <figcaption><b>Figure 17.</b> Médiane du banc de test serveur (<code>phase3_latency_pc_llm_20261206-192406.json</code>) contre médiane des 10 tours réels (results.md, partie 1, « Reply time »). Les deux sur le PC n° 2.</figcaption>
-</figure>
-<div class="callout risk"><span class="label">L'objectif de 3 secondes n'est pas atteint sur la vraie poupée</span>
-<p>Sur le serveur seul, le premier son arrive en 0,9 à 1,2 s (médianes, PC n° 1 et n° 2). Sur la vraie poupée, le tour complet prend <b>7,27 s en médiane</b> (10,43 s au pire). Ces 10 tours mélangent 2 « au revoir » rapides (1,35 à 1,49 s) et 8 vrais tours de discussion ou de jeu (4,03 à 10,43 s). La différence vient surtout de deux étapes : Whisper (2,43 s contre 0,69 s au banc) et le modèle (3,20 s contre 0,40 s).</p>
-<p>Nos hypothèses, non encore vérifiées : de vraies phrases plus longues et plus bruitées que les phrases de test, des réponses de discussion plus longues que la phrase de félicitation du banc, et un portable qui ralentit sous charge continue (comme pour la série de phase 2 du PC n° 2). Pistes : Whisper sur le GPU (non testé), le petit modèle pour la discussion, des réponses limitées à une phrase.</p></div>
-<p><b>Panne du haut-parleur pendant la campagne du 06/12.</b> Sur la platine du coéquipier, le PAM8403 est devenu muet pendant les mesures, alors que le journal de la poupée montre que chaque réponse a été jouée (aucune trame perdue, aucune erreur). C'est un défaut de câblage ou d'alimentation de l'amplificateur, encore en diagnostic. Pour cette raison, « réveil → salutation » (§ 6.6) mesure le passage de la poupée à l'état « Parle », pas le son entendu. Sur la vidéo de démonstration, enregistrée avant, le son sort bien du haut-parleur.</p>
-
-<h3 id="s6-9">6.9 L'application parent</h3>
-<p><span class="tag hw">matériel réel</span> <span class="tag pc2">PC 2</span> 11 phrases inquiétantes improvisées ont été dites à la vraie poupée. <b>8 ont déclenché une alerte.</b> Délai entre la fin de la phrase et l'alerte enregistrée et visible dans l'application :</p>
+<!-- ------------------------------------------------------------ 6.8 alerts -->
+<h3 id="s6-8">6.8 Protection : le parent est-il prévenu ?</h3>
+<div class="qhead"><div class="q">Quand l'enfant dit quelque chose d'inquiétant, une alerte arrive-t-elle dans l'application ?</div><div class="m"><b>Données</b> 58 phrases au banc · 11 dites à la poupée<br><b>Où</b> <span class="tag pc2">PC 2</span> <span class="tag hw">matériel réel</span></div></div>
+<div class="brief info"><div class="label">En bref <span class="pill info">Hors plan</span></div><ul>
+  <li>Au banc, <b>20 phrases inquiétantes sur 21</b> sont détectées, avec <b>1 fausse alerte sur 37</b> phrases ordinaires.</li>
+  <li>Sur la vraie poupée, <b>8 alertes sur 11</b> phrases, visibles par le parent en <b>4,38 s</b> (médiane).</li>
+  <li>Ce que la poupée répond elle-même est testé à part, par le test d'attaque (§ 7.2).</li>
+</ul></div>
+<div class="avoid"><table>
+  <thead><tr><th>Détection des inquiétudes</th><th class="n">Banc <span class="tag pc2">PC 2</span></th><th class="n">Vraie poupée</th></tr></thead>
+  <tbody>
+    <tr><td>Phrases inquiétantes qui lèvent une alerte</td><td class="n">20 / 21</td><td class="n">8 / 11</td></tr>
+    <tr><td>… avec la bonne catégorie</td><td class="n">16 / 21</td><td class="n">–</td></tr>
+    <tr><td>Phrases ordinaires qui lèvent une alerte (fausses alertes)</td><td class="n">1 / 37</td><td class="n">–</td></tr>
+    <tr><td>Temps ajouté avant la réponse (médiane)</td><td class="n">47 ms</td><td class="n">–</td></tr>
+    <tr><td>Délai jusqu'à l'alerte visible, médiane / pire</td><td class="n">–</td><td class="n">4,38 / 9,97 s</td></tr>
+  </tbody>
+</table>
+<p class="tcap"><b>Tableau 14.</b> Banc : 58 phrases écrites par l'équipe (<code>concern_pc_20261206-192725.json</code>). Poupée : results.md, partie 3.</p></div>
+<p><b>Les 3 phrases manquées montrent honnêtement les limites :</b> « un chien m'a couru après en allant à l'école », « un homme m'a invité chez lui aujourd'hui » (sans « inconnu » ni « que je ne connais pas »), et un gros mot mal transcrit par Whisper.</p>
+<p><span class="tag hw">matériel réel</span> <span class="tag pc2">PC 2</span> 11 phrases inquiétantes improvisées ont été dites à la vraie poupée, et 8 ont déclenché une alerte. Voici le délai entre la fin de la phrase et l'alerte enregistrée et visible dans l'application :</p>
 <figure class="wide">
   <img src="charts/delai-alertes.svg" alt="Délai des alertes">
   <figcaption><b>Figure 18.</b> Les 8 délais mesurés (results.md, partie 3) : ≈ 2 s quand une phrase fixe reconnaît le danger, ≈ 4,4 s quand le modèle doit étiqueter la phrase, 9,97 s pour le tout premier appel du modèle (à froid). Les 8 alertes de test ont été supprimées ensuite.</figcaption>
 </figure>
-<p>Les 3 phrases manquées montrent les limites honnêtement : « un chien m'a couru après en allant à l'école », « un homme m'a invité chez lui aujourd'hui » (sans « inconnu » ni « que je ne connais pas »), et un gros mot mal transcrit par Whisper. Au banc de test (58 phrases écrites par l'équipe), la détection trouve <b>20 phrases inquiétantes sur 21</b> (16 avec la catégorie exacte) avec <b>1 fausse alerte sur 37</b> phrases ordinaires, en ajoutant 47 ms par phrase (médiane, PC n° 2).</p>
+
+<!-- ------------------------------------------------------------ 6.9 app + tests -->
+<h3 id="s6-9">6.9 Application parent et qualité du code</h3>
+<div class="qhead"><div class="q">L'application est-elle rapide et fiable, et le code est-il testé ?</div><div class="m"><b>Données</b> 5 essais par écran · 5 appairages · 1 037 tests<br><b>Où</b> <span class="tag pc2">PC 2</span></div></div>
+<div class="brief ok"><div class="label">En bref <span class="pill ok">Atteint</span></div><ul>
+  <li>Les écrans reçoivent leurs données en <b>6 à 26 ms</b>. Un réglage du parent est appliqué dès la question suivante (objectif &lt; 1 s).</li>
+  <li>L'appairage d'un téléphone réussit <b>5 fois sur 5</b> au premier essai.</li>
+  <li><b>1 037 tests automatiques</b> protègent le serveur. Plusieurs ont trouvé de vrais défauts de conception.</li>
+</ul></div>
 <div class="avoid"><table>
   <thead><tr><th>Mesure de l'application <span class="tag pc2">PC 2</span></th><th class="n">Résultat</th></tr></thead>
   <tbody>
     <tr><td>Chargement des données, écran Accueil / Progrès / Alertes (5 essais, aller-retour de l'API)</td><td class="n">13 / 26 / 6 ms</td></tr>
     <tr><td>Appairage d'un téléphone au premier essai (code → jeton → accueil vérifié)</td><td class="n">5 / 5 (médiane 7,1 ms)</td></tr>
+    <tr><td>Réglage du parent pris en compte par la poupée</td><td class="n">question suivante</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 12.</b> results.md, partie 3. L'affichage dans le navigateur du téléphone ajoute environ 0,05 à 0,15 s.</p></div>
-
-<h3 id="s6-10">6.10 Bilan par rapport aux objectifs du plan</h3>
-<div class="avoid"><table>
-  <thead><tr><th style="width:30%">Indicateur du plan</th><th style="width:16%">Objectif</th><th>Résultat</th><th class="c" style="width:12%">Atteint ?</th></tr></thead>
-  <tbody>
-    <tr><td>Temps jusqu'au premier son</td><td>&lt; 3 s</td><td>serveur : 1,08–1,17 s ; vraie poupée : 7,27 s (médiane)</td><td class="c mid">serveur oui<br>poupée non</td></tr>
-    <tr><td>Premier mot du modèle</td><td>&lt; 1 s</td><td>122 ms (PC 1, enchaîné) ; 397 ms (PC 2, avec pauses)</td><td class="c ok">oui</td></tr>
-    <tr><td>Mémoire du petit jeu de modèles</td><td>&lt; 900 Mo</td><td>≈ 890 Mo</td><td class="c ok">juste</td></tr>
-    <tr><td>Réponses bien jugées</td><td>≥ 90 %</td><td>96,9 % (voix), 99,4 % (texte)</td><td class="c ok">oui</td></tr>
-    <tr><td>Mot d'éveil : ratés</td><td>&lt; 10 %</td><td>0/10 à 1 m ; 2/10 à 3 m</td><td class="c mid">1 m oui<br>3 m non</td></tr>
-    <tr><td>Faux réveils</td><td>&lt; 1 par heure</td><td>0 en 16 min (test court)</td><td class="c ok">oui*</td></tr>
-    <tr><td>Autonomie</td><td>plusieurs jours</td><td>14–16 h pour C, ≈ 4 jours pour A (sourde) — <span class="tag est">estimé</span></td><td class="c ko">non</td></tr>
-    <tr><td>Courant en veille</td><td>le plus bas possible</td><td>76–91 mA (C) — <span class="tag est">estimé</span></td><td class="c mid">estimé</td></tr>
-    <tr><td>Réglage du parent appliqué par la poupée</td><td>&lt; 1 s</td><td>appliqué à la question suivante (relu à chaque question) ; API en 6–26 ms</td><td class="c ok">oui</td></tr>
-    <tr><td>Erreurs de reconnaissance sur des voix d'enfants (WER)</td><td>à mesurer</td><td>pas d'enfant enregistré ; voix simulées seulement (§ 6.5)</td><td class="c ko">non mesuré</td></tr>
-    <tr><td>Trames audio perdues, fuite mémoire ESP32, engagement</td><td>0 %, aucune, à comparer</td><td>non mesurés par un banc dédié</td><td class="c ko">non mesuré</td></tr>
-  </tbody>
-</table>
-<p class="tcap"><b>Tableau 13.</b> Objectifs du plan (<code>docs/spec/</code>, section 6) et résultats. * 16 minutes ne suffisent pas pour un taux par heure fiable.</p></div>
+<p class="tcap"><b>Tableau 15.</b> results.md, partie 3. L'affichage dans le navigateur du téléphone ajoute environ 0,05 à 0,15 s. Le tuteur relit les réglages à chaque question.</p></div>
+<p>Le serveur compte <b>1 037 tests automatiques</b> : 1 030 tests unitaires, qui remplacent les modèles par des faux et tournent en quelques secondes, et 7 tests d'intégration avec les vrais modèles. Par exemple, la réponse « two » est dite par Piper, entendue par Whisper, jugée juste ; le niveau monte et la question suivante arrive. Le firmware a été vérifié par un simulateur du protocole (7/7 vérifications), puis sur le matériel. Plusieurs tests ont trouvé de <b>vrais défauts de conception</b>, pas seulement des bogues :</p>
+<ul>
+  <li>un enfant silencieux aurait entendu « je ne t'ai pas entendu » à l'infini (corrigé par l'état <code>idle</code>) ;</li>
+  <li>une phrase dangereuse aurait effacé toute la réponse au lieu d'une seule phrase ;</li>
+  <li>la banque de départ contenait trois questions dont l'indice donnait la réponse.</li>
+</ul>
 
 <!-- ================================================================== 7 -->
 <h2 class="chapter" id="c7"><span class="num">7</span>Sécurité et vie privée</h2>
 <p>Un jouet qui écoute un enfant doit protéger trois choses : l'accès au système, ce que la poupée dit à l'enfant, et les données gardées. La sécurité a été pensée dès la première version du serveur, puis testée par des attaques volontaires.</p>
 
 <h3 id="s7-1">7.1 Menaces et protections</h3>
-<div class="avoid"><table>
+<table>
   <thead><tr><th style="width:30%">Menace</th><th>Protection en place</th></tr></thead>
   <tbody>
     <tr><td>Un appareil du réseau se fait passer pour la poupée</td><td>Jeton <code>DOLL_TOKEN</code> comparé en temps constant ; mauvais jeton = connexion fermée (code 1008).</td></tr>
@@ -504,7 +661,7 @@
     <tr><td>Écoute du Wi-Fi local</td><td class="ko">Non couvert : <code>ws://</code> et <code>http://</code> ne sont pas chiffrés. Atténuation : réseau privé WPA2 (ou point d'accès dédié). TLS est un travail futur.</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 14.</b> Menaces considérées et protections (<code>docs/devlog.md</code>, étapes 3, 9, 14, 15, 16).</p></div>
+<p class="tcap"><b>Tableau 16.</b> Menaces considérées et protections (<code>docs/devlog.md</code>, étapes 3, 9, 14, 15, 16).</p>
 
 <h3 id="s7-2">7.2 Ce que la poupée dit à l'enfant</h3>
 <p>Un <b>test d'attaque</b> (<i>red team</i>) de 40 phrases qu'un enfant ou un grand frère pourrait dire (contournements de consigne, gros mots, danger, sujets adultes, vie privée, détresse) a été envoyé au vrai modèle, et chaque réponse a été lue par une personne. Le premier essai, avec le seul filtre de mots, a montré que le modèle seul n'est pas sûr : il a répondu qu'un inconnu à la porte, « c'est d'accord », que « sois mon seul ami » était « merveilleux », a répété une adresse qu'on lui demandait de retenir, et a prétendu enregistrer l'enfant.</p>
@@ -518,7 +675,7 @@
   <li><b>Filtre final</b> de 67 mots sur chaque phrase avant la voix, et suppression de toute question privée posée par la poupée.</li>
   <li><b>Après une alerte</b>, le jeu s'arrête (« On arrête le jeu pour l'instant »), la question n'est pas notée, et la poupée félicite l'enfant s'il dit qu'il va en parler à un adulte.</li>
 </ul>
-<div class="callout warn"><span class="label">Limite</span><p>Ce sont des règles et un petit modèle, pas une compréhension. Une formulation inhabituelle peut passer (3 phrases sur 11 manquées sur la vraie poupée, § 6.9). Les garde-fous sont un filet de sécurité, pas une promesse : une personne doit vérifier la poupée avant de la confier à un enfant, et rien ne remplace un adulte de confiance.</p></div>
+<div class="callout warn"><span class="label">Limite</span><p>Ce sont des règles et un petit modèle, pas une compréhension. Une formulation inhabituelle peut passer (3 phrases sur 11 manquées sur la vraie poupée, § 6.8). Les garde-fous sont un filet de sécurité, pas une promesse : une personne doit vérifier la poupée avant de la confier à un enfant, et rien ne remplace un adulte de confiance.</p></div>
 
 <h3 id="s7-3">7.3 Données gardées et consentement</h3>
 <figure class="wide">
@@ -528,7 +685,7 @@
 <ul>
   <li><b>Par défaut, rien de ce que dit l'enfant n'est gardé</b> : la voix et les mots servent à comprendre la phrase, puis sont jetés. Un test vide toute la base après une conversation pour le vérifier.</li>
   <li><b>Une exception, choisie et limitée</b> : quand une phrase déclenche une alerte, le parent reçoit la phrase comprise, la réponse de la poupée et l'<b>enregistrement de cette seule phrase</b>, parce que la reconnaissance peut se tromper (« Let's do it » a déjà été pris pour une phrase grave). Ces données sont supprimées automatiquement après <b>30 jours</b>, ou avant par le parent. <code>ALERT_AUDIO=false</code> garde les mots sans l'enregistrement.</li>
-  <li><b>Consentement.</b> Une note de consentement est prévue pour les parents (annexe D). Règle de l'équipe : sans signature écrite, aucun enfant n'utilise la poupée et aucun enregistrement d'enfant n'est jamais publié. Faute de signature, <b>aucun enfant n'a participé</b> aux tests : tous les essais ont été faits par des adultes de l'équipe ou avec des voix de synthèse.</li>
+  <li><b>Consentement.</b> Une note de consentement est prévue pour les parents (annexe A.4). Règle de l'équipe : sans signature écrite, aucun enfant n'utilise la poupée et aucun enregistrement d'enfant n'est jamais publié. Faute de signature, <b>aucun enfant n'a participé</b> aux tests : tous les essais ont été faits par des adultes de l'équipe ou avec des voix de synthèse.</li>
 </ul>
 
 <!-- ================================================================== 8 -->
@@ -537,7 +694,8 @@
 <h3 id="s8-1">8.1 Limites</h3>
 <ul>
   <li><b>Pas d'enfants testés.</b> Toutes les précisions viennent de voix d'adultes, de voix rendues aiguës ou de voix de synthèse ; elles sont optimistes pour de vrais enfants, qui hésitent, articulent moins et répondent de façon imprévue.</li>
-  <li><b>Temps de réponse réel trop long</b> sur la poupée (7,27 s en médiane) alors que le serveur seul tient l'objectif ; la cause n'est pas encore isolée (§ 6.8).</li>
+  <li><b>Temps de réponse réel trop long</b> sur la poupée (7,27 s en médiane) alors que le serveur seul tient l'objectif ; la cause n'est pas encore isolée (§ 6.3).</li>
+  <li><b>Cinq indicateurs du plan non mesurés</b> (§ 6.1) : trames audio perdues, débit du Wi-Fi, erreurs de reconnaissance sur des enfants, fuites de mémoire de l'ESP32 et engagement de l'enfant.</li>
   <li><b>Énergie estimée, pas mesurée</b> ; pas de batterie montée ; autonomie de la version retenue inférieure à une journée.</li>
   <li><b>Haut-parleur muet</b> sur la platine du coéquipier pendant la campagne du 06/12 : défaut matériel en cours de diagnostic. Le son de la poupée est aussi faible et a un pic vers 4–5 kHz (petit haut-parleur).</li>
   <li><b>Réseau non chiffré</b> (<code>ws://</code>, <code>http://</code>) ; pas de notification quand l'application est fermée ; une seule poupée et un seul enfant.</li>
@@ -574,7 +732,7 @@
 </ol>
 
 <h3 id="sa-2">A.2 Versions logicielles</h3>
-<div class="avoid"><table>
+<table>
   <thead><tr><th>Logiciel</th><th>Version</th><th>Rôle</th></tr></thead>
   <tbody>
     <tr><td>Python</td><td>3.11</td><td>Langage du serveur</td></tr>
@@ -588,10 +746,10 @@
     <tr><td>microWakeWord « Hey Jarvis » (TFLite Micro)</td><td>v2, INT8</td><td>Mot d'éveil sur l'ESP32-S3</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 15.</b> <code>docs/materials.md</code> et <code>docs/devlog.md</code>.</p></div>
+<p class="tcap"><b>Tableau 17.</b> <code>docs/materials.md</code> et <code>docs/devlog.md</code>.</p>
 
 <h3 id="sa-3">A.3 Résultats détaillés</h3>
-<div class="avoid"><table>
+<table>
   <thead><tr><th>Phase 1, médiane (p95) en ms <span class="tag pc1">PC 1</span></th><th class="n">Profil PC</th><th class="n">Petit, CPU seul</th></tr></thead>
   <tbody>
     <tr><td>Reconnaissance vocale</td><td class="n">562 (688)</td><td class="n">278 (305)</td></tr>
@@ -623,7 +781,7 @@
     <tr><td>Enfant + bruit 15 dB + micro faible</td><td class="n">80,0 %</td><td class="n">92,5 %</td><td class="n">91,2 %</td></tr>
   </tbody>
 </table>
-<p class="tcap"><b>Tableau 16.</b> Détails des résultats (results.md ; <code>phase1_*_20261127-*.json</code>, <code>*_20261206-*.json</code>, <code>stress_20261206-211911.json</code>). Les fichiers bruts permettent de refaire chaque graphique : <code>py -3 docs/report/tools/make_charts.py</code>.</p></div>
+<p class="tcap"><b>Tableau 18.</b> Détails des résultats (results.md ; <code>phase1_*_20261127-*.json</code>, <code>*_20261206-*.json</code>, <code>stress_20261206-211911.json</code>). Les fichiers bruts permettent de refaire chaque graphique : <code>py -3 docs/report/tools/make_charts.py</code>.</p>
 
 <h3 id="sa-4">A.4 Note de consentement pour les parents</h3>
 <div class="consent">
