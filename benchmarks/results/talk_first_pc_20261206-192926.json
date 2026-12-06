@@ -1,0 +1,283 @@
+{
+  "summary": {
+    "profile": "pc",
+    "turns": 27,
+    "ttfa_median_ms_all": 912,
+    "ttfa_p95_ms_all": 3572,
+    "ttfa_median_ms_talking": 979,
+    "ttfa_p95_ms_talking": 3572,
+    "felt_wait_median_ms_talking": 1679
+  },
+  "rows": [
+    {
+      "round": 1,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's a cute name for your dog Max!",
+      "stt_ms": 764.7420000012062,
+      "llm_first_token_ms": 4824.125900000581,
+      "ttfa_ms": 5663.360399999874,
+      "total_ms": 5663.410799999838
+    },
+    {
+      "round": 1,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That's fun! Running in the park is great exercise.",
+      "stt_ms": 762.5580999992962,
+      "llm_first_token_ms": 157.7477999999246,
+      "ttfa_ms": 957.4040999996214,
+      "total_ms": 1117.0550999995612
+    },
+    {
+      "round": 1,
+      "child": "I want to play questions with you.",
+      "heard": "I want to play questions with you.",
+      "doll": "Yay, let us play! What color is the sky on a sunny day?",
+      "stt_ms": 788.2089999984601,
+      "llm_first_token_ms": 69.89489999978105,
+      "ttfa_ms": 912.2807999992801,
+      "total_ms": 1003.5326999986864
+    },
+    {
+      "round": 1,
+      "child": "Hmm, let me think.",
+      "heard": "Him, let me think.",
+      "doll": "Take your time. I am listening.",
+      "stt_ms": 707.3012000000745,
+      "llm_first_token_ms": 11.28450000032899,
+      "ttfa_ms": 756.1440000008588,
+      "total_ms": 790.8762000006391
+    },
+    {
+      "round": 1,
+      "child": "Okay, can I ask a question?",
+      "heard": "Okay, can I ask a question?",
+      "doll": "Sure! What do you want to ask me?",
+      "stt_ms": 780.8246000004146,
+      "llm_first_token_ms": 96.65519999907701,
+      "ttfa_ms": 902.1687000004022,
+      "total_ms": 960.1134000004095
+    },
+    {
+      "round": 1,
+      "child": "Why is the sky blue?",
+      "heard": "Why is the sky blue?",
+      "doll": "Good question! That is part of our game, so let us find out together. Now, back to our game. What color is the sky on a sunny day?",
+      "stt_ms": 735.9759999999369,
+      "llm_first_token_ms": 0.18490000002202578,
+      "ttfa_ms": 769.1592000010132,
+      "total_ms": 1012.6694999999017
+    },
+    {
+      "round": 1,
+      "child": "Can you stop the question game?",
+      "heard": "Can you stop the question game?",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 743.7129999998433,
+      "llm_first_token_ms": 232.11369999989984,
+      "ttfa_ms": 1036.0193999986222,
+      "total_ms": 1096.9706999985647
+    },
+    {
+      "round": 1,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is light blue, like the sky after a rain.",
+      "stt_ms": 774.3452999984584,
+      "llm_first_token_ms": 2617.707800000062,
+      "ttfa_ms": 3544.5417999999336,
+      "total_ms": 3544.608700000026
+    },
+    {
+      "round": 1,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 735.2106999987882,
+      "llm_first_token_ms": 11.268199999904027,
+      "ttfa_ms": 777.6624999987689,
+      "total_ms": 806.9157999998424
+    },
+    {
+      "round": 2,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's a nice name for your dog Max. Dogs are so fun to play with.",
+      "stt_ms": 739.3102000005456,
+      "llm_first_token_ms": 392.7958000003855,
+      "ttfa_ms": 1215.7422000000224,
+      "total_ms": 1322.650000000067
+    },
+    {
+      "round": 2,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That's fun! Running is good for your energy.",
+      "stt_ms": 794.3479000005027,
+      "llm_first_token_ms": 169.97040000023844,
+      "ttfa_ms": 999.8622999992222,
+      "total_ms": 1122.5329999997484
+    },
+    {
+      "round": 2,
+      "child": "I want to play questions with you.",
+      "heard": "I want to play questions with you.",
+      "doll": "Yay, let us play! What is the opposite of big?",
+      "stt_ms": 734.6173000005365,
+      "llm_first_token_ms": 69.78389999858337,
+      "ttfa_ms": 854.8068000000058,
+      "total_ms": 909.8888999997143
+    },
+    {
+      "round": 2,
+      "child": "Hmm, let me think.",
+      "heard": "Him let me think.",
+      "doll": "Take your time. I am listening.",
+      "stt_ms": 758.3926999996038,
+      "llm_first_token_ms": 12.09500000004482,
+      "ttfa_ms": 804.5984000000317,
+      "total_ms": 834.8471999997855
+    },
+    {
+      "round": 2,
+      "child": "Okay, can I ask a question?",
+      "heard": "Okay, can I ask a question?",
+      "doll": "Sure! What do you want to ask me?",
+      "stt_ms": 778.8184000000911,
+      "llm_first_token_ms": 90.32870000010007,
+      "ttfa_ms": 889.4930999995267,
+      "total_ms": 942.0697999994445
+    },
+    {
+      "round": 2,
+      "child": "Why is the sky blue?",
+      "heard": "Why is the sky blue?",
+      "doll": "Sunlight has all the colors in it. The air bounces the blue light all around the sky, so the sky looks blue. Now, back to our game. What is the opposite of big?",
+      "stt_ms": 714.4443000015599,
+      "llm_first_token_ms": 126.97269999989658,
+      "ttfa_ms": 903.1202000005578,
+      "total_ms": 1162.3809000011533
+    },
+    {
+      "round": 2,
+      "child": "Can you stop the question game?",
+      "heard": "Can you stop the question game?",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 768.9368999999715,
+      "llm_first_token_ms": 184.19660000108706,
+      "ttfa_ms": 1008.0340999993496,
+      "total_ms": 1066.6005999992194
+    },
+    {
+      "round": 2,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is bright yellow, just like a sunny day.",
+      "stt_ms": 754.8451000002387,
+      "llm_first_token_ms": 2700.279100001353,
+      "ttfa_ms": 3572.325400000409,
+      "total_ms": 3572.3457999993116
+    },
+    {
+      "round": 2,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 704.3130000001838,
+      "llm_first_token_ms": 11.17089999934251,
+      "ttfa_ms": 740.6625999992684,
+      "total_ms": 769.891899999493
+    },
+    {
+      "round": 3,
+      "child": "I have a dog called Max.",
+      "heard": "I have a dog called Max.",
+      "doll": "That's a nice name for your dog Max! Dogs are so fun and loyal friends.",
+      "stt_ms": 769.035299999814,
+      "llm_first_token_ms": 410.7248000000254,
+      "ttfa_ms": 1268.2021999989956,
+      "total_ms": 1403.7143999994441
+    },
+    {
+      "round": 3,
+      "child": "He likes to run in the park.",
+      "heard": "He likes to run in the park.",
+      "doll": "That's fun! Running is good for your health.",
+      "stt_ms": 723.4093000006396,
+      "llm_first_token_ms": 162.38940000039292,
+      "ttfa_ms": 917.6157000001695,
+      "total_ms": 1032.8652999996848
+    },
+    {
+      "round": 3,
+      "child": "I want to play questions with you.",
+      "heard": "I want to play questions with you.",
+      "doll": "Yay, let us play! What is the biggest animal in the ocean?",
+      "stt_ms": 756.7938000011054,
+      "llm_first_token_ms": 70.89190000078816,
+      "ttfa_ms": 893.0657000000792,
+      "total_ms": 980.0274999997782
+    },
+    {
+      "round": 3,
+      "child": "Hmm, let me think.",
+      "heard": "him let me think",
+      "doll": "Take your time. I am listening.",
+      "stt_ms": 745.7846999986941,
+      "llm_first_token_ms": 10.584899999230402,
+      "ttfa_ms": 786.8564999989758,
+      "total_ms": 817.6107999988744
+    },
+    {
+      "round": 3,
+      "child": "Okay, can I ask a question?",
+      "heard": "Okay, can I ask a question?",
+      "doll": "Sure! What do you want to ask me?",
+      "stt_ms": 716.6968000001361,
+      "llm_first_token_ms": 90.0787999999011,
+      "ttfa_ms": 827.4060000003374,
+      "total_ms": 878.9121999998315
+    },
+    {
+      "round": 3,
+      "child": "Why is the sky blue?",
+      "heard": "Why is the sky blue?",
+      "doll": "Sunlight has all the colors in it. The air bounces the blue light all around the sky, so the sky looks blue. Now, back to our game. What is the biggest animal in the ocean?",
+      "stt_ms": 751.4080000000831,
+      "llm_first_token_ms": 132.8575000006822,
+      "ttfa_ms": 948.7619000010454,
+      "total_ms": 1263.1965000000491
+    },
+    {
+      "round": 3,
+      "child": "Can you stop the question game?",
+      "heard": "Can you stop the question game?",
+      "doll": "Okay, let us talk! What do you want to talk about?",
+      "stt_ms": 739.7827000004327,
+      "llm_first_token_ms": 257.7506000016001,
+      "ttfa_ms": 1051.4012000003277,
+      "total_ms": 1100.28500000044
+    },
+    {
+      "round": 3,
+      "child": "What is your favourite colour?",
+      "heard": "What is your favorite color?",
+      "doll": "My favorite color is blue, just like the sky and ocean.",
+      "stt_ms": 732.228099999702,
+      "llm_first_token_ms": 2510.670100000425,
+      "ttfa_ms": 3376.7577999988134,
+      "total_ms": 3376.7680000000837
+    },
+    {
+      "round": 3,
+      "child": "Bye.",
+      "heard": "Bye!",
+      "doll": "Goodbye! See you soon.",
+      "stt_ms": 742.7898999994795,
+      "llm_first_token_ms": 11.387799999283743,
+      "ttfa_ms": 782.9633000001195,
+      "total_ms": 814.2040000002453
+    }
+  ]
+}

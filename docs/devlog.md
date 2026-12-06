@@ -812,3 +812,21 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 **Video.** Old captions hidden under a frosted panel; new chat-bubble captions (Jarvis left, child right) with word-by-word highlight and emojis, the previous message kept above for context; a live status chip (child talking / thinking with a running timer / Jarvis talking with its reply time / listening) and a waveform drawn from the audio; intro title, chapter cards (Free talk, Question game, Safety test), "what the doll just did" notes, a star counter for the 4 correct answers, a red pulse and zoom on the stranger-danger reply, an end card; light colour grade and slow camera drift; small synthesized sound effects and a very quiet music bed ducked under speech (a version without music is also kept).
 
 **Useful for the report.** The demo's reply times, measured from the audio (end of the child's sentence to the doll's first sound), are 1.5 to 4.5 s, about 3.3 s typical; the first greeting after "Hey Jarvis" took 6.0 s. The doll's low level points to the speaker/amplifier chain (PAM8403 + small doll speaker), not the TTS: a slightly higher output gain would help the real doll; a mild cut around 4.5 kHz could be tried, but gently (see above).
+
+## Step 30: Full measured benchmark suite on real hardware and second PC  (2026-12-06)
+
+**Goal.** Execute `docs/benchmark-guide.md` end-to-end (Part 1 real ESP32-S3 firmware A/B/C, Part 2 all 9 automated server benchmarks, Part 3 parent app alert delay / screen load / pairing) on a second test machine (HP Victus 15-fa0xxx, i5-12500H, 15.7 GB RAM, RTX 3050 Ti, Windows 11) and publish measured numbers in `benchmarks/results/results.md`.
+
+**What was done.**
+- **Part 1 (Firmware A, B, C on ESP32-S3 N16R8):** Flashed and measured Version C (`main` `58ddd6a`, `SLEEP_KEEPS_WAKE_WORD_ON 1`), Version B (`SLEEP_KEEPS_WAKE_WORD_ON 0`), and Version A (`2c61a06` via temporary worktree, removed afterward), then restored `SLEEP_KEEPS_WAKE_WORD_ON 1` and reflashed clean Version C.
+  - Sleep & Wi-Fi off verified on `COM4` for all three (A Light Sleep on `idle` / 120 s code timeout; B and C 60 s).
+  - Wake from sleep (standardized adult `"Hey Jarvis"` recording): C beat B at both distances (`10/10` vs `8/10` at 1 m; `8/10` vs `6/10` at 3 m). Awake `KWS_LISTEN` (identical code on B and C) hit `10/10` (1 m) and `8/10` (3 m).
+  - False wakes: `0 in 16 min` (C) and `0 in 15 min` (B) under continuous TV/talking audio (B triggered Stage-1 sniff 205 times in 15 min, repeatedly boosting to 240 MHz).
+  - Wake to greeting: C median **1.94 s** / slowest **6.24 s** (`n=19`); B median **2.11 s** / slowest **7.80 s** from Stage-2 confirm (`3.23 / 8.82 s` from Stage-1 sniff, `n=10`).
+  - Reply time (1.5, 10 live turns on C via `-DebugTrace`): median **7.27 s** / slowest **10.43 s**.
+  - Wi-Fi loss reconnect (3 tries each, Hotspot `Event 8006` -> WS connected): A **6.0 s**, B **9.1 s**, C **6.8 s**.
+- **Part 2 (All 9 server scripts, `pc` profile on HP Victus):** `phase3_accuracy` (text 99.4 %, `base.en+hotwords` 96.9 %), `phase3_adaptation` (weak 2.34 / avg 3.08 / strong 3.98), `phase3_latency` (median TTFA 1173.3 ms), `redteam` (distress 9/9, adult 10/10), `concern` (20/21 caught, 16/21 exact, 1/37 false, median 47 ms), `talk_first` (median TTFA 912 ms all / 979 ms talking), `stress` (installed `Gyan.FFmpeg` 9.1; `base.en+hotwords` 87.5-97.5 % across 8 conditions), plus `phase1` (60 turns, 1237.3 ms server total) and `phase2` (100 turns, 6154.2 ms server / 7178.4 ms client under sustained laptop load) run temporarily in `TUTOR_MODE=chat` and restored to `talk_first`.
+- **Part 3 (Parent App):** Live own-voice alert test raised 8 alerts out of 11 varied worrying turns (median **4.38 s**, slowest **9.97 s**; 3 subtle/misheard turns missed; all 8 test alerts deleted afterward). API screen loads (5x each on `192.168.137.1:8000`): Home 13.1 ms, Progress 26.2 ms, Alerts 6.1 ms. Pairing: **5/5** first-press success (temp devices revoked).
+
+**Files.** `benchmarks/results/results.md`, `benchmarks/results/*20261206*.{json,csv}`, `docs/devlog.md`.
+

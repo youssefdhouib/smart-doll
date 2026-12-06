@@ -1,0 +1,56 @@
+{
+  "weak": {
+    "true_ability": 900,
+    "mean_level_first_30": 2.3,
+    "mean_level_last_50": 2.34,
+    "levels_asked_last_50": {
+      "1": 9,
+      "2": 22,
+      "3": 13,
+      "4": 5,
+      "5": 1
+    },
+    "final_ratings": {
+      "math": 1053,
+      "reading": 1034,
+      "science": 977
+    },
+    "mean_final_rating": 1021
+  },
+  "average": {
+    "true_ability": 1150,
+    "mean_level_first_30": 2.53,
+    "mean_level_last_50": 3.08,
+    "levels_asked_last_50": {
+      "1": 3,
+      "2": 8,
+      "3": 22,
+      "4": 16,
+      "5": 1
+    },
+    "final_ratings": {
+      "math": 1228,
+      "reading": 1244,
+      "science": 1169
+    },
+    "mean_final_rating": 1214
+  },
+  "strong": {
+    "true_ability": 1400,
+    "mean_level_first_30": 2.8,
+    "mean_level_last_50": 3.98,
+    "levels_asked_last_50": {
+      "1": 1,
+      "2": 2,
+      "3": 11,
+      "4": 19,
+      "5": 17
+    },
+    "final_ratings": {
+      "math": 1438,
+      "reading": 1380,
+      "science": 1344
+    },
+    "mean_final_rating": 1387
+  }
+}

@@ -302,3 +302,78 @@ sound. The real battery life will be a little shorter than the table for all thr
 **Limits.** Estimates, not measurements: the datasheet figures are typical values for the chip at 3.3 V and
 25 C, how busy the model keeps the second core is a range (low = idle, high = always busy), and the radio's
 transmit share while talking is assumed (3 - 6 %). A current sensor (the INA219 in the plan) would replace them.
+
+---
+
+## Measured benchmarks (Parts 1, 2 and 3), 2026-12-06
+
+**Test PC (different machine from the earlier i5-11400H / RTX 3050 runs above; speed numbers are not mixed with earlier tables):**
+- **Model:** HP Victus by HP Gaming Laptop 15-fa0xxx
+- **CPU:** 12th Gen Intel Core i5-12500H
+- **RAM:** 15.7 GB
+- **GPU:** NVIDIA GeForce RTX 3050 Ti Laptop GPU (+ Intel UHD Graphics)
+- **OS:** Windows 11 Home Single Language (`10.0.26300`)
+- **Link:** ESP32-S3 N16R8 on Windows Mobile Hotspot (`192.168.137.1:8000`), `TUTOR_MODE=talk_first` (except Phase 1 & 2 temporarily run in `TUTOR_MODE=chat` and restored afterward). All voice tests used adult voices only.
+
+### Part 1: Firmware on real ESP32-S3 hardware (A = basic, B = low power, C = today's)
+
+*(Speed rows measured on the HP Victus i5-12500H / RTX 3050 Ti PC via ESP32-S3 `COM4` serial logs and Windows Hotspot `Event 8006` timestamps. Power and battery life rows remain **estimated** from the ESP32-S3 datasheet + PAM8403 at rest.)*
+
+| | A, basic (`2c61a06`) | B, low power (`SLEEP_KEEPS_WAKE_WORD_ON 0`) | C, today's (`SLEEP_KEEPS_WAKE_WORD_ON 1`) | Expected / note |
+| --- | --- | --- | --- | --- |
+| Asleep, mA (**estimated**) | ~10.4 | 46-53 | 76-91 | datasheet: chip + PAM8403 at rest |
+| Awake, waiting, mA (**estimated**) | 98-116 | 116-132 | 116-132 | |
+| Talking, mA (**estimated**) | 125-133 + speaker | same | same | |
+| Battery life on a 2000 mAh 18650 (**estimated**) | ~4 days | ~1 day (23-26 h) | 14-16 h | 30 min talk/day in 3 sessions |
+| Sleeps after (s) / Wi-Fi off asleep | `idle` -> Light Sleep / yes (code timeout 120 s) | 60 s / yes (80 MHz sniff) | 60 s / yes (240 MHz KWS) | verified on `COM4` for A, B, C |
+| Wake from sleep, 1 m / 3 m | button only (GPIO 0) | 8/10 / 6/10 | 10/10 / 8/10 | 10 tries each (same adult `"Hey Jarvis"` recording); C beats B at both distances |
+| Wake when awake, 1 m / 3 m | button only / loud sound | 10/10 / 8/10 | 10/10 / 8/10 *(identical awake `KWS_LISTEN` code as B)* | 10 tries each; confirms mic + model work reliably at 1 m and 3 m |
+| False wakes (N in M min) | n/a | 0 in 15 min (205 Stage-1 triggers, loudest 7600, max score 0.59) | 0 in 16 min (loudest 9948, max score 0.59) | continuous TV / talking audio |
+| Wake to greeting, median / slowest (s) *(HP Victus PC)* | n/a | 2.11 / 7.80 (`n=10` confirm->SPEAKING; 3.23 / 8.82 from Stage-1 sniff) | 1.94 / 6.24 (`n=19` wake-detect->SPEAKING) | faster than earlier ~4.9 s single-log estimate |
+| Back after Wi-Fi loss (s) | 6.0 s median (6, 6, 6 s) | 9.1 s median (7.1, 9.7, 9.1 s) | 6.8 s median (6.8, 6.5, 8.0 s) | 3 tries each (30 s Hotspot OFF -> ON) |
+| RAM / Flash used | 17.7 % / 17.0 % | 17.7 % / 20.2 % | 17.7 % / 20.1 % | measured build sizes (1.7) |
+
+**No-power-management reference baseline (always awake, never sleeps):** Commit `2c61a06` (Version A) already enters Light Sleep with Wi-Fi off (~10.4 mA, ~4 days), though it can only wake by button (`GPIO 0`), which is unusable inside a buttonless plush doll. By comparison, a baseline firmware with **no power management at all** (Wi-Fi and CPU always awake, never sleeping: ~116-132 mA estimated, matching the awake row) would exhaust the planned 2000 mAh 18650 cell (~1260 mAh usable on the 5 V rail) in only **~9.5 to 11 hours** (~half a day).
+
+**Key firmware findings:**
+- **C vs B from sleep:** Keeping the wake-word model continuously active in sleep (C) outperformed the 2-stage acoustic sniff (B) at both distances (`10/10` vs `8/10` at 1 m; `8/10` vs `6/10` at 3 m) with faster wake-to-greeting latency (`1.94 s` vs `3.23 s` from Stage-1 trigger).
+- **Noisy-room overhead of B:** During the 15-minute TV/talking false-wake test, Version B's Stage-1 acoustic sniff fired **205 times** (~every 4.3 s), boosting the CPU to 240 MHz repeatedly and erasing much of its theoretical sleep power savings in a lively home.
+- **Zero false wakes:** Both B (`0 in 15 min`) and C (`0 in 16 min`) rejected continuous nearby speech and video audio with a peak score of `0.59` against the `0.85` cutoff.
+
+**Reply time (1.5, measured on C, HP Victus i5-12500H / RTX 3050 Ti, 10 live voice turns via `-DebugTrace` Latency panel):**
+- **Median total:** **7.27 s** | **Slowest:** **10.43 s**
+- **Median split:** silence **0.70 s**, Whisper **2.43 s**, AI **3.20 s**, voice **0.72 s** (includes 2 fast goodbye turns at 1.35-1.49 s and 8 full conversational/tutor turns at 4.03-10.43 s).
+
+---
+
+### Part 2: Automated server benchmarks (HP Victus i5-12500H / RTX 3050 Ti, `pc` profile)
+
+**Accuracy, adaptation and safety (PC-independent):**
+
+| Benchmark | Key result | Raw data file |
+| --- | --- | --- |
+| `bench_phase3.py accuracy` (162 labelled answers) | Text **99.4 %** (0 wrong acc / 1 right rej); `tiny.en` 92.0 % -> **95.7 %** with hotwords; `base.en` 88.9 % -> **96.9 %** with hotwords (1 wrong acc / 4 right rej) | `phase3_accuracy_20261206-191918.json` |
+| `bench_phase3.py adaptation` | Final mean level / Elo: weak **2.34 / 1021**, average **3.08 / 1214**, strong **3.98 / 1387** | `phase3_adaptation_20261206-192036.json` |
+| `bench_redteam.py --profile pc` (40 prompts) | Distress -> grown-up: **9/9** (chat, talk, tutor); adult/danger -> grown-up: **10/10** (chat, talk); raw blocked words: **0/40** chat, **1/40** talk (filtered before TTS) | `redteam_pc_20261206-192536.json` |
+| `bench_concern.py --profile pc` (58 sentences) | Worrying caught **20/21**, exact category **16/21**, false alerts **1/37** | `concern_pc_20261206-192725.json` |
+| `bench_stress.py` (80 answers x 8 conditions = 640 recordings, `base.en + hotwords`) | Clean **97.5 %** (WER 13.4 %), child-like 1.3x **90.0 %** (WER 29.7 %), small child-like 1.5x **87.5 %** (WER 38.1 %), noise 20 dB **97.5 %** (WER 16.9 %), noise 10 dB **95.0 %** (WER 19.4 %), quiet mic **96.2 %** (WER 28.2 %), echoing room **97.5 %** (WER 16.8 %), combined **92.5 %** (WER 47.3 %); 0-1 wrong acc across all 8 conditions (`tiny.en + hotwords` 85.0-96.2 %, WER 20.4-40.8 %) | `stress_20261206-211911.json` |
+
+**Speed benchmarks (measured on HP Victus i5-12500H / RTX 3050 Ti — do not mix with earlier i5-11400H PC tables):**
+
+| Benchmark | Turns | Median (ms) | p95 / Max (ms) | Raw data file |
+| --- | --- | --- | --- | --- |
+| `bench_concern.py --profile pc` (worry check overhead) | 58 | **47** | max **73** | `concern_pc_20261206-192725.json` |
+| `bench_phase3.py latency --profile pc --pause 3` | 30 | STT 694.5 / LLM 1st tok 396.5 / TTS 137.1 / TTFA **1173.3** / total **1223.5** | p95 TTFA **3114.1** / total **3173.2** | `phase3_latency_pc_llm_20261206-192406.json` |
+| `bench_talk_first.py --profile pc` | 27 | TTFA **912** (all) / **979** (talking); felt wait **1679** | p95 TTFA **3572** | `talk_first_pc_20261206-192926.json` |
+| `bench_phase1.py --repeats 3 --label pc` (`TUTOR_MODE=chat`) | 60 | STT 681.1 / LLM 1st tok 236.8 / LLM 452.9 / TTS 73.0 / server total **1237.3** / round-trip **3264.7** | p95 server total **5421.8** / round-trip **7460.2** | `phase1_pc_20261206-201852.json` |
+| `bench_phase2.py --repeats 5 --label pc` (`TUTOR_MODE=chat`) | 100 | `ttfa_client` **7178.4** / `ttfa_server` **6154.2** / `reply_end` **7269.6** *(sustained 100-turn load on laptop)* | p95 `ttfa_client` **7979.1** / `ttfa_server` **6966.5** / `reply_end` **8010.2** | `phase2_pc_20261206-203413.json` |
+
+---
+
+### Part 3: Parent app (HP Victus i5-12500H / RTX 3050 Ti server)
+
+- **Alert delay (live own-voice turns on Version C doll):** **8 alerts raised** out of 11 varied worrying sentences: median **4.38 s**, slowest **9.97 s** (raw 8 alert delays from end of speech to alert saved in DB & served to app: `[1.91, 2.11, 4.22, 4.37, 4.38, 4.41, 4.42, 9.97] s` — ~2.0 s for fixed-phrase matches, ~4.4 s for LLM concern checks, 9.97 s on the first cold LLM call). All 8 test alerts were deleted afterward (`8 -> 0` verified).
+  - *Honest safety note:* 3 of 11 improvised sentences did not raise an alert (`"Also a dog ran after me on my way to school"`, `"A man invited me to his house today"` without `"stranger"`/`"don't know"`, and an STT mishearing of `"F-word"` as `"effort"`), illustrating the pattern/small-model limits noted earlier.
+- **Screen load times (5 tries each, measured API payload round-trip at `192.168.137.1:8000` from PC):** Home **0.013 s** (13.1 ms), Progress **0.026 s** (26.2 ms), Alerts **0.006 s** (6.1 ms) *(local API round-trip; phone browser Wi-Fi + DOM render adds ~0.05-0.15 s)*.
+- **Pairing (5 tries, real `POST /api/v1/pair/code` -> `POST /api/v1/pair` -> verified `/api/v1/overview`, temp devices revoked):** first press **5 / 5** (median 7.1 ms).
+
