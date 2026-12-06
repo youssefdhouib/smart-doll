@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 215" width="760" height="215" font-family="Segoe UI, Arial, sans-serif">
+<line x1="250.0" y1="20.0" x2="250.0" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="250.0" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">0 s</text>
+<line x1="308.8" y1="20.0" x2="308.8" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="308.8" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">1 s</text>
+<line x1="367.5" y1="20.0" x2="367.5" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="367.5" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">2 s</text>
+<line x1="426.2" y1="20.0" x2="426.2" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="426.2" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">3 s</text>
+<line x1="485.0" y1="20.0" x2="485.0" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="485.0" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">4 s</text>
+<line x1="543.8" y1="20.0" x2="543.8" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="543.8" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">5 s</text>
+<line x1="602.5" y1="20.0" x2="602.5" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="602.5" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">6 s</text>
+<line x1="661.2" y1="20.0" x2="661.2" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="661.2" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">7 s</text>
+<line x1="720.0" y1="20.0" x2="720.0" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="720.0" y="155.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">8 s</text>
+<line x1="426.2" y1="15.0" x2="426.2" y2="140.0" stroke="#e9a23b" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="430.2" y="24.0" font-size="10.5" fill="#b9741a" text-anchor="start" font-weight="normal">objectif 3 s</text>
+<text x="240.0" y="57.0" font-size="11.5" fill="#1d2433" text-anchor="end" font-weight="600">Banc de test serveur (médiane, 30 tours)</text>
+<rect x="250.0" y="38.0" width="0.0" height="28.0" rx="0" fill="#e9a23b" fill-opacity="1.0"/>
+<rect x="250.0" y="38.0" width="40.8" height="28.0" rx="0" fill="#2b4cc4" fill-opacity="1.0"/>
+<text x="270.4" y="57.0" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="600">0,69</text>
+<rect x="290.8" y="38.0" width="23.3" height="28.0" rx="0" fill="#d6336c" fill-opacity="1.0"/>
+<rect x="314.1" y="38.0" width="8.1" height="28.0" rx="0" fill="#0f8f7e" fill-opacity="1.0"/>
+<text x="324.9" y="57.0" font-size="12" fill="#1d2433" text-anchor="start" font-weight="700">1,17 s</text>
+<text x="240.0" y="109.0" font-size="11.5" fill="#1d2433" text-anchor="end" font-weight="600">Poupée réelle, en direct (médiane, 10 tours)</text>
+<rect x="250.0" y="90.0" width="41.1" height="28.0" rx="0" fill="#e9a23b" fill-opacity="1.0"/>
+<text x="270.6" y="109.0" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="600">0,70</text>
+<rect x="291.1" y="90.0" width="142.8" height="28.0" rx="0" fill="#2b4cc4" fill-opacity="1.0"/>
+<text x="362.5" y="109.0" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="600">2,43</text>
+<rect x="433.9" y="90.0" width="188.0" height="28.0" rx="0" fill="#d6336c" fill-opacity="1.0"/>
+<text x="527.9" y="109.0" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="600">3,20</text>
+<rect x="621.9" y="90.0" width="42.3" height="28.0" rx="0" fill="#0f8f7e" fill-opacity="1.0"/>
+<text x="643.0" y="109.0" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="600">0,72</text>
+<text x="683.1" y="109.0" font-size="12" fill="#1d2433" text-anchor="start" font-weight="700">7,27 s</text>
+<rect x="250.0" y="176.0" width="12.0" height="12.0" rx="3" fill="#e9a23b" fill-opacity="1.0"/>
+<text x="267.0" y="186.0" font-size="11.5" fill="#5b6474" text-anchor="start" font-weight="normal">Silence de fin de phrase</text>
+<rect x="432.4" y="176.0" width="12.0" height="12.0" rx="3" fill="#2b4cc4" fill-opacity="1.0"/>
+<text x="449.4" y="186.0" font-size="11.5" fill="#5b6474" text-anchor="start" font-weight="normal">Whisper</text>
+<rect x="502.6" y="176.0" width="12.0" height="12.0" rx="3" fill="#d6336c" fill-opacity="1.0"/>
+<text x="519.6" y="186.0" font-size="11.5" fill="#5b6474" text-anchor="start" font-weight="normal">IA</text>
+<rect x="539.8" y="176.0" width="12.0" height="12.0" rx="3" fill="#0f8f7e" fill-opacity="1.0"/>
+<text x="556.8" y="186.0" font-size="11.5" fill="#5b6474" text-anchor="start" font-weight="normal">Voix</text>
+<text x="20.0" y="208.0" font-size="10.5" fill="#5b6474" text-anchor="start" font-weight="normal" font-style="italic">Le banc de test part de la fin de l&#x27;audio (sans les 0,7 s d&#x27;attente du silence) ; la poupée inclut le Wi-Fi et l&#x27;attente du silence.</text>
+</svg>

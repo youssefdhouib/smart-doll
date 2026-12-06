@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" width="900" height="330" font-family="Segoe UI, Arial, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker><marker id="ac0392b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>
+<rect x="20" y="110" width="150" height="90" rx="10" fill="#fdeef3" stroke="#d6336c" stroke-width="1.6"/>
+<text x="95.0" y="144.2" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Voix de l&#x27;enfant</text>
+<text x="95.0" y="163.5" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">arrive en flux</text>
+<text x="95.0" y="178.5" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">par le Wi-Fi local</text>
+<rect x="220" y="110" width="170" height="90" rx="10" fill="#eef2fd" stroke="#2b4cc4" stroke-width="1.6"/>
+<text x="305.0" y="144.2" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Compréhension</text>
+<text x="305.0" y="163.5" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">Whisper → texte</text>
+<text x="305.0" y="178.5" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">en mémoire seulement</text>
+<path d="M 170.0 155.0 L 220.0 155.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="450" y="20" width="420" height="80" rx="10" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="660.0" y="56.8" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Jeté (jamais écrit sur disque)</text>
+<text x="660.0" y="76.0" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">voix et mots de la conversation normale et du jeu</text>
+<rect x="450" y="120" width="420" height="80" rx="10" fill="#e7f5f2" stroke="#0f8f7e" stroke-width="1.6"/>
+<text x="660.0" y="149.2" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Gardé dans SQLite (sur le PC)</text>
+<text x="660.0" y="168.5" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">résultats du jeu (juste / faux, niveau), temps de jeu,</text>
+<text x="660.0" y="183.5" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">prénom, réglages du parent</text>
+<rect x="450" y="220" width="420" height="90" rx="10" fill="#fde9e9" stroke="#c0392b" stroke-width="1.6"/>
+<text x="660.0" y="246.8" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Alerte seulement (30 jours max)</text>
+<text x="660.0" y="266.0" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">catégorie, heure, phrase comprise, réponse de la poupée,</text>
+<text x="660.0" y="281.0" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">enregistrement de cette phrase (WAV, ALERT_AUDIO)</text>
+<text x="660.0" y="296.0" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">supprimable à tout moment par le parent</text>
+<path d="M 390.0 140.0 L 450.0 60.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<path d="M 390.0 155.0 L 450.0 160.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<path d="M 390.0 170.0 L 450.0 260.0" fill="none" stroke="#c0392b" stroke-width="1.7" marker-end="url(#ac0392b)"/>
+<rect x="20" y="235" width="370" height="75" rx="10" fill="#ffffff" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="205.0" y="262.2" font-size="12" fill="#1d2433" text-anchor="middle" font-weight="700">Accès</text>
+<text x="205.0" y="280.5" font-size="10.3" fill="#5b6474" text-anchor="middle" font-weight="normal">poupée : jeton DOLL_TOKEN · parent : jeton par téléphone</text>
+<text x="205.0" y="294.8" font-size="10.3" fill="#5b6474" text-anchor="middle" font-weight="normal">(code à 6 chiffres, seul un hachage SHA-256 est stocké)</text>
+</svg>

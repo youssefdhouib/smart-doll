@@ -830,3 +830,29 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 
 **Files.** `benchmarks/results/results.md`, `benchmarks/results/*20261206*.{json,csv}`, `docs/devlog.md`.
 
+
+## Step 31: Final report, first full draft (PDF, in French)  (2026-12-07)
+
+**Asked.** Write the final project report the professor wants: a PDF covering the architecture, the design choices and why they were made, the build steps, the tests and results, and a short "sécurité et vie privée" part. The user chose **French** and a **PDF**, with diagrams and infographics, and gave the team (Mohamed Mahdi Frikha, Youssef Dhouib, Sadak Mefteh, group TD1), a build photo and a short video to take pictures from.
+
+**Result.** `docs/report/Rapport-Smart-Doll-TD1.pdf` (34 pages): cover, abstract with 8 key figures, table of contents, then 9 chapters (introduction, architecture, hardware, justified choices, build steps, tests and results, security and privacy, limits and next steps, conclusion) and annexes (install, versions, detailed tables, consent note, deliverables). It has 9 charts, 8 diagrams and 12 pictures (the build photo, 2 frames from the user's video, 3 frames from the demo video, 6 screens of the parent app).
+
+**How it is built** (all in the repo, nothing to install beyond Chrome and Git for Windows):
+- `docs/report/tools/make_charts.py`: draws the charts as SVG straight from the JSON files in `benchmarks/results/`. The few numbers that exist only in `results.md` (hardware wake rates, the live 7.27 s split, alert delays, red-team before/after) are written in the script, each with a comment saying which table they come from.
+- `docs/report/tools/make_diagrams.py`: the architecture, turn sequence, wiring, firmware states, server, tutor pipeline, roadmap and privacy diagrams.
+- `docs/report/tools/build_pdf.py`: renders `src/rapport.html` + `src/style.css` with headless Chrome, in two passes. The first pass finds each heading's page with `pdftotext`, which fills in the table of contents.
+- Rebuild: `py -3 docs/report/tools/make_charts.py`, then `make_diagrams.py`, then `build_pdf.py`.
+
+**Rules kept.**
+- Every number in the text was checked against `benchmarks/results/`. A script found every decimal in the text in a results file, or traced it to a JSON value given in ms.
+- Power and battery figures are tagged **estimated** (datasheet, no meter).
+- Each measurement says which PC it ran on: PC1 is the i5-11400H / RTX 3050 (earlier runs); PC2 is the HP Victus i5-12500H / RTX 3050 Ti (2026-12-06).
+- The report says plainly that:
+  - the live reply time on the doll (7.27 s median) misses the 3 s target;
+  - the PAM8403 went silent on the teammate's breadboard during the 2026-12-06 tests, so "wake to greeting" there means the switch to SPEAKING, not sound heard;
+  - the PC2 phase 1/2 server times have no established cause and are given in the annex without comparison.
+- No secrets, tokens or children's recordings anywhere. The app screenshots use the demo's test name.
+
+**Still to fill in by the team** (marked in red on the cover): module name, teacher's name, school. The split of roles A/B/C was inferred from the git history (Mohamed Mahdi: firmware and the 06/12 hardware tests; Youssef: server, AI, safety and the parent web app; Sadak: phone tests of the app, question content, report assembly) and needs to be confirmed. The edited demo video is 3 min 39 s, longer than the 2-3 min asked.
+
+**Files.** `docs/report/**` (sources, tools, generated SVGs and pictures, the PDF), `docs/devlog.md`.

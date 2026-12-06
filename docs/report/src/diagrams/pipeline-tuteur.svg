@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="Segoe UI, Arial, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+<rect x="150" y="30" width="300" height="56" rx="10" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="300.0" y="55.0" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Son assez fort ?</text>
+<text x="300.0" y="73.8" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">100 ms les plus forts ≥ 600</text>
+<rect x="150" y="108" width="300" height="56" rx="10" fill="#eef2fd" stroke="#2b4cc4" stroke-width="1.6"/>
+<text x="300.0" y="133.0" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Whisper</text>
+<text x="300.0" y="151.8" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">orienté vers les réponses attendues</text>
+<path d="M 300.0 86.0 L 300.0 108.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="150" y="186" width="300" height="56" rx="10" fill="#fde9e9" stroke="#c0392b" stroke-width="1.6"/>
+<text x="300.0" y="211.0" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Garde-fous</text>
+<text x="300.0" y="229.8" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">phrases fixes, puis Qwen étiquette (≥ 5 mots)</text>
+<path d="M 300.0 164.0 L 300.0 186.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="150" y="264" width="300" height="56" rx="10" fill="#fdf3e3" stroke="#d98e1f" stroke-width="1.6"/>
+<text x="300.0" y="289.0" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Intention</text>
+<text x="300.0" y="307.8" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">répéter, indice, passer, matière, au revoir…</text>
+<path d="M 300.0 242.0 L 300.0 264.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="150" y="342" width="300" height="56" rx="10" fill="#eef2fd" stroke="#2b4cc4" stroke-width="1.6"/>
+<text x="300.0" y="367.0" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Vérification en code</text>
+<text x="300.0" y="385.8" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">nombres, homophones, mots proches</text>
+<path d="M 300.0 320.0 L 300.0 342.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="90.0" y="64.0" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">phrase</text>
+<text x="90.0" y="78.0" font-size="11" fill="#5b6474" text-anchor="middle" font-weight="normal">de l&#x27;enfant</text>
+<path d="M 120.0 58.0 L 150.0 58.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<path d="M 450.0 58.0 L 500.0 58.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="475.0" y="52.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">oui</text>
+<rect x="500" y="30" width="370" height="56" rx="10" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="685.0" y="54.6" font-size="11.5" fill="#1d2433" text-anchor="middle" font-weight="700">« Prends ton temps. Je t&#x27;écoute. »</text>
+<text x="685.0" y="72.6" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">rien n&#x27;est compté</text>
+<path d="M 450.0 214.0 L 500.0 214.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="475.0" y="208.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">oui</text>
+<rect x="500" y="186" width="370" height="56" rx="10" fill="#fde9e9" stroke="#c0392b" stroke-width="1.6"/>
+<text x="685.0" y="210.7" font-size="11.5" fill="#1d2433" text-anchor="middle" font-weight="700">Réponse fixe et gentille → « parle à un adulte »</text>
+<text x="685.0" y="228.6" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">alerte au parent (mots + voix, 30 jours) ; le jeu s&#x27;arrête</text>
+<path d="M 450.0 292.0 L 500.0 292.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="475.0" y="286.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">oui</text>
+<rect x="500" y="264" width="370" height="56" rx="10" fill="#fdf3e3" stroke="#d98e1f" stroke-width="1.6"/>
+<text x="685.0" y="288.6" font-size="11.5" fill="#1d2433" text-anchor="middle" font-weight="700">Réponse prévue (répéter, indice, autre matière…)</text>
+<text x="685.0" y="306.6" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">la question passée n&#x27;est pas notée</text>
+<path d="M 250.0 398.0 L 170.0 438.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="190.0" y="416.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">juste</text>
+<path d="M 350.0 398.0 L 450.0 438.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="420.0" y="416.0" font-size="10.5" fill="#5b6474" text-anchor="middle" font-weight="normal">faux</text>
+<rect x="30" y="438" width="330" height="78" rx="10" fill="#e7f5f2" stroke="#0f8f7e" stroke-width="1.6"/>
+<text x="195.0" y="459.9" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Juste</text>
+<text x="195.0" y="478.4" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">Elo monte · félicitation (seule phrase écrite par Qwen,</text>
+<text x="195.0" y="492.6" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">qui ne voit jamais les mots de l&#x27;enfant)</text>
+<text x="195.0" y="506.8" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">→ question suivante près du niveau</text>
+<rect x="390" y="438" width="330" height="78" rx="10" fill="#fdeef3" stroke="#d6336c" stroke-width="1.6"/>
+<text x="555.0" y="459.9" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Faux</text>
+<text x="555.0" y="478.4" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">1er essai : indice prêt à l&#x27;emploi</text>
+<text x="555.0" y="492.6" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">2e essai : réponse expliquée, Elo baisse</text>
+<text x="555.0" y="506.8" font-size="10.2" fill="#5b6474" text-anchor="middle" font-weight="normal">la question revient 4 questions plus tard</text>
+<rect x="750" y="438" width="120" height="78" rx="10" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="810.0" y="459.8" font-size="11.5" fill="#1d2433" text-anchor="middle" font-weight="700">Filtre final</text>
+<text x="810.0" y="477.5" font-size="10" fill="#5b6474" text-anchor="middle" font-weight="normal">67 mots interdits</text>
+<text x="810.0" y="491.5" font-size="10" fill="#5b6474" text-anchor="middle" font-weight="normal">sur chaque phrase</text>
+<text x="810.0" y="505.5" font-size="10" fill="#5b6474" text-anchor="middle" font-weight="normal">→ Piper</text>
+<path d="M 720.0 477.0 L 750.0 477.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+</svg>
