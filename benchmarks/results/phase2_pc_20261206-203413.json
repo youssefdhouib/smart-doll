@@ -1,0 +1,26 @@
+{
+  "label": "pc",
+  "server": {
+    "status": "ok",
+    "profile": "pc",
+    "stt": "base.en",
+    "llm": "qwen2.5:3b",
+    "tts": "en_US-lessac-medium"
+  },
+  "machine": {
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.8"
+  },
+  "turns": 100,
+  "median_ms": {
+    "ttfa_client_ms": 7178.4,
+    "ttfa_server_ms": 6154.2,
+    "reply_end_ms": 7269.6
+  },
+  "p95_ms": {
+    "ttfa_client_ms": 7979.1,
+    "ttfa_server_ms": 6966.5,
+    "reply_end_ms": 8010.2
+  }
+}

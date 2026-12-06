@@ -1,0 +1,189 @@
+{
+  "answers": 80,
+  "conditions": [
+    "clean (as recorded)",
+    "child-like (pitch x1.3)",
+    "small child-like (pitch x1.5, slower)",
+    "noise 20 dB",
+    "noise 10 dB",
+    "quiet microphone (x0.1)",
+    "echoing room",
+    "child-like + noise 15 dB + quiet"
+  ],
+  "results": {
+    "tiny.en + hotwords": {
+      "clean (as recorded)": {
+        "recordings": 80,
+        "accuracy_pct": 95.0,
+        "wrong_accepted": 2,
+        "right_rejected": 2,
+        "mean_wer_pct": 22.9
+      },
+      "child-like (pitch x1.3)": {
+        "recordings": 80,
+        "accuracy_pct": 88.8,
+        "wrong_accepted": 3,
+        "right_rejected": 6,
+        "mean_wer_pct": 32.2
+      },
+      "small child-like (pitch x1.5, slower)": {
+        "recordings": 80,
+        "accuracy_pct": 88.8,
+        "wrong_accepted": 2,
+        "right_rejected": 7,
+        "mean_wer_pct": 40.8
+      },
+      "noise 20 dB": {
+        "recordings": 80,
+        "accuracy_pct": 96.2,
+        "wrong_accepted": 0,
+        "right_rejected": 3,
+        "mean_wer_pct": 27.2
+      },
+      "noise 10 dB": {
+        "recordings": 80,
+        "accuracy_pct": 85.0,
+        "wrong_accepted": 2,
+        "right_rejected": 10,
+        "mean_wer_pct": 39.7
+      },
+      "quiet microphone (x0.1)": {
+        "recordings": 80,
+        "accuracy_pct": 95.0,
+        "wrong_accepted": 2,
+        "right_rejected": 2,
+        "mean_wer_pct": 20.4
+      },
+      "echoing room": {
+        "recordings": 80,
+        "accuracy_pct": 93.8,
+        "wrong_accepted": 2,
+        "right_rejected": 3,
+        "mean_wer_pct": 21.9
+      },
+      "child-like + noise 15 dB + quiet": {
+        "recordings": 80,
+        "accuracy_pct": 91.2,
+        "wrong_accepted": 2,
+        "right_rejected": 5,
+        "mean_wer_pct": 39.6
+      }
+    },
+    "base.en": {
+      "clean (as recorded)": {
+        "recordings": 80,
+        "accuracy_pct": 93.8,
+        "wrong_accepted": 0,
+        "right_rejected": 5,
+        "mean_wer_pct": 21.6
+      },
+      "child-like (pitch x1.3)": {
+        "recordings": 80,
+        "accuracy_pct": 85.0,
+        "wrong_accepted": 0,
+        "right_rejected": 12,
+        "mean_wer_pct": 38.0
+      },
+      "small child-like (pitch x1.5, slower)": {
+        "recordings": 80,
+        "accuracy_pct": 80.0,
+        "wrong_accepted": 2,
+        "right_rejected": 14,
+        "mean_wer_pct": 48.7
+      },
+      "noise 20 dB": {
+        "recordings": 80,
+        "accuracy_pct": 92.5,
+        "wrong_accepted": 0,
+        "right_rejected": 6,
+        "mean_wer_pct": 25.3
+      },
+      "noise 10 dB": {
+        "recordings": 80,
+        "accuracy_pct": 82.5,
+        "wrong_accepted": 0,
+        "right_rejected": 14,
+        "mean_wer_pct": 35.9
+      },
+      "quiet microphone (x0.1)": {
+        "recordings": 80,
+        "accuracy_pct": 95.0,
+        "wrong_accepted": 0,
+        "right_rejected": 4,
+        "mean_wer_pct": 21.3
+      },
+      "echoing room": {
+        "recordings": 80,
+        "accuracy_pct": 91.2,
+        "wrong_accepted": 1,
+        "right_rejected": 6,
+        "mean_wer_pct": 20.6
+      },
+      "child-like + noise 15 dB + quiet": {
+        "recordings": 80,
+        "accuracy_pct": 80.0,
+        "wrong_accepted": 0,
+        "right_rejected": 16,
+        "mean_wer_pct": 59.4
+      }
+    },
+    "base.en + hotwords": {
+      "clean (as recorded)": {
+        "recordings": 80,
+        "accuracy_pct": 97.5,
+        "wrong_accepted": 1,
+        "right_rejected": 1,
+        "mean_wer_pct": 13.4
+      },
+      "child-like (pitch x1.3)": {
+        "recordings": 80,
+        "accuracy_pct": 90.0,
+        "wrong_accepted": 0,
+        "right_rejected": 8,
+        "mean_wer_pct": 29.7
+      },
+      "small child-like (pitch x1.5, slower)": {
+        "recordings": 80,
+        "accuracy_pct": 87.5,
+        "wrong_accepted": 1,
+        "right_rejected": 9,
+        "mean_wer_pct": 38.1
+      },
+      "noise 20 dB": {
+        "recordings": 80,
+        "accuracy_pct": 97.5,
+        "wrong_accepted": 1,
+        "right_rejected": 1,
+        "mean_wer_pct": 16.9
+      },
+      "noise 10 dB": {
+        "recordings": 80,
+        "accuracy_pct": 95.0,
+        "wrong_accepted": 0,
+        "right_rejected": 4,
+        "mean_wer_pct": 19.4
+      },
+      "quiet microphone (x0.1)": {
+        "recordings": 80,
+        "accuracy_pct": 96.2,
+        "wrong_accepted": 1,
+        "right_rejected": 2,
+        "mean_wer_pct": 28.2
+      },
+      "echoing room": {
+        "recordings": 80,
+        "accuracy_pct": 97.5,
+        "wrong_accepted": 1,
+        "right_rejected": 1,
+        "mean_wer_pct": 16.8
+      },
+      "child-like + noise 15 dB + quiet": {
+        "recordings": 80,
+        "accuracy_pct": 92.5,
+        "wrong_accepted": 0,
+        "right_rejected": 6,
+        "mean_wer_pct": 47.3
+      }
+    }
+  }
+}

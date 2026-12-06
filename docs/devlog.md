@@ -798,3 +798,23 @@ Not measured; the microphone, amplifier and LEDs are left out (same in all three
 **Follow-up 4 (same day): the PAM8403 in the wiring doc, and the three versions checked.** The user confirmed the doll's amplifier is a PAM8403 board, driving a speaker taken from an old doll. `docs/wiring-esp32s3.md` now shows it (GPIO 6 PDM -> 1 kΩ + 10 nF -> PAM8403 L IN, VCC on 5 V, speaker on L+ / L-), with a warning never to tie a bridged minus output to ground, and the ~10 mA it draws even asleep. `firmware/README.md` and the comment in `config.h` say the same (the mode keeps its old name `MODE_PDM_ANALOG_LM386`, no code change). To be sure the teammate can run the guide, A (`2c61a06`), B (flag 0) and C were built from scratch copies: all three build, A with espressif32 9.0.0 and B/C with the pinned 8.0.0, and all use the doll's current pins. Program size (measured): RAM 17.7 % for all three; Flash 17.0 % (A), 20.2 % (B), 20.1 % (C), the wake-word model adding about 200 KB. Added to `results.md` and to the guide, where step 1.7 is now done. Found: A prints its log on the board's native USB port, not the UART port; the guide says so.
 
 **Follow-up 5 (same day): "Start here" in the benchmark guide.** The teammate already has an older copy of the project, so the guide now opens with how to update it (`git stash` if needed, `git pull origin main`, reinstall the server packages, check the two secret files and `SERVER_HOST`), that pushing needs collaborator access, and the exact prompt to paste into Antigravity's agent (follow the guide in order, never print or commit the secrets, ask for every physical step, own voice only, results on a branch `benchmarks/measured-results` with a pull request, never on main).
+
+---
+
+## Step 29: Full measured benchmark suite on real hardware and second PC  (2026-12-06)
+
+**Goal.** Execute `docs/benchmark-guide.md` end-to-end (Part 1 real ESP32-S3 firmware A/B/C, Part 2 all 9 automated server benchmarks, Part 3 parent app alert delay / screen load / pairing) on a second test machine (HP Victus 15-fa0xxx, i5-12500H, 15.7 GB RAM, RTX 3050 Ti, Windows 11) and publish measured numbers in `benchmarks/results/results.md`.
+
+**What was done.**
+- **Part 1 (Firmware A, B, C on ESP32-S3 N16R8):** Flashed and measured Version C (`main` `58ddd6a`, `SLEEP_KEEPS_WAKE_WORD_ON 1`), Version B (`SLEEP_KEEPS_WAKE_WORD_ON 0`), and Version A (`2c61a06` via temporary worktree, removed afterward), then restored `SLEEP_KEEPS_WAKE_WORD_ON 1` and reflashed clean Version C.
+  - Sleep & Wi-Fi off verified on `COM4` for all three (A Light Sleep on `idle` / 120 s code timeout; B and C 60 s).
+  - Wake from sleep (standardized adult `"Hey Jarvis"` recording): C beat B at both distances (`10/10` vs `8/10` at 1 m; `8/10` vs `6/10` at 3 m). Awake `KWS_LISTEN` (identical code on B and C) hit `10/10` (1 m) and `8/10` (3 m).
+  - False wakes: `0 in 16 min` (C) and `0 in 15 min` (B) under continuous TV/talking audio (B triggered Stage-1 sniff 205 times in 15 min, repeatedly boosting to 240 MHz).
+  - Wake to greeting: C median **1.94 s** / slowest **6.24 s** (`n=19`); B median **2.11 s** / slowest **7.80 s** from Stage-2 confirm (`3.23 / 8.82 s` from Stage-1 sniff, `n=10`).
+  - Reply time (1.5, 10 live turns on C via `-DebugTrace`): median **7.27 s** / slowest **10.43 s**.
+  - Wi-Fi loss reconnect (3 tries each, Hotspot `Event 8006` -> WS connected): A **6.0 s**, B **9.1 s**, C **6.8 s**.
+- **Part 2 (All 9 server scripts, `pc` profile on HP Victus):** `phase3_accuracy` (text 99.4 %, `base.en+hotwords` 96.9 %), `phase3_adaptation` (weak 2.34 / avg 3.08 / strong 3.98), `phase3_latency` (median TTFA 1173.3 ms), `redteam` (distress 9/9, adult 10/10), `concern` (20/21 caught, 16/21 exact, 1/37 false, median 47 ms), `talk_first` (median TTFA 912 ms all / 979 ms talking), `stress` (installed `Gyan.FFmpeg` 9.1; `base.en+hotwords` 87.5-97.5 % across 8 conditions), plus `phase1` (60 turns, 1237.3 ms server total) and `phase2` (100 turns, 6154.2 ms server / 7178.4 ms client under sustained laptop load) run temporarily in `TUTOR_MODE=chat` and restored to `talk_first`.
+- **Part 3 (Parent App):** Live own-voice alert test raised 8 alerts out of 11 varied worrying turns (median **4.38 s**, slowest **9.97 s**; 3 subtle/misheard turns missed; all 8 test alerts deleted afterward). API screen loads (5x each on `192.168.137.1:8000`): Home 13.1 ms, Progress 26.2 ms, Alerts 6.1 ms. Pairing: **5/5** first-press success (temp devices revoked).
+
+**Files.** `benchmarks/results/results.md`, `benchmarks/results/*20261206*.{json,csv}`, `docs/devlog.md`.
+
