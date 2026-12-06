@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" font-family="Palatino Linotype, Book Antiqua, Palatino, serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+<rect x="40" y="160" width="180" height="64" rx="10" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="130.0" y="182.5" font-size="13" fill="#141414" text-anchor="middle" font-weight="700">Veille</text>
+<text x="130.0" y="201.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">Wi-Fi coupé · mot d&#x27;éveil actif</text>
+<text x="130.0" y="215.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">SLEEPING</text>
+<rect x="200" y="50" width="180" height="64" rx="10" fill="#f6f1e7" stroke="#a8762a" stroke-width="1.6"/>
+<text x="290.0" y="72.5" font-size="13" fill="#141414" text-anchor="middle" font-weight="700">Connexion</text>
+<text x="290.0" y="91.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">Wi-Fi, /health, WebSocket</text>
+<text x="290.0" y="105.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">CONNECTING</text>
+<rect x="470" y="50" width="180" height="64" rx="10" fill="#eef1f5" stroke="#1f3a5f" stroke-width="1.6"/>
+<text x="560.0" y="72.5" font-size="13" fill="#141414" text-anchor="middle" font-weight="700">Salutation</text>
+<text x="560.0" y="91.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">envoie start, attend la voix</text>
+<text x="560.0" y="105.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">WAIT_GREETING</text>
+<rect x="680" y="160" width="180" height="64" rx="10" fill="#edf3ef" stroke="#2f6b4f" stroke-width="1.6"/>
+<text x="770.0" y="182.5" font-size="13" fill="#141414" text-anchor="middle" font-weight="700">Parle</text>
+<text x="770.0" y="201.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">joue l&#x27;audio (LED verte)</text>
+<text x="770.0" y="215.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">SPEAKING</text>
+<rect x="470" y="270" width="180" height="64" rx="10" fill="#f5eeee" stroke="#8c2d2d" stroke-width="1.6"/>
+<text x="560.0" y="292.5" font-size="13" fill="#141414" text-anchor="middle" font-weight="700">Écoute</text>
+<text x="560.0" y="311.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">envoie le micro (LED rouge)</text>
+<text x="560.0" y="325.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">STREAMING</text>
+<rect x="200" y="270" width="180" height="64" rx="10" fill="#eef1f5" stroke="#1f3a5f" stroke-width="1.6"/>
+<text x="290.0" y="292.5" font-size="13" fill="#141414" text-anchor="middle" font-weight="700">Réfléchit</text>
+<text x="290.0" y="311.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">le serveur prépare (violet)</text>
+<text x="290.0" y="325.0" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">THINKING</text>
+<path d="M 130.0 160.0 L 130.0 82.0 L 200.0 82.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="118.0" y="72.0" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal">« Hey Jarvis »</text>
+<path d="M 380.0 82.0 L 470.0 82.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="425.0" y="75.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">connecté</text>
+<path d="M 650.0 82.0 L 770.0 82.0 L 770.0 160.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="745.0" y="72.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">reply_start</text>
+<path d="M 770.0 224.0 L 770.0 302.0 L 650.0 302.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="752.0" y="326.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">reply_end</text>
+<path d="M 470.0 302.0 L 380.0 302.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="425.0" y="295.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">fin de phrase</text>
+<path d="M 290.0 270.0 L 290.0 230.0 L 690.0 230.0 L 690.0 224.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="490.0" y="222.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">reply_start (réponse en flux)</text>
+<path d="M 200.0 302.0 L 130.0 302.0 L 130.0 224.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text x="160.0" y="345.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">idle (au revoir,</text>
+<text x="160.0" y="358.5" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">3 silences)</text>
+<text x="450.0" y="375.0" font-size="10.8" fill="#4a4f57" text-anchor="middle" font-weight="normal">Sans conversation pendant 60 s → veille. Code 4000 (autre connexion) → PARKED_REPLACED, réveil par « Hey Jarvis ».</text>
+<text x="450.0" y="392.0" font-size="10.8" fill="#4a4f57" text-anchor="middle" font-weight="normal">Une coupure Wi-Fi ramène à « Connexion » ; la leçon en cours est gardée par le serveur.</text>
+</svg>

@@ -888,3 +888,32 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 - The layout was checked chapter by chapter with single-chapter preview renders.
 
 **Files.** `docs/report/src/rapport.html`, `docs/report/src/style.css`, `docs/report/src/toc-pages.js`, `docs/report/Rapport-Smart-Doll-TD1.pdf`, `docs/devlog.md`.
+
+## Step 33: Academic edition of the final report  (2026-12-07)
+
+**Asked.** Keep the current report as it is, and make a second, professional academic version: an academic font and layout, a chapter on how the team worked (roles A/B/C, phases, benchmarking), every parent app screen shown large and clear, and all the results and alerts.
+
+**What was made.** A new source, `docs/report/src/rapport-academique.html`, built to `docs/report/Rapport-Smart-Doll-TD1-academique.pdf` (56 pages, French). The first version (`rapport.html`, `style.css`, `Rapport-Smart-Doll-TD1.pdf`) is unchanged.
+- **Layout** (`academic.css`): Palatino Linotype 11 pt, justified with hyphenation, classic title page, numbered chapters ("Chapitre N"), booktabs tables (no vertical lines), table captions above and figure captions below, one navy accent, running header and centred page number, French spacing (non-breaking spaces before « : ; ? », inside guillemets, between a number and its unit) and curly apostrophes.
+- **Front matter:** Résumé with keywords, English abstract, table of contents, list of figures (28), list of tables (24), list of abbreviations.
+- **New chapter 2, "Organisation et méthodologie du travail":** roles A/B/C, tools and rules (one repo, pull requests, devlog, tests, no secrets, no child voices), the 7 phases (roadmap figure, phases table with status, timeline from the devlog dates), and the evaluation method (same data every run, warm-up, median and p95, 3 s pauses, raw files kept, measured vs estimated), the two PCs, the 06/12 campaign as run from `docs/benchmark-guide.md`, and a table of the benchmark scripts.
+- **New chapter 7, "L'application parent":** the 20 screens taken from the app video (`docs/report/src/img/app/`, 470 × 960), one page per feature (home, progress, sessions and subject page, alerts, retention, Try the doll, phrases, settings, question bank, phones, diagnostics), two or three screens per figure at 70 or 51 mm wide, with sub-captions (a), (b), (c).
+- **Alerts:** chapter 9 now has its own section on the alert chain (fixed phrases, one-word label from the model, safe reply and the game stops, what is saved, what the parent sees, 30-day deletion, `ALERT_AUDIO`), linked to the alert screens and to the measured detection and delay (chapter 8).
+- **Results** (chapter 8): the 15 plan metrics as one table with status marks, the results beyond the plan, then speed, accuracy, adaptation, firmware A/B/C, estimated energy, alerts, app and tests, and a short discussion.
+- **Bibliography** of 15 real sources (Whisper, Qwen2.5 report, fog computing, TFLite Micro, Elo, datasheets, RGPD, COPPA...), cited in the text.
+
+**How it is built.** `py -3 docs/report/tools/build_pdf_academique.py`:
+- `academic_assets.py` copies the charts and diagrams to `src/academic/` with a quieter palette and a serif font. The numbers and drawings are unchanged; the LED colours in the wiring diagram are kept.
+- `academic.js` numbers figures and tables per chapter (4.1, 4.2...), fills cross-references from ids (so no number is typed by hand) and builds the contents and lists.
+- The page numbers come from a first rendering. In that pass every heading, figure and table gets an invisible `@@id@@` marker, and `pdftotext` finds the page of each one. All 115 were found. The second rendering has no markers.
+
+**Checked.**
+- No reference is left unresolved ("??") and no marker is left in the final PDF.
+- Both passes give 56 pages.
+- Every page was checked from rendered images: the title page fits on one page, there are no empty half pages in the app chapter, and long tables repeat their header.
+- Every number that is not in the first version is a section number, a date, a citation year, the English abstract's copy of a French figure, or a value read on an app screen. All other numbers are the ones already traced to `benchmarks/results/` in step 32.
+- The screens show only the test name "Doudi" and adults' test sentences, and no token.
+
+**Still to fill in by the team:** the placeholders on the title page (school, department, module, teacher's name).
+
+**Files.** `docs/report/src/rapport-academique.html`, `academic.css`, `academic.js`, `academic-pages.js`, `src/academic/` (charts and diagrams), `src/img/app/` (20 screens), `docs/report/tools/academic_assets.py`, `docs/report/tools/build_pdf_academique.py`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.

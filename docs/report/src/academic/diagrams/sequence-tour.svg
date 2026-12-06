@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" width="900" height="620" font-family="Palatino Linotype, Book Antiqua, Palatino, serif"><defs><marker id="a2b4cc4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f3a5f"/></marker><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker><marker id="ad6336c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c2d2d"/></marker></defs>
+<rect x="30" y="12" width="180" height="38" rx="10" fill="#f5eeee" stroke="#8c2d2d" stroke-width="1.6"/>
+<text x="120.0" y="35.0" font-size="12" fill="#141414" text-anchor="middle" font-weight="700">Poupée (ESP32-S3)</text>
+<line x1="120" y1="50" x2="120" y2="600" stroke="#c5cad6" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="270" y="12" width="180" height="38" rx="10" fill="#eef1f5" stroke="#1f3a5f" stroke-width="1.6"/>
+<text x="360.0" y="35.0" font-size="12" fill="#141414" text-anchor="middle" font-weight="700">api/ws.py</text>
+<line x1="360" y1="50" x2="360" y2="600" stroke="#c5cad6" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="470" y="12" width="180" height="38" rx="10" fill="#eef1f5" stroke="#1f3a5f" stroke-width="1.6"/>
+<text x="560.0" y="35.0" font-size="12" fill="#141414" text-anchor="middle" font-weight="700">Conversation + tuteur</text>
+<line x1="560" y1="50" x2="560" y2="600" stroke="#c5cad6" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="690" y="12" width="180" height="38" rx="10" fill="#eef1f5" stroke="#1f3a5f" stroke-width="1.6"/>
+<text x="780.0" y="35.0" font-size="12" fill="#141414" text-anchor="middle" font-weight="700">Whisper · Qwen · Piper</text>
+<line x1="780" y1="50" x2="780" y2="600" stroke="#c5cad6" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="20.0" y="59" width="200" height="26" rx="6" fill="#f6f1e7" stroke="#a8762a" stroke-width="1.6"/>
+<text x="120.0" y="77.0" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal">« Hey Jarvis » entendu → Wi-Fi</text>
+<path d="M 124.0 105.0 L 356.0 105.0" fill="none" stroke="#8c2d2d" stroke-width="1.7" marker-end="url(#ad6336c)"/>
+<text x="240.0" y="99.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">{&quot;type&quot;:&quot;start&quot;}</text>
+<path d="M 364.0 129.0 L 556.0 129.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="460.0" y="123.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">nouvelle visite</text>
+<path d="M 556.0 156.0 L 364.0 156.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text x="460.0" y="150.0" font-size="10.8" fill="#4a4f57" text-anchor="middle" font-weight="normal">salutation (« parler ou jouer ? »)</text>
+<path d="M 356.0 183.0 L 124.0 183.0" fill="none" stroke="#1f3a5f" stroke-width="1.7" marker-end="url(#a2b4cc4)"/>
+<text x="240.0" y="177.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">reply_start · audio en trames de 64 ms · reply_end</text>
+<rect x="20.0" y="203" width="200" height="26" rx="6" fill="#f6f1e7" stroke="#a8762a" stroke-width="1.6"/>
+<text x="120.0" y="221.0" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal">joue la voix, micro coupé</text>
+<path d="M 124.0 253.0 L 356.0 253.0" fill="none" stroke="#8c2d2d" stroke-width="1.7" marker-end="url(#ad6336c)"/>
+<text x="240.0" y="247.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">audio du micro, trames de 20 ms (640 octets)</text>
+<rect x="15.0" y="268" width="210" height="26" rx="6" fill="#f6f1e7" stroke="#a8762a" stroke-width="1.6"/>
+<text x="120.0" y="286.0" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal">fin de phrase : 1,2 s de silence</text>
+<path d="M 124.0 311.0 L 356.0 311.0" fill="none" stroke="#8c2d2d" stroke-width="1.7" marker-end="url(#ad6336c)"/>
+<text x="240.0" y="305.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">{&quot;type&quot;:&quot;end&quot;}</text>
+<path d="M 356.0 336.0 L 124.0 336.0" fill="none" stroke="#1f3a5f" stroke-width="1.7" marker-end="url(#a2b4cc4)"/>
+<text x="240.0" y="330.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">{&quot;type&quot;:&quot;thinking&quot;}</text>
+<path d="M 364.0 360.0 L 556.0 360.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="460.0" y="354.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">audio de la question</text>
+<path d="M 564.0 385.0 L 776.0 385.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="670.0" y="379.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">1. Whisper : audio → texte</text>
+<rect x="430.0" y="387" width="260" height="26" rx="6" fill="#f6f1e7" stroke="#a8762a" stroke-width="1.6"/>
+<text x="560.0" y="405.0" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal">2. garde-fous → intention → vérif. en code</text>
+<path d="M 564.0 434.0 L 776.0 434.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="670.0" y="428.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">3. Qwen : une phrase (mots en flux)</text>
+<path d="M 564.0 461.0 L 776.0 461.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<text x="670.0" y="455.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">4. Piper : chaque phrase finie → audio</text>
+<path d="M 356.0 492.0 L 124.0 492.0" fill="none" stroke="#1f3a5f" stroke-width="1.7" marker-end="url(#a2b4cc4)"/>
+<text x="240.0" y="486.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">reply_start · 1re phrase jouée pendant que la suivante s&#x27;écrit · reply_end</text>
+<rect x="20.0" y="514" width="200" height="26" rx="6" fill="#f6f1e7" stroke="#a8762a" stroke-width="1.6"/>
+<text x="120.0" y="532.0" font-size="10.5" fill="#141414" text-anchor="middle" font-weight="normal">« au revoir » ou 3 silences</text>
+<path d="M 356.0 560.0 L 124.0 560.0" fill="none" stroke="#1f3a5f" stroke-width="1.7" marker-end="url(#a2b4cc4)"/>
+<text x="240.0" y="554.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">{&quot;type&quot;:&quot;idle&quot;} → la poupée se met en veille</text>
+<text x="450.0" y="610.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">Ping WebSocket toutes les 20 s : une poupée débranchée apparaît « hors ligne » en ~40 s. Une seule poupée connectée à la fois (code 4000).</text>
+</svg>
