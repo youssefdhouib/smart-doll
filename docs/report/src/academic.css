@@ -349,3 +349,14 @@ ol.goals li { margin-bottom: 1.4mm; }
    the header travels with the first two rows */
 table.data caption, table.data thead, table.data thead tr { break-after: avoid; }
 table.data tbody tr:nth-child(-n+2) { break-before: avoid; }
+
+/* figure: what the chip does while asleep, versions A, B, C */
+.abc { display: flex; flex-direction: column; gap: 3.2mm; margin: 1mm auto 0; width: 100%; }
+.abc .row { display: flex; align-items: center; gap: 2mm; text-align: center; }
+.abc .tag { flex: 0 0 9mm; height: 9mm; line-height: 9mm; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 11pt; }
+.abc .st0 { border: 0.8pt solid var(--hair); border-radius: 1.6mm; padding: 1.6mm 2.4mm; font-size: 9.2pt; line-height: 1.3; hyphens: none; }
+.abc .st0 i { display: block; font-size: 8.4pt; color: var(--muted); }
+.abc .sleep { flex: 0 0 50mm; background: #eef1f5; border-color: #9fb1c8; }
+.abc .mid { flex: 0 0 38mm; background: #f6f1e7; border-color: #b5832f; }
+.abc .awake { flex: 0 0 auto; background: #edf3ef; border-color: #2f6b4f; font-weight: 700; }
+.abc .arr { font-size: 8.8pt; color: var(--muted); font-style: italic; white-space: nowrap; }

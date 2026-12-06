@@ -989,3 +989,34 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 - The one page still flagged, page 50, is a false alarm: the header there is followed by its table and two boxes, as the rendered image shows.
 
 **Files.** `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 37: Academic report: versions A, B and C explained clearly  (2026-12-07)
+
+**Asked.** The report did not explain clearly what the firmware versions A, B and C are.
+
+**What changed.** Section 5.2 is rewritten (`rapport-academique.html`, plus the styles of one new figure in `academic.css`). It now runs in this order:
+1. **The problem.** The doll has no button. To hear "Hey Jarvis", the chip must listen while it sleeps, and listening costs energy. Three versions were built so the choice could rest on measurements.
+2. **What is the same, and what differs.** All three use the same board, wiring and server, and B and C act the same once awake. They differ only in what the chip does while asleep:
+   - **A** (commit `2c61a06`) is deaf and wakes on the button only.
+   - **B** (`SLEEP_KEEPS_WAKE_WORD_ON = 0`) wakes in two steps: it listens for loudness at 80 MHz, and a loud sound starts the model.
+   - **C** (option at 1) keeps the wake-word model running at 240 MHz.
+3. **New figure 5.1.** Each version is drawn as a row: the sleep state, then what wakes it, then "Éveillée". It is drawn in HTML and CSS, not as an image.
+4. **How they were compared.** The paragraph covers the same recording played 10 times at 1 m and 3 m, the TV and conversation false-wake test, wake to greeting, Wi-Fi loss and build size. It says that current and battery life are estimated (no multimeter).
+5. **Table 5.2, the three versions side by side.** It now has: what wakes it, when it sleeps, wake from sleep (1 m / 3 m), false wakes, wake to greeting, current asleep (estimated) and battery life (estimated: about 4 days, about 1 day, 14–16 h).
+6. **Why C was kept**, as three points:
+   - A lasts longest but is deaf.
+   - B misses the start of the word: the model starts after the "Hey", with about 0.3 s of sound left. Its detector also fired 205 times in 15 min.
+   - C hears the whole word.
+
+   A closing line gives the cost and the two ways to reduce it: the MOSFET for the amplifier, and waking on a hug with the MPU6050 or with a dedicated chip.
+
+Section 8.5 now opens with a one-line reminder of what A, B and C do while asleep.
+
+All numbers come from `benchmarks/results/results.md` (part 1) and `firmware_power_estimate.json`, and they were already in the report. Nothing new was measured.
+
+**Checked.**
+- The PDF has 65 pages, and all 116 headings, figures and tables have page numbers (the new figure adds one).
+- There is no "??" and no "@@" in the PDF, and no table header is left alone at the bottom of a page.
+- Pages 24 to 26 were checked from rendered images.
+
+**Files.** `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.

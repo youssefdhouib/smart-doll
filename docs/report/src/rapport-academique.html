@@ -331,19 +331,42 @@
 </table></div>
 
 <h3 id="s-abc"><span class="no">5.2</span>Trois versions du firmware : A, B et C</h3>
-<p>La poupée n'a pas de bouton : un enfant doit pouvoir la réveiller à la voix. Mais écouter en permanence consomme. Trois versions du firmware ont donc été construites, puis comparées sur le vrai matériel (§ <a class="ref" href="#s-r-fw"></a>).</p>
+<p><b>Le problème.</b> La poupée est une peluche sans bouton : l'enfant la réveille en disant « Hey Jarvis ». Pour entendre ce mot, la puce doit écouter <b>pendant qu'elle dort</b>, et écouter consomme de l'énergie. Il faut donc choisir entre une poupée qui dort profondément mais n'entend rien, et une poupée qui entend toujours mais vide sa batterie plus vite. Pour décider sur des mesures et non sur une intuition, l'équipe a construit <b>trois versions du firmware</b> et les a comparées sur le vrai matériel.</p>
+<p><b>Ce qui est identique.</b> Les trois versions tournent sur la même carte, avec le même câblage et le même serveur ; B et C utilisent le même modèle de mot d'éveil et, une fois réveillées, se comportent exactement de la même façon. Elles ne diffèrent que par <b>ce que fait la puce pendant la veille</b> (figure <a class="ref" href="#f-abc"></a>) :</p>
+<ul>
+  <li><b>A · basique</b> : le premier firmware (commit <code>2c61a06</code>), d'avant la gestion de l'énergie. En veille, le Wi-Fi est coupé et la puce dort presque complètement ; <b>seul le bouton</b> de la carte (GPIO 0) peut la réveiller. Elle sert de point de comparaison.</li>
+  <li><b>B · basse consommation</b> : le firmware actuel avec l'option <code>SLEEP_KEEPS_WAKE_WORD_ON = 0</code>. Le réveil se fait <b>en deux temps</b> : la puce tourne au ralenti (80 MHz) et ne surveille que le <b>volume</b> du son ; un bruit fort la fait accélérer (240 MHz) et lancer le modèle, qui vérifie si c'était « Hey Jarvis ». Sinon, elle se rendort.</li>
+  <li><b>C · retenue</b> : le firmware actuel avec l'option à 1. Le Wi-Fi est coupé, mais le <b>modèle du mot d'éveil reste actif en permanence</b> (240 MHz) et écoute chaque trame du micro. Le réveil se fait <b>en un temps</b>.</li>
+</ul>
+<p><b>Comment elles ont été comparées.</b> Le 06/12, chaque version a été flashée sur l'ESP32-S3 et testée de la même façon (§ <a class="ref" href="#s-r-fw"></a>) : le même enregistrement de « Hey Jarvis » joué 10 fois à 1 m puis à 3 m, 15 à 16 minutes de télévision et de conversation pour compter les faux réveils, le délai entre le réveil et la salutation, le retour après une coupure du Wi-Fi et la taille du programme. L'équipe n'avait ni multimètre ni wattmètre USB : le courant et l'autonomie sont <b>estimés</b> à partir de la fiche technique de l'ESP32-S3 <span class="cite">[7]</span> et de l'amplificateur.</p>
+<figure id="f-abc" data-lof="Ce que fait la puce pendant la veille, versions A, B et C">
+  <div class="abc">
+    <div class="row"><span class="tag">A</span><span class="st0 sleep">Veille : Wi-Fi coupé, puce presque arrêtée<i>n'entend rien</i></span><span class="arr">bouton GPIO 0 →</span><span class="st0 awake">Éveillée</span></div>
+    <div class="row"><span class="tag">B</span><span class="st0 sleep">Veille à 80 MHz : surveille le volume<i>détecteur de bruit</i></span><span class="arr">bruit fort →</span><span class="st0 mid">240 MHz : le modèle écoute<i>« Hey Jarvis » ?</i></span><span class="arr">oui →</span><span class="st0 awake">Éveillée</span></div>
+    <div class="row"><span class="tag">C</span><span class="st0 sleep">Veille à 240 MHz : le modèle écoute toujours<i>Wi-Fi coupé</i></span><span class="arr">« Hey Jarvis » →</span><span class="st0 awake">Éveillée</span></div>
+  </div>
+  <figcaption>Ce que fait la puce pendant la veille dans chaque version <span class="src">(results.md, partie 1)</span>. Plus la puce en fait en dormant, mieux elle entend, et plus elle consomme.</figcaption>
+</figure>
 <div class="tbl keep"><table class="data" id="t-abc">
-  <caption>Les trois versions du firmware <span class="src">(results.md, partie 1, mesures du 06/12)</span>. Le courant est estimé à partir de la fiche technique de l'ESP32-S3 (§ <a class="ref" href="#s-r-energy"></a>).</caption>
-  <thead><tr><th style="width:19%"></th><th style="width:22%">A · basique (<code>2c61a06</code>)</th><th>B · basse consommation</th><th style="width:25%">C · retenue</th></tr></thead>
+  <caption>Les trois versions du firmware côte à côte <span class="src">(results.md, partie 1, mesures du 06/12)</span>. Courant et autonomie : <span class="est">estimé</span> (§ <a class="ref" href="#s-r-energy"></a>).</caption>
+  <thead><tr><th style="width:26%"></th><th style="width:21%">A · basique</th><th>B · basse consommation</th><th style="width:23%">C · retenue</th></tr></thead>
   <tbody>
-    <tr><td><b>Réveil</b></td><td>bouton (GPIO 0) seulement</td><td>« Hey Jarvis »</td><td>« Hey Jarvis »</td></tr>
-    <tr><td><b>En veille</b></td><td>veille légère, Wi-Fi coupé</td><td>Wi-Fi coupé ; à 80 MHz, un détecteur de volume lance le modèle après un bruit fort</td><td>Wi-Fi coupé ; le modèle du mot d'éveil reste actif à 240 MHz</td></tr>
+    <tr><td><b>Ce qui la réveille</b></td><td>le bouton seulement</td><td>un bruit fort, puis « Hey Jarvis »</td><td>« Hey Jarvis »</td></tr>
     <tr><td><b>Mise en veille</b></td><td>après 120 s</td><td>après 60 s, ou après « au revoir »</td><td>après 60 s, ou après « au revoir »</td></tr>
-    <tr><td><b>Courant en veille</b> <span class="est">estimé</span></td><td>≈ 10,4 mA</td><td>46–53 mA</td><td>76–91 mA</td></tr>
-    <tr><td><b>Réveil depuis la veille</b> (1 m / 3 m)</td><td>impossible à la voix</td><td>8/10 · 6/10</td><td><b>10/10 · 8/10</b></td></tr>
+    <tr class="mid-rule"><td><b>Réveil à la voix depuis la veille</b> (1 m / 3 m)</td><td>impossible</td><td>8/10 · 6/10</td><td><b>10/10 · 8/10</b></td></tr>
+    <tr><td><b>Faux réveils</b> (télévision, conversation)</td><td>–</td><td>0 en 15 min</td><td>0 en 16 min</td></tr>
+    <tr><td><b>Réveil → salutation</b> (médiane)</td><td>–</td><td>2,11 s</td><td><b>1,94 s</b></td></tr>
+    <tr class="mid-rule"><td><b>Courant en veille</b> <span class="est">estimé</span></td><td><b>≈ 10,4 mA</b></td><td>46–53 mA</td><td>76–91 mA</td></tr>
+    <tr><td><b>Autonomie</b> <span class="est">estimé</span>, 30 min de jeu par jour</td><td><b>environ 4 jours</b></td><td>environ 1 jour</td><td>14–16 h</td></tr>
   </tbody>
 </table></div>
-<p><b>La version C est retenue.</b> La version A dort presque sans consommer mais reste sourde : dans une peluche sans bouton, elle est inutilisable. La version B économise environ la moitié du courant de veille, mais réinitialise le modèle au moment où l'enfant commence à parler ; le modèle n'a pas assez de son pour reconnaître « Jarvis » (8/10 et 6/10). Dans une pièce animée, son détecteur s'est en outre déclenché <b>205 fois en 15 minutes</b>, ce qui efface une bonne partie de l'économie. Une poupée qui n'entend pas son nom n'est pas utilisable : C a été retenue, au prix d'une autonomie plus courte (§ <a class="ref" href="#s-r-energy"></a>).</p>
+<p><b>Pourquoi C est retenue.</b></p>
+<ul>
+  <li><b>A dure le plus longtemps, mais reste sourde</b> : dans une peluche sans bouton, personne ne peut la réveiller. Elle est inutilisable telle quelle.</li>
+  <li><b>B rate le début du mot.</b> Quand le bruit réveille la puce, le modèle démarre à ce moment-là : le « Hey » est déjà passé, et il ne lui reste qu'environ 0,3 s de son pour reconnaître « Jarvis » (8/10 à 1 m, 6/10 à 3 m). De plus, dans une pièce animée, son détecteur de bruit s'est déclenché <b>205 fois en 15 minutes</b> (environ toutes les 4 s), et chaque déclenchement relance la puce à pleine vitesse : une bonne partie de l'économie disparaît.</li>
+  <li><b>C entend le mot entier</b>, puisque le modèle écoute déjà quand l'enfant commence à parler : 10/10 à 1 m, aucun faux réveil, et la salutation la plus rapide.</li>
+</ul>
+<p>Une poupée qui n'entend pas son nom n'est pas utilisable : <b>C a été retenue, au prix d'une autonomie plus courte</b> (14–16 h estimées). Deux pistes réduiraient ce coût (§ <a class="ref" href="#s-r-energy"></a>) : couper l'alimentation de l'amplificateur pendant la veille (le MOSFET prévu par le plan), et réveiller la poupée autrement, par un câlin détecté par le MPU6050 ou par une puce dédiée au mot d'éveil.</p>
 
 <h3 id="s-models"><span class="no">5.3</span>Deux jeux de modèles</h3>
 <p>Le serveur peut fonctionner avec deux jeux de modèles. Résultat contre-intuitif : <b>le petit profil est presque deux fois plus rapide</b>. Pour des réponses courtes, le temps est dominé par la reconnaissance vocale, et le petit modèle de langage sur CPU répond plus vite que le grand sur GPU. Le profil PC a été gardé pour sa meilleure reconnaissance des voix difficiles (§ <a class="ref" href="#s-r-acc"></a>).</p>
@@ -668,7 +691,7 @@
   <li><b>Aucun faux réveil</b> en 15 à 16 minutes de télévision et de conversation.</li>
   <li>La salutation commence <b>1,94 s</b> après le réveil (médiane) ; après une coupure du Wi-Fi, la poupée revient en <b>6 à 9 s</b>.</li>
 </ul></div>
-<p><span class="where">matériel réel · PC 2</span> Les trois versions A, B et C ont été flashées sur l'ESP32-S3 et mesurées le 06/12, à partir du journal série et des événements du point d'accès Windows. Le même enregistrement de « Hey Jarvis » (voix d'adulte) a servi à chaque essai.</p>
+<p><span class="where">matériel réel · PC 2</span> Rappel (§ <a class="ref" href="#s-abc"></a>) : en veille, A n'entend rien (bouton seul), B guette un bruit fort avant de lancer le modèle, C garde le modèle actif. Les trois versions ont été flashées sur l'ESP32-S3 et mesurées le 06/12, à partir du journal série et des événements du point d'accès Windows. Le même enregistrement de « Hey Jarvis » (voix d'adulte) a servi à chaque essai.</p>
 <figure id="f-fw" data-lof="Courant en veille (estimé) et réveils (mesurés), versions A, B et C" class="wide">
   <img src="academic/charts/firmware-veille-reveil.svg" alt="Firmware : veille et réveil">
   <figcaption>À gauche, le courant en veille <b>estimé</b> <span class="src">(<code>firmware_power_estimate.json</code>)</span> ; à droite, les réveils <b>mesurés</b> sur 10 essais <span class="src">(results.md, partie 1)</span>. La version C est la seule à la fois éveillable à la voix et fiable.</figcaption>
