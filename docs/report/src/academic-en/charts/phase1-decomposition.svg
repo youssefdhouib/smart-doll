@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" width="760" height="210" font-family="Palatino Linotype, Book Antiqua, Palatino, serif">
+<line x1="210.0" y1="40.0" x2="210.0" y2="150.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="210.0" y="165.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">0 ms</text>
+<line x1="312.0" y1="40.0" x2="312.0" y2="150.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="312.0" y="165.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">200 ms</text>
+<line x1="414.0" y1="40.0" x2="414.0" y2="150.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="414.0" y="165.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">400 ms</text>
+<line x1="516.0" y1="40.0" x2="516.0" y2="150.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="516.0" y="165.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">600 ms</text>
+<line x1="618.0" y1="40.0" x2="618.0" y2="150.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="618.0" y="165.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">800 ms</text>
+<line x1="720.0" y1="40.0" x2="720.0" y2="150.0" stroke="#e3e6ee" stroke-width="1"/>
+<text x="720.0" y="165.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">1.000 ms</text>
+<text x="198.0" y="75.0" font-size="12.5" fill="#141414" text-anchor="end" font-weight="600">Small (Pi size), CPU only</text>
+<rect x="210.0" y="55.0" width="142.0" height="30.0" rx="0" fill="#1f3a5f" fill-opacity="1.0"/>
+<text x="281.0" y="75.0" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">278</text>
+<rect x="352.0" y="55.0" width="85.1" height="30.0" rx="0" fill="#8c2d2d" fill-opacity="1.0"/>
+<text x="394.5" y="75.0" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">167</text>
+<rect x="437.1" y="55.0" width="31.2" height="30.0" rx="0" fill="#2f6b4f" fill-opacity="1.0"/>
+<rect x="468.2" y="55.0" width="3.5" height="30.0" rx="0" fill="#9aa3b2" fill-opacity="1.0"/>
+<text x="479.7" y="75.0" font-size="12.5" fill="#141414" text-anchor="start" font-weight="700">513 ms</text>
+<text x="198.0" y="125.0" font-size="12.5" fill="#141414" text-anchor="end" font-weight="600">PC (GPU RTX 3050)</text>
+<rect x="210.0" y="105.0" width="286.5" height="30.0" rx="0" fill="#1f3a5f" fill-opacity="1.0"/>
+<text x="353.3" y="125.0" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">562</text>
+<rect x="496.5" y="105.0" width="137.2" height="30.0" rx="0" fill="#8c2d2d" fill-opacity="1.0"/>
+<text x="565.1" y="125.0" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">269</text>
+<rect x="633.8" y="105.0" width="41.8" height="30.0" rx="0" fill="#2f6b4f" fill-opacity="1.0"/>
+<rect x="675.6" y="105.0" width="11.0" height="30.0" rx="0" fill="#9aa3b2" fill-opacity="1.0"/>
+<text x="694.6" y="125.0" font-size="12.5" fill="#141414" text-anchor="start" font-weight="700">935 ms</text>
+<rect x="210.0" y="183.0" width="12.0" height="12.0" rx="3" fill="#1f3a5f" fill-opacity="1.0"/>
+<text x="227.0" y="193.0" font-size="11.5" fill="#4a4f57" text-anchor="start" font-weight="normal">Speech recognition</text>
+<rect x="372.6" y="183.0" width="12.0" height="12.0" rx="3" fill="#8c2d2d" fill-opacity="1.0"/>
+<text x="389.6" y="193.0" font-size="11.5" fill="#4a4f57" text-anchor="start" font-weight="normal">Language model</text>
+<rect x="508.8" y="183.0" width="12.0" height="12.0" rx="3" fill="#2f6b4f" fill-opacity="1.0"/>
+<text x="525.8" y="193.0" font-size="11.5" fill="#4a4f57" text-anchor="start" font-weight="normal">Speech synthesis</text>
+<rect x="631.8" y="183.0" width="12.0" height="12.0" rx="3" fill="#9aa3b2" fill-opacity="1.0"/>
+<text x="648.8" y="193.0" font-size="11.5" fill="#4a4f57" text-anchor="start" font-weight="normal">Other</text>
+</svg>

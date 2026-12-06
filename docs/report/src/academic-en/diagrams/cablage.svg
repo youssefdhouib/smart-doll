@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="900" height="470" font-family="Palatino Linotype, Book Antiqua, Palatino, serif"><defs><marker id="a2b4cc4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f3a5f"/></marker><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker><marker id="ad6336c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c2d2d"/></marker></defs>
+<rect x="330" y="90" width="220" height="300" rx="12" fill="#f5eeee" stroke="#8c2d2d" stroke-width="1.6"/>
+<text x="440.0" y="118.0" font-size="14" fill="#141414" text-anchor="middle" font-weight="700">ESP32-S3-DevKitC-1</text>
+<text x="440.0" y="135.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">N16R8 · 16 MB flash · 8 MB PSRAM</text>
+<text x="342.0" y="174.0" font-size="10.5" fill="#141414" text-anchor="start" font-weight="normal">GPIO 42 · SCK</text>
+<text x="342.0" y="199.0" font-size="10.5" fill="#141414" text-anchor="start" font-weight="normal">GPIO 40 · WS</text>
+<text x="342.0" y="224.0" font-size="10.5" fill="#141414" text-anchor="start" font-weight="normal">GPIO 41 · SD</text>
+<text x="342.0" y="249.0" font-size="10.5" fill="#141414" text-anchor="start" font-weight="normal">3V3 / GND</text>
+<text x="342.0" y="334.0" font-size="10.5" fill="#141414" text-anchor="start" font-weight="normal">GPIO 1 · ADC</text>
+<text x="538.0" y="174.0" font-size="10.5" fill="#141414" text-anchor="end" font-weight="normal">GPIO 6 · PDM</text>
+<text x="538.0" y="244.0" font-size="10.5" fill="#141414" text-anchor="end" font-weight="normal">GPIO 16 · green LED</text>
+<text x="538.0" y="269.0" font-size="10.5" fill="#141414" text-anchor="end" font-weight="normal">GPIO 15 · yellow LED</text>
+<text x="538.0" y="294.0" font-size="10.5" fill="#141414" text-anchor="end" font-weight="normal">GPIO 17 · red LED</text>
+<text x="538.0" y="334.0" font-size="10.5" fill="#141414" text-anchor="end" font-weight="normal">GPIO 48 · RGB LED</text>
+<text x="440.0" y="372.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">USB-C: 5 V (power + serial log)</text>
+<rect x="40" y="150" width="170" height="115" rx="10" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="125.0" y="196.8" font-size="12.5" fill="#141414" text-anchor="middle" font-weight="700">INMP441 mic</text>
+<text x="125.0" y="216.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="normal">I2S_NUM_1 · 3.3 V</text>
+<text x="125.0" y="231.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="normal">L/R → GND (left channel)</text>
+<path d="M 210.0 170.0 L 330.0 170.0" fill="none" stroke="#8c2d2d" stroke-width="1.7" marker-end="url(#ad6336c)"/>
+<path d="M 210.0 195.0 L 330.0 195.0" fill="none" stroke="#8c2d2d" stroke-width="1.7" marker-end="url(#ad6336c)"/>
+<path d="M 210.0 220.0 L 330.0 220.0" fill="none" stroke="#8c2d2d" stroke-width="1.7" marker-end="url(#ad6336c)"/>
+<path d="M 210.0 245.0 L 330.0 245.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)" marker-start="url(#a)"/>
+<rect x="40" y="300" width="170" height="70" rx="10" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="125.0" y="331.2" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="700">Voltage divider 2 × 100 kΩ</text>
+<text x="125.0" y="350.0" font-size="11" fill="#4a4f57" text-anchor="middle" font-weight="normal">battery voltage (planned)</text>
+<path d="M 210.0 330.0 L 330.0 330.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="600" y="140" width="110" height="60" rx="10" fill="#ffffff" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="655.0" y="159.8" font-size="11.5" fill="#141414" text-anchor="middle" font-weight="700">RC filter</text>
+<text x="655.0" y="177.5" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">1 kΩ + 10 nF</text>
+<text x="655.0" y="191.5" font-size="10" fill="#4a4f57" text-anchor="middle" font-weight="normal">fc ≈ 15.9 kHz</text>
+<path d="M 550.0 170.0 L 600.0 170.0" fill="none" stroke="#1f3a5f" stroke-width="1.7" marker-end="url(#a2b4cc4)"/>
+<rect x="740" y="125" width="140" height="90" rx="10" fill="#f6f1e7" stroke="#a8762a" stroke-width="1.6"/>
+<text x="810.0" y="152.2" font-size="12" fill="#141414" text-anchor="middle" font-weight="700">PAM8403 amp</text>
+<text x="810.0" y="170.8" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">class D, 5 V</text>
+<text x="810.0" y="185.2" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">≈ 10 mA idle</text>
+<text x="810.0" y="199.8" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">output L+ / L−</text>
+<path d="M 710.0 170.0 L 740.0 170.0" fill="none" stroke="#1f3a5f" stroke-width="1.7" marker-end="url(#a2b4cc4)"/>
+<rect x="760" y="30" width="100" height="55" rx="10" fill="#ffffff" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="810.0" y="54.2" font-size="11" fill="#141414" text-anchor="middle" font-weight="700">Speaker</text>
+<text x="810.0" y="71.2" font-size="9.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">from an old doll</text>
+<path d="M 810.0 125.0 L 810.0 87.0" fill="none" stroke="#1f3a5f" stroke-width="1.7" marker-end="url(#a2b4cc4)"/>
+<line x1="550" y1="240" x2="640" y2="240" stroke="#8a93a6" stroke-width="1.5"/>
+<rect x="640" y="235" width="26" height="10" rx="2" fill="#fff" stroke="#8a93a6"/>
+<text x="653.0" y="232.0" font-size="9" fill="#4a4f57" text-anchor="middle" font-weight="normal">220 Ω</text>
+<circle cx="684" cy="240" r="7" fill="#2fa84f"/>
+<text x="698.0" y="244.0" font-size="10.5" fill="#4a4f57" text-anchor="start" font-weight="normal">listening / ready</text>
+<line x1="550" y1="265" x2="640" y2="265" stroke="#8a93a6" stroke-width="1.5"/>
+<rect x="640" y="260" width="26" height="10" rx="2" fill="#fff" stroke="#8a93a6"/>
+<text x="653.0" y="257.0" font-size="9" fill="#4a4f57" text-anchor="middle" font-weight="normal"></text>
+<circle cx="684" cy="265" r="7" fill="#e3b505"/>
+<text x="698.0" y="269.0" font-size="10.5" fill="#4a4f57" text-anchor="start" font-weight="normal">thinking / connecting</text>
+<line x1="550" y1="290" x2="640" y2="290" stroke="#8a93a6" stroke-width="1.5"/>
+<rect x="640" y="285" width="26" height="10" rx="2" fill="#fff" stroke="#8a93a6"/>
+<text x="653.0" y="282.0" font-size="9" fill="#4a4f57" text-anchor="middle" font-weight="normal"></text>
+<circle cx="684" cy="290" r="7" fill="#d63031"/>
+<text x="698.0" y="294.0" font-size="10.5" fill="#4a4f57" text-anchor="start" font-weight="normal">speaking / error</text>
+<line x1="550" y1="330" x2="640" y2="330" stroke="#8a93a6" stroke-width="1.5"/>
+<text x="648.0" y="334.0" font-size="10.5" fill="#4a4f57" text-anchor="start" font-weight="normal">Built-in LED: detailed status (colors)</text>
+<rect x="40" y="405" width="840" height="50" rx="8" fill="#f4f5f8" stroke="#b8bfcc" stroke-width="1.6"/>
+<text x="460.0" y="425.0" font-size="10.8" fill="#141414" text-anchor="middle" font-weight="normal">Pins to avoid on the N16R8: GPIO 26–37 (flash and PSRAM), 19–20 (USB), 43–44 (serial console), 0, 3, 45, 46 (boot).</text>
+<text x="460.0" y="443.0" font-size="10.8" fill="#4a4f57" text-anchor="middle" font-weight="normal">Never connect the PAM8403 L− to ground (bridged outputs). Planned option: PCM5102 DAC over I2S (not used).</text>
+</svg>

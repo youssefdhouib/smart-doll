@@ -1,0 +1,12 @@
+/* Smart Doll report, academic edition in English: loaded after academic.css.
+   Only the words the stylesheet itself prints change: running headers and chapter labels. */
+@page {
+  @top-left { content: "Smart Doll · IoT project report"; }
+  @top-right { content: "Group TD1 · December 2026"; }
+}
+@page title {
+  @top-left { content: none; }
+  @top-right { content: none; }
+}
+h2.chapter .num::before { content: "Chapter "; }
+h2.chapter.annex .num::before { content: "Appendix "; }

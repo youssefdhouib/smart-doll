@@ -6,13 +6,19 @@ Run from the repository root, after make_charts.py and make_diagrams.py:
 The charts and diagrams are drawn once (same numbers, same drawings). This script copies them to
 src/academic/ with a quieter palette (navy, burgundy, dark green, ochre, greys) and a serif font,
 so the academic edition looks like one piece. Nothing in the drawings or the numbers changes.
+
+For the English edition, the same copies go to src/academic-en/ with every French label replaced
+by its English text from academic_labels_en.json (exact text between > and <).
 """
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
+LABELS_EN = Path(__file__).resolve().parent / "academic_labels_en.json"
 
 FONT_OLD = "Segoe UI, Arial, sans-serif"
 FONT_NEW = "Palatino Linotype, Book Antiqua, Palatino, serif"
@@ -45,15 +51,36 @@ def convert(text: str) -> str:
     return low
 
 
+def english_numbers(m: re.Match) -> str:
+    t = m.group(0)
+    t = re.sub(r"(\d),(\d)", r"\1.\2", t)  # 93,8 -> 93.8
+    t = re.sub(r"(\d)[ \u202f\u00a0](\d{3})(?!\d)", r"\1,\2", t)  # 1 000 -> 1,000
+    t = re.sub(r"(\d)[ \u202f\u00a0]%", r"\1%", t)  # 70 % -> 70%
+    return t
+
+
+def to_english(text: str, labels: dict[str, str]) -> str:
+    for fr, en in labels.items():
+        text = text.replace(f">{fr}<", f">{en}<")
+    return re.sub(r">[^<>]*<", english_numbers, text)
+
+
 def main() -> None:
+    labels = json.loads(LABELS_EN.read_text(encoding="utf-8")) if LABELS_EN.exists() else None
     for kind in ("charts", "diagrams"):
         out = SRC / "academic" / kind
+        out_en = SRC / "academic-en" / kind
         out.mkdir(parents=True, exist_ok=True)
+        if labels is not None:
+            out_en.mkdir(parents=True, exist_ok=True)
         n = 0
         for svg in sorted((SRC / kind).glob("*.svg")):
-            (out / svg.name).write_text(convert(svg.read_text(encoding="utf-8")), encoding="utf-8")
+            text = convert(svg.read_text(encoding="utf-8"))
+            (out / svg.name).write_text(text, encoding="utf-8")
+            if labels is not None:
+                (out_en / svg.name).write_text(to_english(text, labels), encoding="utf-8")
             n += 1
-        print(f"{kind}: {n} files -> {out}")
+        print(f"{kind}: {n} files -> {out}" + (f" and {out_en}" if labels is not None else ""))
 
 
 if __name__ == "__main__":

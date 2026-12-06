@@ -1,6 +1,7 @@
 """Build the academic edition of the report from docs/report/src/rapport-academique.html.
 
-Run from the repository root:  py -3 docs/report/tools/build_pdf_academique.py
+Run from the repository root:  py -3 docs/report/tools/build_pdf_academique.py [--lang fr|en]
+(French by default; --lang en builds the English edition from src/report-academic-en.html.)
 Needs Google Chrome (or Microsoft Edge) and pdftotext (Poppler, shipped with Git for Windows).
 
 1. Copy the charts and diagrams into src/academic/ with the academic palette (academic_assets.py).
@@ -24,9 +25,11 @@ from build_pdf import browser, pages_text  # noqa: E402
 
 REPORT = Path(__file__).resolve().parents[1]
 SRC = REPORT / "src"
-PAGE = SRC / "rapport-academique.html"
-PAGES_JS = SRC / "academic-pages.js"
-OUT = REPORT / "Rapport-Smart-Doll-TD1-academique.pdf"
+EDITIONS = {
+    "fr": (SRC / "rapport-academique.html", SRC / "academic-pages.js", REPORT / "Rapport-Smart-Doll-TD1-academique.pdf"),
+    "en": (SRC / "report-academic-en.html", SRC / "academic-pages-en.js", REPORT / "Smart-Doll-Report-TD1-academic-EN.pdf"),
+}
+PAGE, PAGES_JS, OUT = EDITIONS["fr"]
 
 
 def render(target: Path) -> None:
@@ -47,8 +50,11 @@ def write_pages(pages: dict[str, int], pass1: bool) -> None:
 
 
 def main() -> None:
+    global PAGE, PAGES_JS, OUT
+    lang = sys.argv[sys.argv.index("--lang") + 1] if "--lang" in sys.argv else "fr"
+    PAGE, PAGES_JS, OUT = EDITIONS[lang]
     academic_assets.main()
-    first = REPORT / "_pass1-academique.pdf"
+    first = REPORT / f"_pass1-academique-{lang}.pdf"
     write_pages({}, pass1=True)
     render(first)
     pass1_pages = pages_text(first)

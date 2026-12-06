@@ -7,6 +7,8 @@
   "use strict";
   var pages = window.TOC_PAGES || {};
   var pass1 = !!window.ACAD_PASS1;
+  var EN = (document.documentElement.lang || "fr").slice(0, 2) === "en";
+  var TABLE = EN ? "Table " : "Tableau ";
   var numberOf = {};   // id -> displayed number ("3", "3.2", "C", "4.1" for a figure...)
   var figures = [];    // {id, no, text}
   var tables = [];
@@ -62,7 +64,7 @@
         tables.push({ id: el.id, no: t, text: el.dataset.lof || captionText(tc) });
         var tl = document.createElement("span");
         tl.className = "lbl";
-        tl.textContent = "Tableau " + t + " – ";
+        tl.textContent = TABLE + t + " – ";
         tc.insertBefore(tl, tc.firstChild);
       }
     }
@@ -117,18 +119,19 @@
   var lof = document.getElementById("lof");
   figures.forEach(function (f) { entry(lof, "", "Figure " + f.no, f.text, f.id); });
   var lot = document.getElementById("lot");
-  tables.forEach(function (t) { entry(lot, "", "Tableau " + t.no, t.text, t.id); });
+  tables.forEach(function (t) { entry(lot, "", TABLE + t.no, t.text, t.id); });
 
   // ---- 4. French spacing: non-breaking spaces before high punctuation, inside guillemets,
-  //         between a number and its unit, and as thousands separator.
+  //         between a number and its unit, and as thousands separator. In the English edition
+  //         only the apostrophes and the number-unit spaces are handled, except in French blocks.
   var NB = " ", NNB = " ";
-  var units = "(ms|s|h|min|mA|mAh|Mo|Go|Ko|kHz|MHz|Hz|mm|dB|m|W|V|%|px|kΩ|Ω|nF|octets|jours|bits|tours|essais|questions|réponses|phrases)";
+  var units = "(ms|s|h|min|mA|mAh|Mo|Go|Ko|kHz|MHz|Hz|mm|dB|m|W|V|%|px|kΩ|Ω|nF|octets|jours|bits|tours|essais|questions|réponses|phrases|KB|MB|GB|bytes|days|turns|tries|answers|sentences|frames)";
   var reUnit = new RegExp("(\\d) " + units + "(?=[\\s,.;:)/·]|$)", "g");
   var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode: function (n) {
       var p = n.parentNode;
       if (!p) return NodeFilter.FILTER_REJECT;
-      if (p.closest("code, script, style, [lang=en]")) return NodeFilter.FILTER_REJECT;
+      if (p.closest("code, script, style")) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }
   });
@@ -137,6 +140,14 @@
   nodes.forEach(function (n) {
     var s = n.nodeValue;
     var o = s;
+    var host = n.parentNode.closest("[lang]");
+    var french = (host ? host.getAttribute("lang") : "fr").slice(0, 2) === "fr";
+    if (!french) {
+      s = s.replace(/([A-Za-z])'([A-Za-z])/g, "$1’$2");
+      s = s.replace(reUnit, "$1" + NB + "$2");
+      if (s !== o) n.nodeValue = s;
+      return;
+    }
     s = s.replace(/([A-Za-zÀ-ÿ])'([A-Za-zÀ-ÿ])/g, "$1’$2");
     s = s.replace(/([A-Za-zÀ-ÿ])'([A-Za-zÀ-ÿ])/g, "$1’$2");
     s = s.replace(/« /g, "«" + NB).replace(/ »/g, NB + "»");

@@ -1066,3 +1066,29 @@ All numbers come from `benchmarks/results/results.md` (part 1) and `firmware_pow
 - The top of the title page was checked from a rendered image: the logo is sharp and the name is on one line.
 
 **Files.** `docs/report/src/img/isims-logo.png`, `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 40: English edition of the academic report  (2026-12-07)
+
+**Asked.** Prepare an English version of the report.
+
+**What was made.** The new file `docs/report/Smart-Doll-Report-TD1-academic-EN.pdf` has 65 pages. It has the same layout, figures, tables, screenshots and page structure as the French academic edition, which stays the main one.
+- **Text.** `docs/report/src/report-academic-en.html` is a full translation of `rapport-academique.html` into plain, formal English, done in four parts against one shared glossary:
+  - status marks read met / partly met / not met / not measured;
+  - box titles read "Key result", "Estimated values, not measured", "Limitation";
+  - the versions read A · basic, B · low power, C · chosen.
+
+  Numbers are in English format (7.27 s, 96.9%, 1,037), and dates are written out (6 December 2026). The front matter starts with the English abstract, followed by a short French "Résumé". The title page reads "University of Sfax", "Higher Institute of Computer Science and Multimedia of Sfax", "ISIMS", "Prepared by", "Supervised by" and "Group".
+- **Charts and diagrams.** `tools/academic_assets.py` now also writes `src/academic-en/`. It applies the same palette and replaces each French label with its English text from `tools/academic_labels_en.json` (263 labels, matched on the exact text between `>` and `<`). It also changes the number format: decimal comma to point, thousands to a comma, and `70 %` to `70%`. The French copies in `src/academic/` are unchanged.
+- **Cover drawing.** `src/img/cover-smart-doll-en.svg` reads “Hey Jarvis!” and "PC · fog node".
+- **Styles.** `src/academic-en.css` is loaded after `academic.css`. It changes only the words the stylesheet itself prints: the running headers ("Smart Doll · IoT project report", "Group TD1 · December 2026") and the chapter labels ("Chapter", "Appendix").
+- **Script.** `academic.js` reads the page language. In English it numbers "Table" instead of "Tableau" and applies only the curly apostrophes and the number-unit spaces. The French spacing rules still run on French blocks. The French edition is unchanged, and it was rebuilt because the script changed.
+- **Build.** Run `py -3 docs/report/tools/build_pdf_academique.py --lang en`. The French build, with no option, works as before. The English page numbers go to `src/academic-pages-en.js`.
+
+**Checked.**
+- The markup of each translated part matches the French tag for tag (same ids, classes, cross-references and images, apart from the English image paths).
+- Every number in the French text appears in the English text at least as often. The only extra numbers in English are spelled-out dates.
+- No French is left outside the French Résumé block.
+- Both PDFs have 65 pages, and all 116 headings, figures and tables have page numbers. There is no "??" and no "@@", and no table header is left alone at the bottom of a page.
+- All 65 English pages were checked from rendered images, with close-ups of the title page, figure 5.1, the roadmap and the stress chart.
+
+**Files.** `docs/report/src/report-academic-en.html`, `docs/report/src/academic-en.css`, `docs/report/src/academic-en/` (charts and diagrams), `docs/report/src/academic-pages-en.js`, `docs/report/src/img/cover-smart-doll-en.svg`, `docs/report/src/academic.js`, `docs/report/tools/academic_assets.py`, `docs/report/tools/academic_labels_en.json`, `docs/report/tools/build_pdf_academique.py`, `docs/report/Smart-Doll-Report-TD1-academic-EN.pdf`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
