@@ -976,3 +976,16 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 - Pages 8 and 10 were checked from rendered images.
 
 **Files.** `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 36: Academic report: no table header left alone at the bottom of a page  (2026-12-07)
+
+**Asked.** On page 30, the heading of section 6.5, the caption of table 6.1 and its header row sat alone at the bottom of the page, and the rows started on the next page.
+
+**What changed** (`academic.css` only): for every table, the caption and the header row now stay with the first two rows (`break-after: avoid` on the caption and header, `break-before: avoid` on the first two rows). Section 6.5, its caption and table 6.1 now start together at the top of page 32.
+
+**Checked.**
+- The PDF has 64 pages, and all 115 headings, figures and tables have page numbers.
+- A script scanned every page for a navy header row with nothing under it. Page 31 no longer appears.
+- The one page still flagged, page 50, is a false alarm: the header there is followed by its table and two boxes, as the rendered image shows.
+
+**Files.** `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.

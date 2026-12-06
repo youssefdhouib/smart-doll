@@ -344,3 +344,8 @@ ol.refs li .k { color: var(--accent); }
 .where::after { content: " ·"; }
 
 ol.goals li { margin-bottom: 1.4mm; }
+
+/* never leave a table's caption and header row alone at the bottom of a page:
+   the header travels with the first two rows */
+table.data caption, table.data thead, table.data thead tr { break-after: avoid; }
+table.data tbody tr:nth-child(-n+2) { break-before: avoid; }
