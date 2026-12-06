@@ -947,3 +947,32 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 - Every landscape page and the pages around it were checked from rendered images.
 
 **Files.** `docs/report/src/academic.css`, `docs/report/src/rapport-academique.html`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 35: Academic report: goal status in the introduction, benchmarks credited to the whole team  (2026-12-07)
+
+**Asked.**
+- Section 1.2 said only "the plan set five goals; chapter 8 says which are reached". That made the reader search for the answer.
+- The benchmarks were done by all three members, not by A (hardware campaign) and B (scripts) alone.
+
+**What changed** (`rapport-academique.html`, one line in `academic.css`):
+- **Section 1.2.** Each of the five goals of `docs/spec/` now ends with its status mark and a one-line result, with a link to the section that has the details:
+  - < 3 s: **in part**. The server alone answers in 1.17 s; the real doll takes 7.27 s (median).
+  - Battery and sleep: **in part**. Sleep works (woke 10/10 at 1 m); the battery is not mounted, and 14–16 h is an estimate.
+  - Adaptive difficulty: **reached** (level 3.98 vs 2.34).
+  - Parents' phone app: **reached**.
+  - Every phase measured: **reached**, with 4 of the 15 plan metrics not measured.
+
+  All these numbers were already in chapter 8 and table 8.1, and the result matches the conclusion.
+- **Team table 2.1.**
+  - "Measurement campaign" was removed from A and "measurement scripts" and `benchmarks/` from B.
+  - A new row reads "A, B, C · toute l'équipe: bancs de test et mesures (scripts, series on both PCs, the 06/12 campaign on the real doll, analysis)".
+  - The text above the table says the same thing.
+  - The title page roles no longer give the measurements to A or the benchmarks to B.
+  - Section 2.4 now says that the whole team ran the 06/12 campaign on PC 2.
+
+**Checked.**
+- The PDF has 64 pages, and all 115 headings, figures and tables have page numbers.
+- There is no "??" and no "@@" in the PDF.
+- Pages 8 and 10 were checked from rendered images.
+
+**Files.** `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.

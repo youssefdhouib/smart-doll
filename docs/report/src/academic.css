@@ -342,3 +342,5 @@ ol.refs li .k { color: var(--accent); }
 /* pass-1 page markers (read back by the build script, never in the final PDF) */
 .mk { position: absolute; font-size: 5pt; color: #fff; white-space: nowrap; }
 .where::after { content: " ·"; }
+
+ol.goals li { margin-bottom: 1.4mm; }

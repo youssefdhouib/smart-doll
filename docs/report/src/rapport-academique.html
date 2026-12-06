@@ -25,8 +25,8 @@
   <div class="people">
     <div>
       <h4>Réalisé par</h4>
-      <div class="who"><b>Mohamed Mahdi Frikha</b><span>Personne A · firmware ESP32-S3, électronique, mesures sur le matériel</span></div>
-      <div class="who"><b>Youssef Dhouib</b><span>Personne B · serveur, intelligence artificielle, sécurité, bancs de test</span></div>
+      <div class="who"><b>Mohamed Mahdi Frikha</b><span>Personne A · firmware ESP32-S3, électronique, câblage</span></div>
+      <div class="who"><b>Youssef Dhouib</b><span>Personne B · serveur, intelligence artificielle, sécurité</span></div>
       <div class="who"><b>Sadak Mefteh</b><span>Personne C · application parent, contenu pédagogique, rapport</span></div>
     </div>
     <div>
@@ -112,13 +112,13 @@
 <p>Notre proposition est de faire tout le travail « intelligent » <b>à la maison</b>, sur un ordinateur local qui joue le rôle de <b>nœud fog</b> <span class="cite">[1]</span>, avec des modèles ouverts. La poupée se contente d'écouter, d'envoyer le son et de jouer la réponse. La logique importante (juger une réponse, choisir la question suivante, réagir à une phrase inquiétante) est écrite en code, et non laissée au modèle de langage.</p>
 
 <h3 id="s-obj"><span class="no">1.2</span>Objectifs</h3>
-<p>Le plan du projet (<code>docs/spec/</code>) fixait cinq objectifs. Le chapitre <a class="ref" href="#c-eval"></a> indique lesquels sont atteints.</p>
-<ol>
-  <li>L'enfant réveille la poupée, entend une question, répond à voix haute et reçoit une réaction <b>en moins de 3 secondes</b>.</li>
-  <li>La poupée fonctionne sur <b>batterie</b> et se met en <b>veille</b> lorsque personne ne joue.</li>
-  <li>Les questions deviennent <b>plus faciles ou plus difficiles</b> selon les résultats de l'enfant.</li>
-  <li>Les parents choisissent les matières et suivent les progrès <b>depuis leur téléphone</b>.</li>
-  <li><b>Chaque phase est mesurée</b>, afin de montrer l'amélioration de la première version à la dernière.</li>
+<p>Le plan du projet fixait cinq objectifs. Trois sont atteints, deux le sont en partie ; la marque après chaque objectif donne le résultat, détaillé au chapitre <a class="ref" href="#c-eval"></a>.</p>
+<ol class="goals">
+  <li>L'enfant réveille la poupée, entend une question, répond à voix haute et reçoit une réaction <b>en moins de 3 secondes</b>. <span class="st mid">en partie</span> : le serveur seul répond en 1,17 s, mais la vraie poupée met 7,27 s en médiane, surtout à cause de la reconnaissance vocale (§ <a class="ref" href="#s-r-speed"></a>).</li>
+  <li>La poupée fonctionne sur <b>batterie</b> et se met en <b>veille</b> lorsque personne ne joue. <span class="st mid">en partie</span> : la veille fonctionne (réveil 10 fois sur 10 à 1 m), mais la batterie n'est pas encore montée ; l'autonomie de 14 à 16 h est une estimation (§ <a class="ref" href="#s-r-fw"></a> et <a class="ref" href="#s-r-energy"></a>).</li>
+  <li>Les questions deviennent <b>plus faciles ou plus difficiles</b> selon les résultats de l'enfant. <span class="st ok">atteint</span> : niveau moyen 3,98 pour l'enfant fort contre 2,34 pour l'enfant faible (§ <a class="ref" href="#s-r-adapt"></a>).</li>
+  <li>Les parents choisissent les matières et suivent les progrès <b>depuis leur téléphone</b>. <span class="st ok">atteint</span> : application parent complète, réglages appliqués dès la question suivante (chapitre <a class="ref" href="#c-app"></a>).</li>
+  <li><b>Chaque phase est mesurée</b>, afin de montrer l'amélioration de la première version à la dernière. <span class="st ok">atteint</span> : chaque phase et les trois versions du firmware ont leurs séries de mesures ; 4 des 15 indicateurs du plan n'ont pas pu être mesurés (§ <a class="ref" href="#s-r-synth"></a>).</li>
 </ol>
 
 <h3 id="s-plan"><span class="no">1.3</span>Organisation du rapport</h3>
@@ -129,14 +129,15 @@
 <p class="chapter-intro">Ce chapitre explique comment l'équipe a travaillé : qui a fait quoi, avec quels outils et quelles règles, dans quel ordre, et comment chaque résultat de ce rapport a été mesuré.</p>
 
 <h3 id="s-team"><span class="no">2.1</span>Répartition des rôles</h3>
-<p>Le projet est découpé en trois parties indépendantes, une par personne. Chaque partie communique avec les autres par un <b>contrat écrit</b> : <code>docs/protocol.md</code> entre la poupée et le serveur, <code>docs/parent-api.md</code> entre le serveur et l'application. Chacun peut ainsi avancer et tester seul : le serveur a été testé avec un faux client avant que la poupée existe, et le firmware avec un simulateur du protocole.</p>
+<p>Le projet est découpé en trois parties indépendantes, une par personne ; les bancs de test et les mesures ont été faits ensemble par les trois membres. Chaque partie communique avec les autres par un <b>contrat écrit</b> : <code>docs/protocol.md</code> entre la poupée et le serveur, <code>docs/parent-api.md</code> entre le serveur et l'application. Chacun peut ainsi avancer et tester seul : le serveur a été testé avec un faux client avant que la poupée existe, et le firmware avec un simulateur du protocole.</p>
 <div class="tbl keep"><table class="data" id="t-team">
   <caption>Répartition du travail entre les trois membres de l'équipe <span class="src">(<code>docs/team-tasks.md</code>)</span>.</caption>
   <thead><tr><th style="width:24%">Membre</th><th>Responsabilités</th><th style="width:22%">Dossiers</th></tr></thead>
   <tbody>
-    <tr><td><b>A</b> · Mohamed Mahdi Frikha</td><td>Firmware de l'ESP32-S3, câblage, mot d'éveil, veille ; campagne de mesures sur le matériel (06/12).</td><td><code>firmware/</code></td></tr>
-    <tr><td><b>B</b> · Youssef Dhouib</td><td>Serveur Python, reconnaissance et synthèse vocales, modèle de langage, tuteur, sécurité, API et application web parent, scripts de mesure.</td><td><code>server/</code>, <code>ai/</code>, <code>benchmarks/</code></td></tr>
+    <tr><td><b>A</b> · Mohamed Mahdi Frikha</td><td>Firmware de l'ESP32-S3, câblage, mot d'éveil, veille.</td><td><code>firmware/</code></td></tr>
+    <tr><td><b>B</b> · Youssef Dhouib</td><td>Serveur Python, reconnaissance et synthèse vocales, modèle de langage, tuteur, sécurité, API et application web parent.</td><td><code>server/</code>, <code>ai/</code></td></tr>
     <tr><td><b>C</b> · Sadak Mefteh</td><td>Application parent (essais sur téléphone), contenu des questions, assemblage du rapport.</td><td><code>app/</code>, <code>server/data/</code></td></tr>
+    <tr class="mid-rule"><td><b>A, B, C</b> · toute l'équipe</td><td>Bancs de test et mesures : scripts, séries sur les deux PC, campagne finale du 06/12 sur la vraie poupée, analyse des résultats.</td><td><code>benchmarks/</code></td></tr>
   </tbody>
 </table></div>
 
@@ -204,7 +205,7 @@
 </table></div>
 
 <h4>La campagne du 06/12</h4>
-<p>La campagne finale a été conduite par un membre de l'équipe sur son propre PC (PC 2), en suivant un guide écrit pas à pas (<code>docs/benchmark-guide.md</code>, environ 1,5 à 2 h, dont la plus grande partie avec la poupée en main). Le guide comporte quatre parties : <b>(1)</b> flasher et mesurer les versions A, B et C du firmware sur la poupée (réveils, faux réveils, délais, veille, coupure du Wi-Fi) ; <b>(2)</b> relancer tous les bancs du serveur ; <b>(3)</b> mesurer l'application parent ; <b>(4)</b> écrire les résultats. Les mesures physiques (dire « Hey Jarvis », compter les réveils, chronométrer) ont été faites avec la voix d'un adulte, et les alertes de test ont été supprimées à la fin.</p>
+<p>La campagne finale a été conduite par toute l'équipe sur le PC 2, en suivant un guide écrit pas à pas (<code>docs/benchmark-guide.md</code>, environ 1,5 à 2 h, dont la plus grande partie avec la poupée en main). Le guide comporte quatre parties : <b>(1)</b> flasher et mesurer les versions A, B et C du firmware sur la poupée (réveils, faux réveils, délais, veille, coupure du Wi-Fi) ; <b>(2)</b> relancer tous les bancs du serveur ; <b>(3)</b> mesurer l'application parent ; <b>(4)</b> écrire les résultats. Les mesures physiques (dire « Hey Jarvis », compter les réveils, chronométrer) ont été faites avec la voix d'un adulte, et les alertes de test ont été supprimées à la fin.</p>
 <div class="tbl"><table class="data" id="t-scripts">
   <caption>Les bancs de test et ce qu'ils mesurent <span class="src">(<code>benchmarks/scripts/</code>)</span>.</caption>
   <thead><tr><th style="width:28%">Script</th><th>Ce qu'il mesure</th><th class="c" style="width:9%">Section</th></tr></thead>
