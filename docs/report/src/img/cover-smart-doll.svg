@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" font-family="Palatino Linotype, Book Antiqua, Palatino, serif">
+  <!-- Cover illustration for the academic report: the Smart Doll, its wake word and its local fog node.
+       Drawn for the report (no photo of a child, no real person). -->
+  <circle cx="210" cy="160" r="118" fill="#eef1f5"/>
+  <circle cx="210" cy="160" r="118" fill="none" stroke="#d5dce6" stroke-width="1.2"/>
+  <ellipse cx="210" cy="263" rx="72" ry="8" fill="#dbe1ea"/>
+
+  <!-- speech bubble: the child's wake word -->
+  <rect x="30" y="52" width="128" height="40" rx="14" fill="#ffffff" stroke="#1f3a5f" stroke-width="1.6"/>
+  <path d="M128,91 L146,108 L140,90" fill="#ffffff" stroke="#1f3a5f" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="129" y="86" width="12" height="5" fill="#ffffff"/>
+  <text x="94" y="77.5" text-anchor="middle" font-size="16" font-style="italic" fill="#1f3a5f">« Hey Jarvis ! »</text>
+
+  <!-- arms -->
+  <ellipse cx="163" cy="206" rx="12" ry="27" transform="rotate(24 163 206)" fill="#f4dcc8"/>
+  <ellipse cx="257" cy="206" rx="12" ry="27" transform="rotate(-24 257 206)" fill="#f4dcc8"/>
+  <!-- feet -->
+  <ellipse cx="190" cy="257" rx="16" ry="9" fill="#1f3a5f"/>
+  <ellipse cx="230" cy="257" rx="16" ry="9" fill="#1f3a5f"/>
+  <!-- dress -->
+  <path d="M172,172 Q210,160 248,172 L268,246 Q210,266 152,246 Z" fill="#8c2d2d"/>
+  <path d="M158,232 Q210,250 262,232" fill="none" stroke="#a84848" stroke-width="2"/>
+  <ellipse cx="210" cy="174" rx="24" ry="8" fill="#f5eeee"/>
+  <!-- speaker grille and status LED -->
+  <circle cx="210" cy="214" r="15" fill="#6f2424"/>
+  <g fill="#d6a3a3">
+    <circle cx="204" cy="208" r="1.8"/><circle cx="210" cy="208" r="1.8"/><circle cx="216" cy="208" r="1.8"/>
+    <circle cx="201" cy="214" r="1.8"/><circle cx="207" cy="214" r="1.8"/><circle cx="213" cy="214" r="1.8"/><circle cx="219" cy="214" r="1.8"/>
+    <circle cx="204" cy="220" r="1.8"/><circle cx="210" cy="220" r="1.8"/><circle cx="216" cy="220" r="1.8"/>
+  </g>
+  <circle cx="236" cy="192" r="7.5" fill="#57b36b" opacity="0.28"/>
+  <circle cx="236" cy="192" r="3.6" fill="#3f9a55"/>
+
+  <!-- head -->
+  <circle cx="163" cy="114" r="14" fill="#3b2a20"/>
+  <circle cx="257" cy="114" r="14" fill="#3b2a20"/>
+  <circle cx="152" cy="106" r="5" fill="#b5832f"/>
+  <circle cx="268" cy="106" r="5" fill="#b5832f"/>
+  <circle cx="210" cy="126" r="45" fill="#f7e3d3"/>
+  <path d="M165,126 Q163,78 210,78 Q257,78 255,126 Q247,101 210,97 Q173,101 165,126 Z" fill="#3b2a20"/>
+  <circle cx="195" cy="128" r="4.8" fill="#141414"/>
+  <circle cx="225" cy="128" r="4.8" fill="#141414"/>
+  <circle cx="196.6" cy="126.4" r="1.4" fill="#ffffff"/>
+  <circle cx="226.6" cy="126.4" r="1.4" fill="#ffffff"/>
+  <ellipse cx="185" cy="142" rx="7.5" ry="4.2" fill="#e8a9a9" opacity="0.75"/>
+  <ellipse cx="235" cy="142" rx="7.5" ry="4.2" fill="#e8a9a9" opacity="0.75"/>
+  <path d="M200,147 Q210,156 220,147" fill="none" stroke="#8c2d2d" stroke-width="2.3" stroke-linecap="round"/>
+
+  <!-- the doll answers: sound waves -->
+  <g fill="none" stroke="#1f3a5f" stroke-linecap="round">
+    <path d="M272,110 Q281,126 272,142" stroke-width="3"/>
+    <path d="M283,102 Q296,126 283,150" stroke-width="3" opacity="0.65"/>
+    <path d="M294,94 Q311,126 294,158" stroke-width="3" opacity="0.35"/>
+  </g>
+
+  <!-- local Wi-Fi link to the fog node (PC) -->
+  <path d="M266,222 L318,222" fill="none" stroke="#1f3a5f" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <g fill="none" stroke="#1f3a5f" stroke-linecap="round">
+    <path d="M285,205 Q292,199 299,205" stroke-width="1.8"/>
+    <path d="M281,200 Q292,191 303,200" stroke-width="1.8" opacity="0.6"/>
+  </g>
+  <circle cx="292" cy="209" r="1.9" fill="#1f3a5f"/>
+  <rect x="320" y="198" width="64" height="40" rx="3" fill="#1f3a5f"/>
+  <rect x="325" y="203" width="54" height="30" rx="1.5" fill="#dfe6ef"/>
+  <path d="M327,212 h30 M327,218 h40 M327,224 h22" stroke="#9fb1c8" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M312,238 h80 l-6,7 h-68 Z" fill="#1f3a5f"/>
+  <text x="352" y="260" text-anchor="middle" font-size="11" font-style="italic" fill="#4a4f57">PC · nœud fog</text>
+</svg>

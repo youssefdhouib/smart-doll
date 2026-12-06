@@ -1020,3 +1020,34 @@ All numbers come from `benchmarks/results/results.md` (part 1) and `firmware_pow
 - Pages 24 to 26 were checked from rendered images.
 
 **Files.** `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 38: Academic report: new title page  (2026-12-07)
+
+**Asked.**
+- Fill in the title page with the school and drop "module" and "department".
+- Replace the prototype photo with a Smart Doll picture and remove its caption.
+- Under "Réalisé par", list only the three names, without "Personne A/B/C" and the roles.
+- Under "Encadré par", put Lamia Fourati.
+- Give the title page a nicer design.
+
+**What changed.**
+- **Title page** (`rapport-academique.html`, `academic.css`):
+  - A full-width navy band at the top reads "Université de Sfax", "Institut Supérieur d'Informatique et de Multimédia de Sfax" and "ISIMS", with a thin ochre line under it.
+  - Below the band come "Rapport de projet · Internet des objets", the title "Smart Doll" at 48 pt, the subtitle and a small ochre ornament.
+  - Then comes the new illustration.
+  - A light panel holds two columns: "Réalisé par" with the three names only, and "Encadré par" with Lamia Fourati and "Groupe" with TD1.
+  - The page ends with "Année universitaire 2026–2027 · Décembre 2026".
+  - The department and module placeholders, the photo, its caption and the A/B/C role lines are gone. The title page has no placeholder left.
+- **New illustration** `docs/report/src/img/cover-smart-doll.svg`, drawn for the report in the report's colours:
+  - a plush doll with the speaker grille and the green status LED on its dress;
+  - a « Hey Jarvis ! » speech bubble and sound waves;
+  - a dashed Wi-Fi link to a laptop labelled "PC · nœud fog".
+
+  It shows no real person and no child.
+
+**Checked.**
+- The PDF has 65 pages, and all 116 headings, figures and tables have page numbers.
+- The title page fits on one page, as the rendered image shows.
+- No placeholder is left in the source, and no table header is left alone at the bottom of a page.
+
+**Files.** `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/img/cover-smart-doll.svg`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.

@@ -87,28 +87,37 @@ li::marker { color: var(--accent); }
   break-after: page;
   height: 297mm;
   width: 210mm;
-  padding: 26mm 26mm 22mm;
   display: flex;
   flex-direction: column;
   text-align: center;
   hyphens: none;
   overflow: hidden;
+  position: relative;
 }
-.titlepage .inst { font-variant: small-caps; letter-spacing: 0.06em; font-size: 12.5pt; line-height: 1.55; }
-.titlepage .inst .sub { font-size: 11pt; color: var(--muted); }
-.titlepage .rule { border-top: 1.4pt solid var(--rule); border-bottom: 0.5pt solid var(--rule); height: 1.6mm; margin: 0 auto; width: 100%; }
-.titlepage .kind { margin-top: 20mm; font-variant: small-caps; letter-spacing: 0.12em; font-size: 12pt; color: var(--accent); }
-.titlepage h1 { font-size: 40pt; font-weight: 400; margin: 5mm 0 3mm; letter-spacing: 0.01em; line-height: 1.1; }
-.titlepage .subtitle { font-style: italic; font-size: 14pt; line-height: 1.45; margin: 0 auto 9mm; max-width: 138mm; }
-.titlepage .photo { margin: 7mm auto 0; }
-.titlepage .photo img { height: 78mm; width: auto; display: block; margin: 0 auto; border: 0.5pt solid var(--hair); }
-.titlepage .photo .cap { font-size: 8.6pt; color: var(--muted); font-style: italic; margin-top: 1.6mm; }
-.titlepage .people { margin-top: auto; display: grid; grid-template-columns: 1.25fr 1fr; gap: 10mm; text-align: left; font-size: 10.6pt; }
-.titlepage .people h4 { font-variant: small-caps; letter-spacing: 0.08em; font-weight: 400; font-size: 10.5pt; color: var(--accent); margin: 0 0 2mm; border-bottom: 0.5pt solid var(--hair); padding-bottom: 1mm; }
-.titlepage .people .who { margin-bottom: 1.8mm; line-height: 1.32; }
-.titlepage .people .who span { display: block; font-size: 9pt; color: var(--muted); font-style: italic; }
-.titlepage .foot { margin-top: 9mm; font-size: 10.6pt; }
-.titlepage .foot .year { font-variant: small-caps; letter-spacing: 0.06em; }
+/* navy band with the institution, a thin ochre line under it */
+.titlepage .band { background: var(--accent); color: #fff; padding: 15mm 20mm 11mm; border-bottom: 2.2pt solid #b5832f; }
+.titlepage .band .univ { font-variant: small-caps; letter-spacing: 0.14em; font-size: 10.5pt; color: #c9d4e3; }
+.titlepage .band .inst { font-size: 15.5pt; line-height: 1.3; margin-top: 2mm; letter-spacing: 0.01em; }
+.titlepage .band .acr { font-variant: small-caps; letter-spacing: 0.32em; font-size: 11pt; margin-top: 2.4mm; color: #e9d3a8; }
+.titlepage .tp-body { flex: 1 1 auto; display: flex; flex-direction: column; padding: 16mm 24mm 0; }
+.titlepage .kind { font-variant: small-caps; letter-spacing: 0.16em; font-size: 12pt; color: var(--accent); }
+.titlepage h1 { font-size: 48pt; font-weight: 400; margin: 4mm 0 4mm; letter-spacing: 0.02em; line-height: 1.05; color: #101820; }
+.titlepage .subtitle { font-style: italic; font-size: 13.5pt; line-height: 1.45; margin: 0 auto; max-width: 140mm; color: #2a2f36; }
+.titlepage .orn { display: flex; align-items: center; justify-content: center; gap: 3mm; margin: 7mm auto 0; color: #b5832f; font-size: 8pt; }
+.titlepage .orn span { display: block; width: 26mm; border-top: 0.6pt solid #b5832f; }
+.titlepage .orn i { font-style: normal; }
+.titlepage .art { margin: 6mm auto 0; }
+.titlepage .art img { width: 128mm; height: auto; display: block; }
+.titlepage .people { margin: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0; text-align: left;
+  border-top: 0.8pt solid var(--accent); border-bottom: 0.8pt solid var(--accent); background: var(--accent-soft); }
+.titlepage .people .col { padding: 5mm 8mm 4.4mm; }
+.titlepage .people .col + .col { border-left: 0.5pt solid #c5ccd6; }
+.titlepage .people h4 { font-variant: small-caps; letter-spacing: 0.12em; font-weight: 400; font-size: 10.5pt; color: var(--accent); margin: 0 0 2.4mm; }
+.titlepage .people h4.h2nd { margin-top: 4.5mm; }
+.titlepage .people .who { font-size: 12.5pt; line-height: 1.45; color: #101820; }
+.titlepage .tp-foot { padding: 7mm 24mm 13mm; font-size: 10.8pt; color: var(--muted); }
+.titlepage .tp-foot .year { font-variant: small-caps; letter-spacing: 0.08em; color: var(--ink); }
+.titlepage .tp-foot .dot { margin: 0 2.5mm; }
 
 /* ------------------------------------------------------------------ front matter */
 .front { break-before: page; }
