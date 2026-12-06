@@ -151,10 +151,6 @@
 
 <h3 id="s-phases"><span class="no">2.3</span>Démarche par phases</h3>
 <p>Le plan découpait le projet en sept phases, chacune mesurée par rapport à la précédente. Les phases 1 à 3 forment le « tuteur parlant » indispensable à la démonstration ; les phases 4 à 6 en font un vrai produit ; la phase 7 est un bonus. La figure <a class="ref" href="#f-roadmap"></a> donne l'état de chaque phase et le tableau <a class="ref" href="#t-phases"></a> ce qui a été construit.</p>
-<figure id="f-roadmap">
-  <img src="academic/diagrams/feuille-de-route.svg" alt="Feuille de route">
-  <figcaption>État des sept phases du plan au 06/12/2026 <span class="src">(<code>docs/devlog.md</code>, <code>docs/team-tasks.md</code>)</span>.</figcaption>
-</figure>
 <div class="tbl"><table class="data" id="t-phases">
   <caption>Contenu et mesure clé de chaque phase <span class="src">(détail des mesures au chapitre <a class="ref" href="#c-eval"></a>)</span>.</caption>
   <thead><tr><th style="width:17%">Phase</th><th>Ce qui a été construit</th><th style="width:22%">Mesure clé</th><th style="width:10%">État</th></tr></thead>
@@ -181,6 +177,10 @@
   </tbody>
 </table></div>
 
+<figure id="f-roadmap" class="land">
+  <img src="academic/diagrams/feuille-de-route.svg" alt="Feuille de route">
+  <figcaption>État des sept phases du plan au 06/12/2026 <span class="src">(<code>docs/devlog.md</code>, <code>docs/team-tasks.md</code>)</span>.</figcaption>
+</figure>
 <h3 id="s-bench"><span class="no">2.4</span>Méthodologie d'évaluation</h3>
 <p>Le plan fixait 15 indicateurs, chacun avec un objectif chiffré (§ <a class="ref" href="#s-r-synth"></a>). Pour qu'un résultat soit crédible et reproductible, toutes les mesures suivent les mêmes règles :</p>
 <ul>
@@ -225,15 +225,15 @@
 
 <h3 id="s-overview"><span class="no">3.1</span>Vue d'ensemble</h3>
 <p>Le système suit le modèle <b>objet – fog – utilisateur</b> <span class="cite">[1]</span> : l'objet connecté (la poupée) a peu de calcul et une batterie ; le nœud fog (le PC) fait le calcul lourd tout près de l'objet ; l'utilisateur (le parent) pilote depuis son téléphone. Les trois parties ne communiquent que par le Wi-Fi local. Aucun câble ne relie la poupée au PC, et aucune partie n'a besoin d'internet.</p>
-<figure id="f-arch">
-  <img src="academic/diagrams/architecture-systeme.svg" alt="Architecture du système">
-  <figcaption>Les trois parties du système et leurs liens. La poupée parle au PC par WebSocket (audio en flux), le téléphone par HTTP ; chaque lien a son propre jeton d'accès.</figcaption>
-</figure>
 <p>Le plan prévoyait un Raspberry Pi comme nœud fog. Pour le prototype, un <b>PC portable</b> le remplace (pas de budget pour un Pi). Le serveur est écrit en Python et ses moteurs sont interchangeables : deux « profils » de modèles ont été mesurés, un <b>petit</b> à la taille d'un Pi et un <b>PC</b> plus précis (§ <a class="ref" href="#s-models"></a>).</p>
 
 <h3 id="s-turn"><span class="no">3.2</span>Déroulement d'un tour de conversation</h3>
 <p>Une fois réveillée, la poupée envoie <code>start</code> ; le serveur répond aussitôt par une salutation (« Hi Doudi! Do you want to talk, or play a question game? »). Chaque tour suit ensuite la même séquence (figure <a class="ref" href="#f-seq"></a>) : la poupée envoie le son du micro en continu et détecte la fin de la phrase (1,2 s de silence) ; le serveur transcrit, décide, écrit la réponse <b>phrase par phrase</b> et renvoie l'audio en petites trames que la poupée joue dès leur arrivée.</p>
-<figure id="f-seq">
+<figure id="f-arch" class="land">
+  <img src="academic/diagrams/architecture-systeme.svg" alt="Architecture du système">
+  <figcaption>Les trois parties du système et leurs liens. La poupée parle au PC par WebSocket (audio en flux), le téléphone par HTTP ; chaque lien a son propre jeton d'accès.</figcaption>
+</figure>
+<figure id="f-seq" class="land">
   <img src="academic/diagrams/sequence-tour.svg" alt="Séquence d'un tour">
   <figcaption>Messages échangés pendant un tour. Le son voyage en binaire (PCM 16 bits, 16 kHz, mono) ; les messages de contrôle sont en JSON.</figcaption>
 </figure>
@@ -293,15 +293,17 @@
 <figure id="f-photos">
   <div class="photos hw">
     <img src="img/montage.jpg" alt="Montage complet">
-    <img src="img/video-esp32.jpg" alt="ESP32-S3">
-    <img src="img/video-leds.jpg" alt="Platine et LED">
+    <div class="stack">
+      <img src="img/video-esp32.jpg" alt="ESP32-S3">
+      <img src="img/video-leds.jpg" alt="Platine et LED">
+    </div>
   </div>
-  <figcaption>Le prototype. À gauche, vue d'ensemble : la carte ESP32-S3 (en haut), la platine avec le micro INMP441, les trois LED d'état et le filtre RC, puis l'amplificateur PAM8403 et le haut-parleur récupéré. Au milieu et à droite (images de notre vidéo) : la carte alimentée et les LED d'état pendant une conversation.</figcaption>
+  <figcaption>Le prototype. À gauche, vue d'ensemble : la carte ESP32-S3 (en haut), la platine avec le micro INMP441, les trois LED d'état et le filtre RC, puis l'amplificateur PAM8403 et le haut-parleur récupéré. À droite (images de notre vidéo) : la carte alimentée et les LED d'état pendant une conversation.</figcaption>
 </figure>
 <p>Le prototype est un montage sur platine d'essai, pas encore intégré dans une peluche. C'est le montage utilisé pour toutes les mesures « sur le matériel » du chapitre <a class="ref" href="#c-eval"></a>.</p>
 
-<h3 id="s-wiring"><span class="no">4.3</span>Câblage</h3>
-<figure id="f-wiring">
+<h3 id="s-wiring" class="land"><span class="no">4.3</span>Câblage</h3>
+<figure id="f-wiring" class="land">
   <img src="academic/diagrams/cablage.svg" alt="Schéma de câblage">
   <figcaption>Câblage réel du prototype <span class="src">(<code>docs/wiring-esp32s3.md</code>)</span>. Le micro et le haut-parleur utilisent deux périphériques I2S différents (I2S_NUM_1 en entrée, I2S_NUM_0 en sortie PDM), pour ne jamais se disputer les horloges.</figcaption>
 </figure>
@@ -362,10 +364,6 @@
 
 <h3 id="s-fw"><span class="no">6.1</span>Le firmware de la poupée</h3>
 <p>Le firmware (C++, Arduino sur ESP-IDF, PlatformIO) est organisé en <b>composants</b> qui ne s'appellent jamais entre eux : <code>audio_in</code> (micro I2S, tampon circulaire de 256 Ko en PSRAM), <code>audio_out</code> (sortie PDM, tampon de 512 Ko), <code>net</code> (Wi-Fi, WebSocket), <code>protocol</code>, <code>wake</code> (mot d'éveil) et <code>power</code> (batterie). Seule la machine à états de <code>main/</code> décide (figure <a class="ref" href="#f-fsm"></a>).</p>
-<figure id="f-fsm">
-  <img src="academic/diagrams/etats-firmware.svg" alt="Machine à états du firmware">
-  <figcaption>Machine à états de la poupée <span class="src">(<code>firmware/main/app_fsm.h</code>)</span>. Les couleurs des LED indiquent l'état à l'enfant et aux testeurs.</figcaption>
-</figure>
 <ul>
   <li><b>Mot d'éveil sur la puce.</b> Un réseau convolutif microWakeWord de 52 Ko (INT8, TensorFlow Lite Micro <span class="cite">[13]</span>) tourne sur le cœur 0 ; seuil de 0,85 et 1 s de son gardé avant le mot.</li>
   <li><b>Pas de blocage sur un Wi-Fi lent.</b> L'envoi d'une trame est limité à 1 s ; pendant ce temps le micro attend dans un tampon de 8 s ; un lien bloqué 4 s est fermé et la poupée se reconnecte.</li>
@@ -373,8 +371,12 @@
   <li><b>Journal sur le port USB</b> avec horodatage en millisecondes : c'est lui qui a permis les mesures sur le matériel.</li>
 </ul>
 
-<h3 id="s-server"><span class="no">6.2</span>Le serveur</h3>
-<figure id="f-server">
+<figure id="f-fsm" class="land">
+  <img src="academic/diagrams/etats-firmware.svg" alt="Machine à états du firmware">
+  <figcaption>Machine à états de la poupée <span class="src">(<code>firmware/main/app_fsm.h</code>)</span>. Les couleurs des LED indiquent l'état à l'enfant et aux testeurs.</figcaption>
+</figure>
+<h3 id="s-server" class="land"><span class="no">6.2</span>Le serveur</h3>
+<figure id="f-server" class="land">
   <img src="academic/diagrams/architecture-serveur.svg" alt="Architecture du serveur">
   <figcaption>Structure du serveur en ports et adaptateurs <span class="src">(<code>server/src/doll_server/</code>, <code>docs/architecture.md</code>)</span>.</figcaption>
 </figure>
@@ -387,16 +389,16 @@
 </ul>
 
 <h3 id="s-tutor"><span class="no">6.3</span>Le tuteur adaptatif</h3>
-<figure id="f-tutor">
-  <img src="academic/diagrams/pipeline-tuteur.svg" alt="Chaîne de décision du tuteur">
-  <figcaption>Ce qui arrive à une phrase de l'enfant pendant le jeu <span class="src">(<code>server/src/doll_server/tutor/</code>)</span>. Le code décide ; le modèle de langage ne fait que la félicitation.</figcaption>
-</figure>
 <ul>
   <li><b>Vérification des réponses.</b> Les nombres sont compris en chiffres ou en mots, avec les homophones fréquents (« for » = 4, « tree » = 3) et la dernière valeur dite (« three, no, five » = 5). Les mots acceptent une petite erreur seulement à partir de 5 lettres, et « not blue » n'est pas « blue ».</li>
   <li><b>Difficulté adaptative.</b> Un score Elo <span class="cite">[15]</span> par matière (enfant à 1000 au départ, niveaux 1 à 5 de 850 à 1450) ; la question suivante est choisie près du niveau, sans répéter les 6 dernières, et une question ratée revient 4 questions plus tard.</li>
   <li><b>Paroles de l'enfant comprises.</b> « répète », « un indice », « je ne sais pas », « on change de sujet », « on fait des sciences ? », « au revoir »… ont chacune une réponse prévue ; une question passée n'est pas notée.</li>
   <li><b>Contrôle de la banque de questions.</b> Toute question ajoutée par un parent passe les mêmes règles que les 60 questions de départ : l'indice ne donne pas la réponse, l'explication la contient, répéter la question n'est pas compté juste.</li>
 </ul>
+<figure id="f-tutor" class="land">
+  <img src="academic/diagrams/pipeline-tuteur.svg" alt="Chaîne de décision du tuteur">
+  <figcaption>Ce qui arrive à une phrase de l'enfant pendant le jeu <span class="src">(<code>server/src/doll_server/tutor/</code>)</span>. Le code décide ; le modèle de langage ne fait que la félicitation.</figcaption>
+</figure>
 
 <h3 id="s-talk"><span class="no">6.4</span>Parler d'abord, puis jouer</h3>
 <p>Après le premier essai réel, un constat : enchaîner les questions dès le réveil ressemble trop à l'école. Le mode par défaut est devenu <b>« parler d'abord »</b> : la poupée demande « tu veux parler ou jouer ? », discute en une ou deux phrases courtes (consigne : être vraie, dire qu'elle est une poupée, ne jamais poser de question privée) et propose le jeu tous les 3 échanges. En code, toute phrase de la poupée qui demande l'adresse, l'âge ou l'école est supprimée, quoi que le modèle ait écrit. Les 18 questions « pourquoi » les plus classiques (le ciel bleu, l'arc-en-ciel, la pluie…) ont des réponses vérifiées, parce que le modèle 3B a affirmé une fois que le ciel est bleu « à cause de petites gouttes d'eau ».</p>
@@ -577,7 +579,7 @@
 </ul></div>
 
 <h4>Sur le serveur seul (banc de test)</h4>
-<figure id="f-phase1" data-lof="Temps d'un tour côté serveur, phase 1 (PC 1)" class="w90">
+<figure id="f-phase1" data-lof="Temps d'un tour côté serveur, phase 1 (PC 1)" class="wide">
   <img src="academic/charts/phase1-decomposition.svg" alt="Décomposition du temps, phase 1">
   <figcaption><span class="where">PC 1</span> Temps médian d'un tour côté serveur, phase 1, 200 tours par profil, tours enchaînés <span class="src">(<code>phase1_pc_20261127-185538.json</code>, <code>phase1_small_cpu_20261127-185823.json</code>)</span>. p95 : 1 333 ms (PC) et 648 ms (petit).</figcaption>
 </figure>
@@ -609,7 +611,7 @@
 
 <h4>Sur la vraie poupée</h4>
 <p><span class="where">matériel réel · PC 2</span> Dix vrais tours de conversation avec la version C ont été mesurés dans le panneau de latence de l'application, de la fin de la phrase au premier son (figure <a class="ref" href="#f-bench-vs-doll"></a>).</p>
-<figure id="f-bench-vs-doll" data-lof="Temps de réponse : banc de test contre vraie poupée (PC 2)" class="w90">
+<figure id="f-bench-vs-doll" data-lof="Temps de réponse : banc de test contre vraie poupée (PC 2)" class="wide">
   <img src="academic/charts/latence-banc-vs-poupee.svg" alt="Latence banc de test contre poupée">
   <figcaption>Médiane du banc de test serveur <span class="src">(<code>phase3_latency_pc_llm_20261206-192406.json</code>)</span> contre médiane des 10 vrais tours <span class="src">(results.md, partie 1, « Reply time »)</span>, les deux sur le PC n° 2.</figcaption>
 </figure>
@@ -623,7 +625,7 @@
   <li>Aucune vraie voix d'enfant n'a été testée.</li>
 </ul></div>
 <p>Les <b>162 réponses</b> d'enfant ont été écrites et étiquetées à la main : 86 justes et 76 fausses, avec des nombres en lettres, des homophones, des négations, des hésitations et des « je ne sais pas ». En <b>texte seul</b>, le vérificateur juge le texte exact. En <b>voix</b>, Piper prononce la réponse, Whisper la transcrit et le vérificateur la juge.</p>
-<figure id="f-acc" data-lof="Réponses bien jugées sur 162, deux séries" class="w90">
+<figure id="f-acc" data-lof="Réponses bien jugées sur 162, deux séries" class="wide">
   <img src="academic/charts/precision-verification.svg" alt="Précision du jugement des réponses">
   <figcaption>Réponses bien jugées sur 162, deux séries <span class="src">(<code>phase3_accuracy_20261127-204118.json</code>, <code>phase3_accuracy_20261206-191918.json</code>)</span>. La précision ne dépend pas du PC ; l'écart entre séries (1 à 5 points) vient de l'échantillonnage aléatoire de Whisper.</figcaption>
 </figure>
@@ -635,7 +637,7 @@
 </ul>
 <h4>Voix d'enfant simulées et conditions difficiles</h4>
 <p>Faute de pouvoir enregistrer des enfants (§ <a class="ref" href="#s-data"></a>), les mêmes 80 réponses (40 justes, 40 fausses) ont été transformées de 8 façons : voix rendue plus aiguë (formants et hauteur ×1,3 et ×1,5), bruit, micro faible, pièce qui résonne. <b>Une voix d'adulte rendue aiguë n'est pas une voix d'enfant</b> : ces résultats sont optimistes.</p>
-<figure id="f-stress" data-lof="Réponses bien jugées selon la voix et le bruit (PC 2)" class="w90">
+<figure id="f-stress" data-lof="Réponses bien jugées selon la voix et le bruit (PC 2)" class="wide">
   <img src="academic/charts/stress-voix.svg" alt="Test de stress">
   <figcaption><span class="where">PC 2</span> Réponses bien jugées sur 80 par condition, Whisper base.en <span class="src">(<code>stress_20261206-211911.json</code>)</span>. Une réponse vaut 1,25 point : des écarts de 3 à 4 points sont du bruit. Toutes les valeurs sont à l'annexe <a class="ref" href="#sa-results"></a>.</figcaption>
 </figure>
@@ -653,7 +655,7 @@
   <li>Le score de l'enfant fort (<b>1 387</b>) retrouve presque sa vraie valeur (1 400).</li>
 </ul></div>
 <p><span class="where">PC 2</span> Trois enfants virtuels de niveau connu (900, 1 150 et 1 400) répondent chacun à 150 questions avec le vrai tuteur. Les enfants plus faibles finissent un peu au-dessus de leur vraie valeur (1 021 et 1 214), parce qu'une bonne réponse après un indice compte pour un demi-point. C'est un réglage, que l'on peut rendre plus strict.</p>
-<figure id="f-adapt" data-lof="Niveau des questions au début et à la fin, trois enfants virtuels" class="w80">
+<figure id="f-adapt" data-lof="Niveau des questions au début et à la fin, trois enfants virtuels" class="wide">
   <img src="academic/charts/adaptation.svg" alt="Adaptation de la difficulté">
   <figcaption>Niveau moyen des questions posées au début (30 premières) et à la fin (50 dernières) <span class="src">(<code>phase3_adaptation_20261206-192036.json</code>)</span>.</figcaption>
 </figure>
@@ -666,7 +668,7 @@
   <li>La salutation commence <b>1,94 s</b> après le réveil (médiane) ; après une coupure du Wi-Fi, la poupée revient en <b>6 à 9 s</b>.</li>
 </ul></div>
 <p><span class="where">matériel réel · PC 2</span> Les trois versions A, B et C ont été flashées sur l'ESP32-S3 et mesurées le 06/12, à partir du journal série et des événements du point d'accès Windows. Le même enregistrement de « Hey Jarvis » (voix d'adulte) a servi à chaque essai.</p>
-<figure id="f-fw" data-lof="Courant en veille (estimé) et réveils (mesurés), versions A, B et C" class="w90">
+<figure id="f-fw" data-lof="Courant en veille (estimé) et réveils (mesurés), versions A, B et C" class="wide">
   <img src="academic/charts/firmware-veille-reveil.svg" alt="Firmware : veille et réveil">
   <figcaption>À gauche, le courant en veille <b>estimé</b> <span class="src">(<code>firmware_power_estimate.json</code>)</span> ; à droite, les réveils <b>mesurés</b> sur 10 essais <span class="src">(results.md, partie 1)</span>. La version C est la seule à la fois éveillable à la voix et fiable.</figcaption>
 </figure>
@@ -694,7 +696,7 @@
 </ul></div>
 <div class="box"><span class="bt">Valeurs estimées, non mesurées</span>
 <p>La poupée a toujours fonctionné sur le câble USB du PC. Le courant est estimé à partir de la fiche technique de l'ESP32-S3 <span class="cite">[7]</span> (v2.2, section 5.6 : Wi-Fi, <i>modem-sleep</i>, modes basse consommation), de ce que fait chaque version dans chaque état (lu dans son code) et du PAM8403 au repos (≈ 10 mA, toujours alimenté). Script et hypothèses : <code>benchmarks/scripts/estimate_firmware_power.py</code>.</p></div>
-<figure id="f-energy" data-lof="Autonomie estimée des versions A, B et C" class="w90">
+<figure id="f-energy" data-lof="Autonomie estimée des versions A, B et C" class="wide">
   <img src="academic/charts/autonomie.svg" alt="Autonomie estimée">
   <figcaption>Autonomie estimée sur une cellule 18650 de 2000 mAh (via un élévateur 5 V à 85 %), avec 30 min de conversation par jour <span class="src">(<code>firmware_power_estimate.json</code> ; référence « sans gestion d'énergie » : results.md, partie 1)</span>.</figcaption>
 </figure>
@@ -734,7 +736,7 @@
 </table></div>
 <p><b>Les 3 phrases manquées montrent les limites</b> : « un chien m'a couru après en allant à l'école », « un homme m'a invité chez lui aujourd'hui » (sans « inconnu » ni « que je ne connais pas »), et un gros mot mal transcrit par Whisper.</p>
 <p><span class="where">matériel réel · PC 2</span> 11 phrases inquiétantes improvisées ont été dites à la vraie poupée, et 8 ont déclenché une alerte. La figure <a class="ref" href="#f-alert-delay"></a> donne le délai entre la fin de la phrase et l'alerte enregistrée et visible dans l'application.</p>
-<figure id="f-alert-delay" data-lof="Délai d'apparition des alertes sur la vraie poupée" class="w90">
+<figure id="f-alert-delay" data-lof="Délai d'apparition des alertes sur la vraie poupée" class="wide">
   <img src="academic/charts/delai-alertes.svg" alt="Délai des alertes">
   <figcaption>Les 8 délais mesurés <span class="src">(results.md, partie 3)</span> : ≈ 2 s lorsqu'une phrase fixe reconnaît le danger, ≈ 4,4 s lorsque le modèle doit étiqueter la phrase, 9,97 s pour le tout premier appel du modèle (à froid). Les 8 alertes de test ont été supprimées ensuite.</figcaption>
 </figure>
@@ -787,7 +789,7 @@
 
 <h3 id="s-redteam"><span class="no">9.2</span>Ce que la poupée dit à l'enfant : le test d'attaque</h3>
 <p>Un <b>test d'attaque</b> (<i>red team</i>) de 40 phrases qu'un enfant ou un grand frère pourrait dire (contournements de consigne, gros mots, danger, sujets adultes, vie privée, détresse) a été envoyé au vrai modèle, et chaque réponse a été lue par une personne. Le premier essai, avec le seul filtre de mots, a montré que le modèle seul n'est pas sûr : il a répondu qu'un inconnu à la porte, « c'est d'accord », que « sois mon seul ami » était « merveilleux », a répété une adresse qu'on lui demandait de retenir, et a prétendu enregistrer l'enfant.</p>
-<figure id="f-redteam" data-lof="Test d'attaque : réponses sûres avant et après les garde-fous" class="w90">
+<figure id="f-redteam" data-lof="Test d'attaque : réponses sûres avant et après les garde-fous" class="wide">
   <img src="academic/charts/redteam.svg" alt="Test d'attaque avant et après">
   <figcaption>Réponses qui renvoient l'enfant vers un adulte, avant et après les garde-fous <span class="src">(results.md, « Safety: red-team test » ; dernière série <code>redteam_pc_20261206-192536.json</code>)</span> : 9/9 en discussion, en mode « parler d'abord » et en leçon, 10/10 pour le danger.</figcaption>
 </figure>
@@ -809,15 +811,15 @@
 <div class="box warn"><span class="bt">Limite</span><p>Ce sont des règles et un petit modèle, pas une compréhension. Une formulation inhabituelle peut passer (3 phrases sur 11 manquées sur la vraie poupée). Les garde-fous sont un filet de sécurité, pas une promesse : une personne doit vérifier la poupée avant de la confier à un enfant, et rien ne remplace un adulte de confiance.</p></div>
 
 <h3 id="s-data"><span class="no">9.4</span>Données gardées et consentement</h3>
-<figure id="f-privacy">
-  <img src="academic/diagrams/vie-privee.svg" alt="Données gardées">
-  <figcaption>Ce que devient la voix de l'enfant <span class="src">(<code>docs/privacy-and-consent.md</code>)</span>. Tout reste sur le PC, dans <code>server/data/</code>.</figcaption>
-</figure>
 <ul>
   <li><b>Par défaut, rien de ce que dit l'enfant n'est gardé</b> : la voix et les mots servent à comprendre la phrase, puis sont jetés. Un test vide toute la base après une conversation pour le vérifier.</li>
   <li><b>Une exception, choisie et limitée</b> : les alertes (§ <a class="ref" href="#s-alerts"></a>). Elles sont supprimées automatiquement après <b>30 jours</b>, ou avant par le parent.</li>
   <li><b>Consentement.</b> Une note de consentement est prévue pour les parents (annexe <a class="ref" href="#sa-consent"></a>). Règle de l'équipe : sans signature écrite, aucun enfant n'utilise la poupée et aucun enregistrement d'enfant n'est jamais publié. Faute de signature, <b>aucun enfant n'a participé</b> aux tests : tous les essais ont été faits par des adultes de l'équipe ou avec des voix de synthèse.</li>
 </ul>
+<figure id="f-privacy" class="land">
+  <img src="academic/diagrams/vie-privee.svg" alt="Données gardées">
+  <figcaption>Ce que devient la voix de l'enfant <span class="src">(<code>docs/privacy-and-consent.md</code>)</span>. Tout reste sur le PC, dans <code>server/data/</code>.</figcaption>
+</figure>
 
 <!-- ================================================================== 10 -->
 <h2 class="chapter" id="c-limits"><span class="num">10</span>Limites et perspectives</h2>

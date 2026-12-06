@@ -917,3 +917,33 @@ A first version also EQ'd the doll (-10 dB at 4.6 kHz, -4 dB at 3.3 kHz, +5 dB a
 **Still to fill in by the team:** the placeholders on the title page (school, department, module, teacher's name).
 
 **Files.** `docs/report/src/rapport-academique.html`, `academic.css`, `academic.js`, `academic-pages.js`, `src/academic/` (charts and diagrams), `src/img/app/` (20 screens), `docs/report/tools/academic_assets.py`, `docs/report/tools/build_pdf_academique.py`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 34: Academic report: tables, diagrams and photos  (2026-12-07)
+
+**Asked.** Polish the academic edition a little more. The tables need a better design with clear separation lines. The diagrams are too small and cramped and should be larger. The photo montages should show the whole picture, large and not cropped.
+
+**What changed** (only `academic.css` and `rapport-academique.html`; no text or number changed):
+- **Tables.** A full grid:
+  - a navy header row with white text;
+  - a thin grey line between every row and every column, inside a navy outer border;
+  - light zebra rows;
+  - total rows tinted with a navy line above them.
+
+  Cell padding and font size are slightly tighter, so the tables stay compact.
+- **Headings and boxes.** The chapter titles and the front-matter titles have a navy rule underneath. Section titles have a thin grey rule. The "Résultat principal" boxes have a navy left bar. The chapter numbers in the table of contents are navy.
+- **Diagrams.** The 8 diagrams each have their own A4 landscape page, as large as the page allows: roadmap, system architecture, turn sequence, wiring, firmware state machine, server structure, tutor pipeline and data kept. Most of their text is now about 7–8 pt instead of about 5 pt.
+  - Where a section starts with its diagram (4.3 Câblage, 6.2 Le serveur), the heading moves to the landscape page with the diagram.
+  - Other diagrams were moved to the end of their paragraph or list, so fewer portrait pages end half empty. The architecture and sequence diagrams now sit on facing pages.
+- **Charts.** The 9 charts use the full text width (before: 82–92 %).
+- **Photos.** Nothing is cropped any more.
+  - The montage photo is 112 mm wide, with the two video frames stacked beside it.
+  - The three demo video frames are shown whole, 50 mm wide each.
+- **Title page.** It can no longer spill onto a second page (`overflow: hidden`).
+
+**Checked.**
+- The build gives 63 pages.
+- All 115 headings, figures and tables have page numbers, and the first and second renderings have the same page count.
+- There is no "??" and no "@@" in the PDF.
+- Every landscape page and the pages around it were checked from rendered images.
+
+**Files.** `docs/report/src/academic.css`, `docs/report/src/rapport-academique.html`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
