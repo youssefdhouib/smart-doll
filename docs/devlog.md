@@ -1051,3 +1051,18 @@ All numbers come from `benchmarks/results/results.md` (part 1) and `firmware_pow
 - No placeholder is left in the source, and no table header is left alone at the bottom of a page.
 
 **Files.** `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/img/cover-smart-doll.svg`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 39: Academic report: ISIMS logo on the title page  (2026-12-07)
+
+**Asked.** Add the ISIMS logo, which the user provided, to the title page.
+
+**What changed.**
+- The logo is saved as `docs/report/src/img/isims-logo.png`: 154 × 148 px, PNG, white background.
+- On the title page it sits on a white tile with rounded corners and a thin ochre edge, at the left of the navy band. The three lines "Université de Sfax", the institute's full name and "ISIMS" are now beside it, left-aligned.
+- The institute's name is set at 13.6 pt and kept on one line.
+
+**Checked.**
+- The PDF has 65 pages, and all 116 headings, figures and tables have page numbers.
+- The top of the title page was checked from a rendered image: the logo is sharp and the name is on one line.
+
+**Files.** `docs/report/src/img/isims-logo.png`, `docs/report/src/rapport-academique.html`, `docs/report/src/academic.css`, `docs/report/src/academic-pages.js`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.

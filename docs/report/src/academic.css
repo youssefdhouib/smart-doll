@@ -95,9 +95,13 @@ li::marker { color: var(--accent); }
   position: relative;
 }
 /* navy band with the institution, a thin ochre line under it */
-.titlepage .band { background: var(--accent); color: #fff; padding: 15mm 20mm 11mm; border-bottom: 2.2pt solid #b5832f; }
+.titlepage .band { background: var(--accent); color: #fff; padding: 12mm 12mm 11mm; border-bottom: 2.2pt solid #b5832f;
+  display: flex; align-items: center; justify-content: center; gap: 7mm; }
+.titlepage .band .logo { flex: 0 0 auto; background: #fff; border-radius: 2.4mm; padding: 2.2mm; box-shadow: 0 0 0 0.6pt #b5832f; }
+.titlepage .band .logo img { width: 21mm; height: auto; display: block; }
+.titlepage .band .names { text-align: left; }
 .titlepage .band .univ { font-variant: small-caps; letter-spacing: 0.14em; font-size: 10.5pt; color: #c9d4e3; }
-.titlepage .band .inst { font-size: 15.5pt; line-height: 1.3; margin-top: 2mm; letter-spacing: 0.01em; }
+.titlepage .band .inst { white-space: nowrap; font-size: 13.6pt; line-height: 1.3; margin-top: 2mm; letter-spacing: 0.01em; }
 .titlepage .band .acr { font-variant: small-caps; letter-spacing: 0.32em; font-size: 11pt; margin-top: 2.4mm; color: #e9d3a8; }
 .titlepage .tp-body { flex: 1 1 auto; display: flex; flex-direction: column; padding: 16mm 24mm 0; }
 .titlepage .kind { font-variant: small-caps; letter-spacing: 0.16em; font-size: 12pt; color: var(--accent); }
