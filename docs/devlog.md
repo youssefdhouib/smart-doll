@@ -1264,3 +1264,11 @@ The summary is now 7 met, 5 partly met, 1 not met, 2 not measured.
 **Files.** `docs/report/src/report-academic-en.html`, `docs/report/src/rapport-academique.html`, the two academic PDFs, `docs/report/tools/make_charts.py`, `docs/report/tools/make_diagrams.py`, `docs/report/tools/academic_labels_en.json`, regenerated charts and diagrams, `docs/devlog.md`. Presentation: https://claude.ai/artifact/3L1zAnW7KZGsU8yYbGMDW5 (choices, firmware, hardware and results slides).
 
 **Presentation structure.** A "Plan" slide after the cover lists six numbered parts: 1 The idea, 2 Architecture, 3 Hardware, 4 Design choices, 5 Parent app, 6 Benchmarks and results. The parent app slide now comes before the benchmarks. On every slide, the big title is the numbered part ("2. Architecture"), with the slide's own title under it and one plain sentence that carries the main message, so the speaker can read the point from the slide. Spacing was tightened so all 16 slides still fit above the footer.
+
+## Step 47: Submission README and package (2026-12-07)
+
+**Why.** The assignment asks for the code in a Git repository with a README covering installation, the wiring diagram and usage. The old main README was a team-work guide: it still described a BLE link and a native Android app, and had no setup steps.
+
+**What changed.** `README.md` now has: what the doll does, the device / fog node / parent architecture (WebSocket for live audio, HTTP REST for the app, one token per link), the parts list, a wiring table and diagram (INMP441 on GPIO 42/40/41, GPIO 6 PDM through the 1 kΩ / 10 nF RC filter to the PAM8403), installation of the server and the firmware, how to use the doll and the parent app (pairing code, LED colours), tests, the main measured results, and security and privacy. The details stay in `server/README.md`, `firmware/README.md` and `docs/wiring-esp32s3.md`.
+
+**Submission package.** The `final/` folder (not in Git) holds the English report, a zip of the repository (`git archive`, so no `.env`, `wifi_secrets.h`, models or recordings), three photos of the prototype, the doll demo and parent app demo videos, and a short `README.txt` index; `Smart-Doll-TD1.zip` is that folder zipped. The slides are exported from the presentation by hand into `final/5-Presentation/`.
