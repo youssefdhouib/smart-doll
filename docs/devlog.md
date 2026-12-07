@@ -1215,3 +1215,26 @@ The security patterns were left out, because the team did not pick them.
 - `firmware/main/mic_echo.cpp`, `firmware/platformio.ini`
 - `server/src/doll_server/pc_speaker.py`, `server/src/doll_server/api/ws.py`, `server/src/doll_server/config.py`, `server/start-server.ps1`
 - `docs/devlog.md`
+
+## Step 45: Toy-speaker sound for the PC voice (2026-12-07)
+
+**What.** With `-PcSpeaker`, the reply no longer sounds like a clean PC voice. It sounds like it comes from a small toy speaker. The team asked for a slightly muffled voice, so the PC is less obvious in the demo.
+
+**How (`small_speaker_effect` in `server/src/doll_server/pc_speaker.py`, numpy only).**
+- A band-pass in the frequency domain with smooth edges. At 0.5 it keeps about 285 Hz to 5 kHz: no deep bass and less treble.
+- A small "plastic box" resonance around 1.8 kHz.
+- A soft `tanh` saturation, like a small amp pushed a little.
+- A faint hiss, about 40 dB under the voice.
+
+**Settings.**
+- `PC_SPEAKER_EFFECT`, from 0 (clean) to 1 (strong). The default is 0.5.
+- `start-server.ps1 -PcSpeaker -Effect 0.8` sets it for one run.
+- Only the PC playback changes. The audio sent to the doll is untouched.
+
+**Checked.**
+- 1030 unit tests pass.
+- Effect 0 returns the audio unchanged, and the length is kept.
+- A Piper sentence was played on the PC at 0, 0.5 and 0.8.
+- The server ran with 0.5, then 0.8, and the doll reconnected each time.
+
+**Files.** `server/src/doll_server/pc_speaker.py`, `server/src/doll_server/config.py`, `server/src/doll_server/api/ws.py`, `server/start-server.ps1`, `docs/devlog.md`.

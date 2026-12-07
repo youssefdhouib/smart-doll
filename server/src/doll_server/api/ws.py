@@ -42,8 +42,8 @@ def _get_pc_speaker(settings: Settings) -> Any:
     if _pc_speaker is None:
         from ..pc_speaker import PcSpeaker
 
-        _pc_speaker = PcSpeaker(SAMPLE_RATE)
-        log.info("PC speaker is ON: replies also play on this PC's speakers")
+        _pc_speaker = PcSpeaker(SAMPLE_RATE, effect_amount=settings.pc_speaker_effect)
+        log.info("PC speaker is ON (toy-speaker effect %.2f): replies also play on this PC", settings.pc_speaker_effect)
     return _pc_speaker
 
 

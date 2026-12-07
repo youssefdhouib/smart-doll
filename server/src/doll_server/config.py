@@ -83,6 +83,7 @@ class Settings(BaseSettings):
     # Debug screen can replay them. Switch it on only while testing the hardware, with your own voice, never with a child.
     debug_trace: bool = False
     pc_speaker: bool = False  # also play the reply on the PC's speakers (demo fallback; start-server.ps1 -PcSpeaker)
+    pc_speaker_effect: float = 0.5  # 0 = clean PC voice, 1 = strong "small toy speaker" sound (muffled, faint hiss)
 
     @model_validator(mode="after")
     def _fill_from_profile(self) -> Settings:
