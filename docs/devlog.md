@@ -1179,3 +1179,39 @@ The security patterns were left out, because the team did not pick them.
 **Checked.** The new and changed slides were rendered at 1920 × 1080 with headless Chrome and looked at.
 
 **Files.** `docs/devlog.md` only.
+
+## Step 44: Silent speaker: debugging, echo test, PC-speaker fallback (2026-12-07)
+
+**Problem.** The doll's speaker made no sound, or only a crackle. The rest of the doll worked.
+
+**What we found, in order.**
+1. **The code did not change.** `PIN_SPEAKER_PDM_OUT` has been GPIO 6 since the first firmware commit. An LED on GPIO 6 glowed during the `speaker-diag` tests, so the pin sends the signal.
+2. **The amplifier works when powered.** Touching the PAM8403 L input gave a hum.
+3. **A missing ground.** The earlier direct-wire tests had no shared ground between the ESP32 and the amp, so they proved nothing. With the ground in place, the speaker beeped.
+4. **The whole chain works.** The doll firmware heard "Hey Jarvis" (score 0.86), reconnected in about 2 s, sent the child's speech and played every reply. Replies were 2 to 6.5 s long, with no dropped frames and no I2S errors. The only problem was the sound itself: a crackle.
+5. **The RC filter.** Without the 10 nF capacitor the PDM pulses reach the amp raw and only crackle comes out. With 1 kΩ + 10 nF (colour bands checked) only a click came out.
+6. **Audio analysis of the user's videos.** An FFT of the phone recordings found the same crackle around 2 kHz in every test: the plain `tone()` square wave, both PDM modes and LEDC PWM. The 440 / 880 Hz tones were only faint underneath. A crackle that does not follow the input points to the speaker (its cone looks damaged) or the PAM8403.
+7. **A loose power joint.** The amp's 5 V reached it through jumper wires joined in the air, which came apart. Powering the amp from the ESP32's 3V3 pin brought the hum back. The echo test then gave only crackles: no beep and no voice.
+
+**Conclusion.** The ESP32, the microphone, the firmware and the server all work. The speaker, or the PAM8403 board, is faulty and needs replacing. The team could not buy parts, so a fallback was added for the demo.
+
+**New: mic echo test (`firmware/main/mic_echo.cpp`, env `mic-echo`).**
+- Loop: a beep, then 3 s recorded from the INMP441, normalised to a clear level, then played back on GPIO 6. No Wi-Fi or server needed.
+- `ECHO_USE_PWM=1` (the default) plays through a 62.5 kHz LEDC PWM instead of the I2S PDM driver, to separate a PDM problem from a hardware problem.
+- Measured with the user's voice: recording peaks of 400 to 3200, every playback finished.
+
+**New: PC-speaker fallback (`server/src/doll_server/pc_speaker.py`).**
+- `start-server.ps1 -PcSpeaker` (setting `PC_SPEAKER=true`) also plays each reply sentence on the PC's speakers. It uses `winsound`, so no new package.
+- The server holds `reply_end` until the PC has finished talking, so the doll's microphone does not record the PC's voice.
+- The doll still listens with its own microphone and wake word. The default (off) changes nothing.
+
+**Checked.**
+- 1030 unit tests pass.
+- The PC played a test tone.
+- A live conversation worked: "Hey Jarvis" on the doll, and the PC answered.
+- Server timings for three turns: speech-to-text 1.4–1.5 s, time to first audio 2.6–4.1 s.
+
+**Files.**
+- `firmware/main/mic_echo.cpp`, `firmware/platformio.ini`
+- `server/src/doll_server/pc_speaker.py`, `server/src/doll_server/api/ws.py`, `server/src/doll_server/config.py`, `server/start-server.ps1`
+- `docs/devlog.md`

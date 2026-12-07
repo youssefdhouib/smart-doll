@@ -3,8 +3,9 @@
   Run it from anywhere:   powershell -ExecutionPolicy Bypass -File server\start-server.ps1
   Only check, do not start: add  -Check
 #>
-param([switch]$Check, [switch]$DebugTrace, [int]$Port = 8000)
+param([switch]$Check, [switch]$DebugTrace, [switch]$PcSpeaker, [int]$Port = 8000)
 # -DebugTrace : turns on the app's Debug screen (live transcript, replay of your voice, timings) for this run only.
+# -PcSpeaker  : the doll's replies also play on this PC's speakers (demo fallback when the doll's speaker fails).
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
@@ -52,4 +53,5 @@ Write-Host "Then type the pairing code that appears below once the server is rea
 if ($Check) { Write-Host "Check finished, server not started."; exit 0 }
 
 if ($DebugTrace) { $env:DEBUG_TRACE = "true"; Write-Host "Debug screen is ON for this run. Use your own voice only, never a child's.`n" -ForegroundColor Yellow }
+if ($PcSpeaker) { $env:PC_SPEAKER = "true"; Write-Host "PC speaker is ON: the doll's replies also play on this PC.`n" -ForegroundColor Yellow }
 & $python -m uvicorn doll_server.main:create_app --factory --host 0.0.0.0 --port $Port

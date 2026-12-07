@@ -31,6 +31,21 @@ log = logging.getLogger("doll_server.ws")
 
 REPLY_CHUNK_BYTES = 2048  # 64 ms of audio per frame: small enough for the doll's buffer
 
+_pc_speaker: Any = None  # created on first use when PC_SPEAKER=true
+
+
+def _get_pc_speaker(settings: Settings) -> Any:
+    """The PC-speaker player, or None when PC_SPEAKER is off (the normal case)."""
+    global _pc_speaker
+    if not settings.pc_speaker:
+        return None
+    if _pc_speaker is None:
+        from ..pc_speaker import PcSpeaker
+
+        _pc_speaker = PcSpeaker(SAMPLE_RATE)
+        log.info("PC speaker is ON: replies also play on this PC's speakers")
+    return _pc_speaker
+
 
 REPLACED = 4000  # close code: another connection from the doll took over this one
 
@@ -237,6 +252,7 @@ async def _stream(
     turn_id = trace.start_turn("ws" if announce else "ws_open", input_pcm) if trace is not None else 0
     if announce:
         await websocket.send_json({"type": "thinking"})
+    pc_speaker = _get_pc_speaker(settings)
     sentences = iter(turn)
     started = False
     sent_pcm = bytearray()
@@ -250,10 +266,15 @@ async def _stream(
             spoken_sentences.append(sentence.text)
             if trace is not None:
                 sent_pcm.extend(sentence.audio)
+            if pc_speaker is not None:
+                pc_speaker.play(sentence.audio)
             for i in range(0, len(sentence.audio), REPLY_CHUNK_BYTES):
                 await websocket.send_bytes(sentence.audio[i : i + REPLY_CHUNK_BYTES])
                 ws_frames += 1
         if started:
+            if pc_speaker is not None:
+                # Hold reply_end until the PC has finished talking, so the doll's mic does not record it.
+                await run_in_threadpool(pc_speaker.wait_idle)
             await websocket.send_json({"type": "reply_end"})
             append_turn_log(
                 settings.logs_dir / "turns.jsonl",

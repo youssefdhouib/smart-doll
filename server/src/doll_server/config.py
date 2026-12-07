@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     # OFF by default. When on, the last turns (the child's transcript and audio) are kept in memory and the parent app's
     # Debug screen can replay them. Switch it on only while testing the hardware, with your own voice, never with a child.
     debug_trace: bool = False
+    pc_speaker: bool = False  # also play the reply on the PC's speakers (demo fallback; start-server.ps1 -PcSpeaker)
 
     @model_validator(mode="after")
     def _fill_from_profile(self) -> Settings:
