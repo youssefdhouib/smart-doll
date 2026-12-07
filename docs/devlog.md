@@ -1145,3 +1145,37 @@ All numbers come from `benchmarks/results/results.md` (part 1) and `firmware_pow
 **Checked.** Each slide was rendered at 1920 × 1080 with headless Chrome and looked at. One tile ("3.98 vs 2.34") ran onto two lines, so the big numbers moved to Public Sans and that tile now shows only 3.98. Icons and connectors only draw in the live viewer, so they were not checked.
 
 **Files.** `docs/devlog.md` only.
+
+## Step 43: Presentation: PDM, IoT patterns and memory slides (2026-12-07)
+
+**What.** Three new slides in the second deck, which now has 15, plus one change to the speed slide.
+
+**Speed slide.** The 3 s target line is gone: with real sentences on the doll it is out of reach. The results slide now says "Fast replies", without the target.
+
+**Audio output (new).** Why the doll uses PDM, with a figure in four steps:
+1. Digital samples.
+2. The 1-bit PDM pulses on GPIO 6.
+3. The RC filter (1 kΩ + 10 nF, cut-off about 15.9 kHz).
+4. The analog wave that goes to the PAM8403.
+
+PDM replaces the PCM5102 DAC board. No ADC is needed either, because the INMP441 microphone is digital.
+
+**IoT patterns (new).** The six patterns the team picked:
+- Store and forward: the 8 s mic buffer, and alerts kept on the PC.
+- Streaming in small frames.
+- Edge AI wake-up.
+- Heartbeat.
+- Duty cycling.
+- Device shadow.
+
+The security patterns were left out, because the team did not pick them.
+
+**Memory (new).** Four decisions:
+- 768 KB of audio buffers in PSRAM.
+- The 52 KB INT8 wake-word model, with its working memory in PSRAM.
+- Frames of at most 2 KB from the server.
+- The quantized small model set, about 890 MB, which is why a PC is the fog node.
+
+**Checked.** The new and changed slides were rendered at 1920 × 1080 with headless Chrome and looked at.
+
+**Files.** `docs/devlog.md` only.
