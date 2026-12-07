@@ -1119,3 +1119,29 @@ All numbers come from `benchmarks/results/results.md` (part 1) and `firmware_pow
 **Checked.** All 13 slides were printed to images and looked at. No text overflows its box and none is smaller than 24 px.
 
 **Files.** `docs/devlog.md` only.
+
+## Step 42: A second, lighter presentation (2026-12-07)
+
+**What.** We made a second slide deck, because the first one had too much text. It has 12 slides in English, kept private on claude.ai: [Smart Doll – Project Presentation](https://claude.ai/artifact/3L1zAnW7KZGsU8yYbGMDW5).
+
+**Slides.**
+1. Cover, with the ISIMS logo and a frame of the demo.
+2. The idea.
+3. The architecture.
+4. One turn in six steps.
+5. The prototype.
+6. Four design choices.
+7. Firmware A, B and C.
+8. Speed.
+9. Accuracy and safety.
+10. The parent app.
+11. Goals and results.
+12. Thank you.
+
+**Design.** The clean academic style: warm white, ISIMS navy, and the ISIMS green only as a thin accent. Headings are in EB Garamond, the text and the numbers in Public Sans. Each slide carries one idea, a few words and a short speaker note. The diagrams are new HTML drawings, not the report figures: the architecture, the six-step turn, the A/B/C cards and the speed bars split into Whisper and model time.
+
+**Numbers.** Every number comes from the English report and `benchmarks/results/`. Current and battery life are marked as estimated.
+
+**Checked.** Each slide was rendered at 1920 × 1080 with headless Chrome and looked at. One tile ("3.98 vs 2.34") ran onto two lines, so the big numbers moved to Public Sans and that tile now shows only 3.98. Icons and connectors only draw in the live viewer, so they were not checked.
+
+**Files.** `docs/devlog.md` only.
