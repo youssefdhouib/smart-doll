@@ -1092,3 +1092,30 @@ All numbers come from `benchmarks/results/results.md` (part 1) and `firmware_pow
 - All 65 English pages were checked from rendered images, with close-ups of the title page, figure 5.1, the roadmap and the stress chart.
 
 **Files.** `docs/report/src/report-academic-en.html`, `docs/report/src/academic-en.css`, `docs/report/src/academic-en/` (charts and diagrams), `docs/report/src/academic-pages-en.js`, `docs/report/src/img/cover-smart-doll-en.svg`, `docs/report/src/academic.js`, `docs/report/tools/academic_assets.py`, `docs/report/tools/academic_labels_en.json`, `docs/report/tools/build_pdf_academique.py`, `docs/report/Smart-Doll-Report-TD1-academic-EN.pdf`, `docs/report/Rapport-Smart-Doll-TD1-academique.pdf`, `docs/devlog.md`.
+
+## Step 41: Presentation slides for the oral defence  (2026-12-07)
+
+**What.** A 13-slide deck in English for a talk of about 10 minutes. The slides are online, not in the repository: https://claude.ai/artifact/2kPCk3QVE46ejsXKvrdjnj (private until the team shares it).
+
+**Slides.**
+1. Cover, with the ISIMS logo, the three names and the supervisor.
+2. The idea: the doll talks, teaches and protects.
+3. Architecture: the doll, the PC as the fog node and the parent app, all on the home Wi-Fi.
+4. Hardware, shown with the prototype photo.
+5. One conversation turn in six steps.
+6. Six design choices.
+7. Firmware A, B and C.
+8. How we measured: PC 1 and PC 2, the 6 December campaign run by all three members, and no children recorded.
+9. Speed: 1.17 s on the server against 7.27 s on the real doll.
+10. Six key results.
+11. The safety chain and the parent app.
+12. Goals and limits.
+13. The live demo, with thanks.
+
+**Design.** Navy, warm paper and ochre, with Space Grotesk headings and Inter text. The diagrams were drawn again for the slides instead of reusing the report figures. These are the architecture, the six-step pipeline, the A/B/C cards, the speed bar chart, the alert chain and the result cards. The photos and the app screens are the ones used in the report.
+
+**Numbers.** Every number comes from `benchmarks/results/` through the report, and each one says where it was measured. PC 1 ran the development benchmarks and gave the small profile against the PC profile (513 ms against 935 ms). Everything else was measured on PC 2 or on the real doll on 6 December. Sleep current and battery life are marked as estimated. The hardware slide says that the PAM8403 went silent on 6 December.
+
+**Checked.** All 13 slides were printed to images and looked at. No text overflows its box and none is smaller than 24 px.
+
+**Files.** `docs/devlog.md` only.
