@@ -41,8 +41,7 @@
 <text x="578.0" y="94.0" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">Application</text>
 <text x="578.0" y="110.0" font-size="12.5" fill="#1d2433" text-anchor="middle" font-weight="700">parent</text>
 <text x="578.0" y="130.0" font-size="9.8" fill="#5b6474" text-anchor="middle" font-weight="normal">web au lieu</text>
-<text x="578.0" y="143.0" font-size="9.8" fill="#5b6474" text-anchor="middle" font-weight="normal">d&#x27;Android natif +</text>
-<text x="578.0" y="156.0" font-size="9.8" fill="#5b6474" text-anchor="middle" font-weight="normal">BLE</text>
+<text x="578.0" y="143.0" font-size="9.8" fill="#5b6474" text-anchor="middle" font-weight="normal">d&#x27;Android natif</text>
 <rect x="533" y="200" width="90" height="22" rx="11" fill="#0f8f7e"/>
 <text x="578.0" y="215.0" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="700">fait (modifié)</text>
 <path d="M 638.0 115.0 L 644.0 115.0" fill="none" stroke="#8a93a6" stroke-width="1.7" marker-end="url(#a)"/>

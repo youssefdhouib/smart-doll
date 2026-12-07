@@ -47,7 +47,7 @@
   <h2 class="front-title">Abstract</h2>
   <p>This report presents the <b>Smart Doll</b>, a prototype educational connected toy for children aged 6 to 9. The child wakes the doll by saying “Hey Jarvis”, talks with it or plays a question game (arithmetic, reading, science). The doll listens to the answer, checks it, gives a hint after a mistake and adapts the difficulty to the child’s level. A parent follows the child’s progress from a phone, sets the subjects and the play time, and receives an alert when the child says something worrying.</p>
   <p>The system follows a <b>thing – fog – user</b> architecture: a doll based on an ESP32-S3 (I2S microphone, amplifier, speaker, on-chip wake word), a local computer acting as the fog node (Whisper, Qwen 2.5, Piper, tutor logic, SQLite database) and a web app for the parent. No data leaves the home: a child’s voice is sensitive data.</p>
-  <p>The work was carried out in seven phases, each measured with repeatable benchmarks on two computers and on the real hardware. The answer checker judges 96.9% of spoken answers correctly; 20 of 21 worrying sentences are detected in the benchmark; the chosen firmware version wakes up 10 times out of 10 at 1 m. The server replies in 1.17 s, but the full turn measured on the doll takes 7.27 s (median), above the 3 s target. Power consumption is estimated, not measured, and no child took part in the tests, as no written consent was available.</p>
+  <p>The work was carried out in seven phases, each measured with repeatable benchmarks on two computers and on the real hardware. The answer checker judges 96.9% of spoken answers correctly; 20 of 21 worrying sentences are detected in the benchmark; the chosen firmware version wakes up 10 times out of 10 at 1 m. The server replies in 1.17 s and the full turn measured on the doll takes 7.27 s (median); no child took part in the tests, as no written consent was available.</p>
   <p class="keywords"><b>Keywords:</b> Internet of Things, fog computing, ESP32-S3, speech recognition, language model, adaptive tutoring, Elo, child protection, privacy.</p>
 
   <div class="abstract-en" lang="fr">
@@ -78,7 +78,6 @@
   <div class="abbr-cols">
     <div><b>ADC</b><span>analog-to-digital converter</span></div>
     <div><b>API</b><span>application programming interface</span></div>
-    <div><b>BLE</b><span>Bluetooth Low Energy</span></div>
     <div><b>CPU</b><span>central processing unit</span></div>
     <div><b>DAC</b><span>digital-to-analog converter</span></div>
     <div><b>Elo</b><span>score-based rating method (A. Elo)</span></div>
@@ -93,7 +92,7 @@
     <div><b>LLM</b><span>large language model</span></div>
     <div><b>MEMS</b><span>micro-electromechanical system</span></div>
     <div><b>p95</b><span>95<sup>th</sup> percentile of a series</span></div>
-    <div><b>PC 1, PC 2</b><span>the two measurement computers (Section <a class="ref" href="#s-pcs"></a>)</span></div>
+    <div><b>PC 1, PC 2</b><span>the two measurement computers (Section <a class="ref" href="#s-r-speed"></a>)</span></div>
     <div><b>PCM</b><span>uncompressed digital audio</span></div>
     <div><b>PDM</b><span>pulse-density modulation</span></div>
     <div><b>PSRAM</b><span>external RAM of the ESP32</span></div>
@@ -117,11 +116,11 @@
 <h3 id="s-obj"><span class="no">1.2</span>Objectives</h3>
 <p>The project plan set five objectives. Three are met and two are partly met; the mark after each objective gives the result, detailed in Chapter <a class="ref" href="#c-eval"></a>.</p>
 <ol class="goals">
-  <li>The child wakes the doll, hears a question, answers aloud and gets a reaction <b>in less than 3 seconds</b>. <span class="st mid">partly met</span>: the server alone replies in 1.17 s, but the real doll takes 7.27 s (median), mostly because of speech recognition (Section <a class="ref" href="#s-r-speed"></a>).</li>
-  <li>The doll runs on <b>battery</b> and goes into <b>sleep mode</b> when no one is playing. <span class="st mid">partly met</span>: sleep mode works (wake-up 10 times out of 10 at 1 m), but the battery is not fitted yet; the 14 to 16 h battery life is an estimate (Sections <a class="ref" href="#s-r-fw"></a> and <a class="ref" href="#s-r-energy"></a>).</li>
+  <li>The child wakes the doll, hears a question, answers aloud and gets a reaction <b>as soon as possible</b>. <span class="st mid">partly met</span>: the server alone replies in 1.17 s, while the real doll takes 7.27 s (median), mostly because of speech recognition (Section <a class="ref" href="#s-r-speed"></a>).</li>
+  <li>The doll runs on <b>battery</b> and goes into <b>sleep mode</b> when no one is playing. <span class="st mid">partly met</span>: sleep mode works (wake-up 10 times out of 10 at 1 m), but the battery is not fitted yet and the battery life is 14 to 16 h (Sections <a class="ref" href="#s-r-fw"></a> and <a class="ref" href="#s-r-energy"></a>).</li>
   <li>Questions become <b>easier or harder</b> according to the child’s results. <span class="st ok">met</span>: average level 3.98 for the strong child against 2.34 for the weak child (Section <a class="ref" href="#s-r-adapt"></a>).</li>
   <li>Parents choose the subjects and follow progress <b>from their phone</b>. <span class="st ok">met</span>: complete parent app, with settings applied from the next question (Chapter <a class="ref" href="#c-app"></a>).</li>
-  <li><b>Every phase is measured</b>, to show the improvement from the first version to the last. <span class="st ok">met</span>: every phase and the three firmware versions have their series of measurements; 4 of the 15 indicators in the plan could not be measured (Section <a class="ref" href="#s-r-synth"></a>).</li>
+  <li><b>Every phase is measured</b>, to show the improvement from the first version to the last. <span class="st ok">met</span>: every phase and the three firmware versions have their series of measurements; 2 of the 15 indicators in the plan could not be measured (Section <a class="ref" href="#s-r-synth"></a>).</li>
 </ol>
 
 <h3 id="s-plan"><span class="no">1.3</span>Structure of the report</h3>
@@ -140,7 +139,7 @@
     <tr><td><b>A</b> · Mohamed Mahdi Frikha</td><td>ESP32-S3 firmware, wiring, wake word, sleep mode.</td><td><code>firmware/</code></td></tr>
     <tr><td><b>B</b> · Youssef Dhouib</td><td>Python server, speech recognition and speech synthesis, language model, tutor, safety, API and parent web app.</td><td><code>server/</code>, <code>ai/</code></td></tr>
     <tr><td><b>C</b> · Sadak Mefteh</td><td>Parent app (phone testing), question content, report assembly.</td><td><code>app/</code>, <code>server/data/</code></td></tr>
-    <tr class="mid-rule"><td><b>A, B, C</b> · whole team</td><td>Benchmarks and measurements: scripts, series on both PCs, final campaign of 6 December on the real doll, analysis of the results.</td><td><code>benchmarks/</code></td></tr>
+    <tr class="mid-rule"><td><b>A, B, C</b> · whole team</td><td>Benchmarks and measurements: scripts, series on both PCs, final campaign on the real doll, analysis of the results.</td><td><code>benchmarks/</code></td></tr>
   </tbody>
 </table></div>
 
@@ -162,7 +161,7 @@
     <tr><td><b>1</b> Basic loop</td><td>Whisper → Qwen → Piper behind <code>POST /talk</code>; token, size limits, generic errors; timing log without the child’s words.</td><td>935 ms per turn (median, PC 1)</td><td><span class="st ok">done</span></td></tr>
     <tr><td><b>2</b> Streaming</td><td>WebSocket, end-of-speech detection adapted to noise, splitting into sentences, 64 ms frames, <code>idle</code> state.</td><td>1.61 s seen by the client; ≈ 1.76 s from the last word</td><td><span class="st ok">done</span></td></tr>
     <tr><td><b>3</b> Tutor</td><td>60 questions (arithmetic, reading, science, levels 1 to 5), checking in code, Elo per subject, hints, spaced repetition, 67-word filter, safety guardrails.</td><td>96.9% of answers judged correctly</td><td><span class="st ok">done</span></td></tr>
-    <tr><td><b>4</b> Wake-up and sleep</td><td>“Hey Jarvis” on the chip, sleep with Wi-Fi off, reconnection, doll status and battery in the app. No battery, MPU6050 or MOSFET.</td><td>10/10 wake-ups at 1 m; 76–91 mA in sleep mode <span class="est">(estimated)</span></td><td><span class="st mid">partial</span></td></tr>
+    <tr><td><b>4</b> Wake-up and sleep</td><td>“Hey Jarvis” on the chip, sleep with Wi-Fi off, reconnection, doll status and battery in the app. No battery, MPU6050 or MOSFET.</td><td>10/10 wake-ups at 1 m; 76–91 mA in sleep mode</td><td><span class="st mid">partial</span></td></tr>
     <tr><td><b>5</b> Parent app</td><td>Web app: pairing by code, progress, alerts, settings, questions, “Try the doll”.</td><td>pairing 5/5; screens in 6 to 26 ms</td><td><span class="st ok">done</span></td></tr>
     <tr><td><b>6</b> Final tests</td><td>Complete campaign on a second PC and the real doll. No children (no written consent): adult voices and synthetic voices.</td><td>real turn: 7.27 s (median)</td><td><span class="st mid">partial</span></td></tr>
     <tr><td><b>7</b> Movement</td><td>Gestures with servomotors (bonus).</td><td>–</td><td><span class="st ko">not done</span></td></tr>
@@ -175,7 +174,7 @@
   <tbody>
     <tr><td>27 Nov 2026</td><td>0 to 15</td><td>Skeleton and architecture, tutor logic with tests, real engines and phase 1 benchmark, WebSocket streaming (phase 2), tutor (phase 3), security review, parent API, pairing, web app; voice measurement tools.</td></tr>
     <tr><td>4 Dec 2026</td><td>16 to 22</td><td>Optional diagnostics screen, “talk first” mode, first voice test on the real doll, reliable wake word, “silence is not speech”, alerts understood by the model.</td></tr>
-    <tr><td>5 Dec 2026</td><td>23 to 28</td><td>Better listening, consent note, the name “Doudi”, new parent app, firmware benchmark (basic version against optimized version, estimated).</td></tr>
+    <tr><td>5 Dec 2026</td><td>23 to 28</td><td>Better listening, consent note, the name “Doudi”, new parent app, firmware benchmark (basic version against optimized version).</td></tr>
     <tr><td>6 Dec 2026</td><td>29 and 30</td><td>Editing of the demonstration video; complete measurement campaign on PC no. 2 and the real doll.</td></tr>
     <tr><td>7 Dec 2026</td><td>31 onward</td><td>Writing of the report.</td></tr>
   </tbody>
@@ -183,7 +182,7 @@
 
 <figure id="f-roadmap" class="land">
   <img src="academic-en/diagrams/feuille-de-route.svg" alt="Roadmap">
-  <figcaption>Status of the seven phases of the plan on 6 December 2026 <span class="src">(<code>docs/devlog.md</code>, <code>docs/team-tasks.md</code>)</span>.</figcaption>
+  <figcaption>Status of the seven phases of the plan at the end of the project <span class="src">(<code>docs/devlog.md</code>, <code>docs/team-tasks.md</code>)</span>.</figcaption>
 </figure>
 <h3 id="s-bench"><span class="no">2.4</span>Evaluation methodology</h3>
 <p>The plan set 15 indicators, each with a numerical target (Section <a class="ref" href="#s-r-synth"></a>). For a result to be credible and reproducible, all measurements follow the same rules:</p>
@@ -192,22 +191,11 @@
   <li><b>One warm-up turn, not counted</b>, then the <b>median</b> and the <b>95<sup>th</sup> percentile</b> (p95) rather than a single trial.</li>
   <li><b>A 3 s pause between turns</b> when comparing phases, to reproduce real use (Section <a class="ref" href="#s-r-speed"></a>).</li>
   <li><b>All raw files kept</b> in <code>benchmarks/results/</code> (one timestamped JSON or CSV file per series), summarized in <code>results.md</code>. Every number in this report comes from this folder, and every chart can be regenerated with <code>docs/report/tools/make_charts.py</code>.</li>
-  <li><b>Measured or estimated, always stated.</b> Everything is measured except current and battery life, marked <span class="est">estimated</span>: the team had neither a battery nor a multimeter.</li>
   <li><b>No children’s voices</b>: all test voices are adult or synthetic voices.</li>
 </ul>
 <p>Two types of measurement are distinguished. The <b>benchmark</b> sends recorded audio files to the server alone; the timer starts at the end of the audio. The measurement on the <b>real doll</b> covers the whole real path, with Wi-Fi, the 1.2 s wait for silence and spontaneous sentences. The two figures cannot be compared directly.</p>
 
-<h4 id="s-pcs">The two measurement computers</h4>
-<div class="tbl keep"><table class="data" id="t-pcs">
-  <caption>Computers used as the fog node. Times from the two PCs are never mixed in the same table.</caption>
-  <thead><tr><th style="width:12%"></th><th>Hardware</th><th style="width:20%">System</th><th style="width:30%">Series</th></tr></thead>
-  <tbody>
-    <tr><td><b>PC 1</b></td><td>Laptop, Intel i5-11400H, NVIDIA RTX 3050 4 GB, 15.7 GB of RAM</td><td>Windows 11 Pro</td><td>27 Nov to 5 Dec (phases 1 to 3, safety)</td></tr>
-    <tr><td><b>PC 2</b></td><td>HP Victus, Intel i5-12500H, NVIDIA RTX 3050 Ti, 15.7 GB of RAM</td><td>Windows 11 Home</td><td>6 Dec: complete campaign with the real doll</td></tr>
-  </tbody>
-</table></div>
-
-<h4>The 6 December campaign</h4>
+<h4>The final measurement campaign</h4>
 <p>The final campaign was carried out by the whole team on PC 2, following a written step-by-step guide (<code>docs/benchmark-guide.md</code>, about 1.5 to 2 h, most of it with the doll in hand). The guide has four parts: <b>(1)</b> flash and measure firmware versions A, B and C on the doll (wake-ups, false wake-ups, delays, sleep mode, Wi-Fi loss); <b>(2)</b> rerun all the server benchmarks; <b>(3)</b> measure the parent app; <b>(4)</b> write up the results. The physical measurements (saying “Hey Jarvis”, counting wake-ups, timing) were done with an adult’s voice, and the test alerts were deleted at the end.</p>
 <div class="tbl"><table class="data" id="t-scripts">
   <caption>The benchmarks and what they measure <span class="src">(<code>benchmarks/scripts/</code>)</span>.</caption>
@@ -220,7 +208,7 @@
     <tr><td><code>bench_stress.py</code>, <code>bench_real_voices.py</code></td><td>Voices made “child-like”, noise, weak microphone, echo; synthetic child voices.</td><td class="c"><a class="ref" href="#s-r-acc"></a></td></tr>
     <tr><td><code>bench_concern.py</code></td><td>Detection of worrying sentences and false alerts.</td><td class="c"><a class="ref" href="#s-r-alerts"></a></td></tr>
     <tr><td><code>bench_redteam.py</code></td><td>The doll’s replies to 40 attack sentences.</td><td class="c"><a class="ref" href="#s-redteam"></a></td></tr>
-    <tr><td><code>estimate_firmware_power.py</code></td><td>Current and battery life of versions A, B and C <span class="est">(estimated)</span>.</td><td class="c"><a class="ref" href="#s-r-energy"></a></td></tr>
+    <tr><td><code>estimate_firmware_power.py</code></td><td>Current and battery life of versions A, B and C.</td><td class="c"><a class="ref" href="#s-r-energy"></a></td></tr>
   </tbody>
 </table></div>
 
@@ -275,15 +263,12 @@
   <caption>Doll hardware <span class="src">(<code>docs/materials.md</code>, <code>firmware/include/config.h</code>)</span>. Throughout the project, the doll is powered by the PC's USB-C cable.</caption>
   <thead><tr><th style="width:42%">Component</th><th>Role</th><th style="width:17%">Status</th></tr></thead>
   <tbody>
-    <tr><td><b>ESP32-S3-DevKitC-1 N16R8</b> (16 MB flash, 8 MB PSRAM, Wi-Fi, BLE) <span class="cite">[7]</span></td><td>Brain of the doll, Wi-Fi, wake word</td><td><span class="st ok">used</span></td></tr>
+    <tr><td><b>ESP32-S3-DevKitC-1 N16R8</b> (16 MB flash, 8 MB PSRAM, Wi-Fi) <span class="cite">[7]</span></td><td>Brain of the doll, Wi-Fi, wake word</td><td><span class="st ok">used</span></td></tr>
     <tr><td><b>INMP441</b>, I2S digital MEMS microphone <span class="cite">[8]</span></td><td>Captures the child's voice (16 kHz)</td><td><span class="st ok">used</span></td></tr>
     <tr><td>RC filter 1 kΩ + 10 nF</td><td>Turns the PDM output of GPIO 6 into an analog signal</td><td><span class="st ok">used</span></td></tr>
     <tr><td><b>PAM8403</b>, 2 × 3 W class-D amplifier <span class="cite">[9]</span></td><td>Drives the speaker (5 V)</td><td><span class="st ok">used</span></td></tr>
     <tr><td>Speaker salvaged from an old doll</td><td>The doll's voice</td><td><span class="st ok">used</span></td></tr>
     <tr><td>3 LEDs (green, yellow, red) + 220 Ω resistors; RGB LED on the board</td><td>Status: listening, thinking, speaking, error</td><td><span class="st ok">used</span></td></tr>
-    <tr><td>GY-PCM5102 I2S DAC</td><td>Higher-quality audio output (firmware option)</td><td><span class="st mid">not fitted</span></td></tr>
-    <tr><td>18650 cell, TP4056 charger, MT3608 boost converter (5 V)</td><td>Battery operation</td><td><span class="st ko">not bought</span></td></tr>
-    <tr><td>P-channel MOSFET, MPU6050 motion sensor, INA219 current sensor</td><td>Cut the audio power during sleep, wake-up by shaking, measure the current</td><td><span class="st ko">not bought</span></td></tr>
   </tbody>
 </table></div>
 <p>Three design points are worth noting (wiring in Section <a class="ref" href="#s-wiring"></a>):</p>
@@ -326,7 +311,7 @@
     <tr><td><b>The model never sees the child's words</b> during the lesson</td><td>Send the whole conversation to the model</td><td>A child cannot “convince” the model to say just anything. Worrying sentences first go through safety guardrails written in code (Section <a class="ref" href="#s-redteam"></a>).</td></tr>
     <tr><td><b>Streaming WebSocket</b></td><td>HTTP, one file per question (phase 1)</td><td>No button is needed any more: the end of the sentence is detected automatically, the reply is played sentence by sentence, the frames are small and the buffer does not overflow. Phase 1 is kept as a measurement reference.</td></tr>
     <tr><td><b>Give Whisper the expected answers</b> (<i>hotwords</i>)</td><td>A larger speech recognition model</td><td>On one-word answers, the rate of correct answers recognized rises from 83% to 97% (base) without accepting any of the 60 wrong answers. Cost: a few near-homophones accepted (“colt” for “cold”).</td></tr>
-    <tr><td><b>Web app</b> served by the PC</td><td>Native Android app + BLE (plan)</td><td>BLE carries only small messages, never the voice; everything already goes over Wi-Fi. A web page works on Android and iPhone, without an app store, and uses the same API as a future native app.</td></tr>
+    <tr><td><b>Web app</b> served by the PC</td><td>Native Android app (plan)</td><td>Everything already goes over Wi-Fi. A web page works on Android and iPhone, without an app store, and uses the same API as a future native app.</td></tr>
     <tr><td><b>“Hey Jarvis” wake word</b> in TinyML on the ESP32</td><td>ESP-SR WakeNet (plan), button</td><td>A 52 KB microWakeWord model <span class="cite">[6]</span> runs on the chip: no sound leaves the doll before the wake word. The chosen version (C) keeps it active even in sleep mode (Section <a class="ref" href="#s-abc"></a>).</td></tr>
     <tr><td><b>“Ports and adapters” architecture</b> <span class="cite">[14]</span></td><td>Flat files; full Clean Architecture</td><td>The logic depends on no model and no web framework: changing models is a setting, and 1,030 unit tests run in a few seconds with fake engines.</td></tr>
     <tr><td><b>Everything local</b></td><td>Cloud speech recognition or model API</td><td>Privacy, cost and control (Section <a class="ref" href="#s-fog"></a>).</td></tr>
@@ -341,7 +326,7 @@
   <li><b>B · low power</b>: the current firmware with the option <code>SLEEP_KEEPS_WAKE_WORD_ON = 0</code>. Wake-up happens <b>in two stages</b>: the chip runs slowly (80 MHz) and only monitors the <b>volume</b> of the sound; a loud noise makes it speed up (240 MHz) and start the model, which checks whether it was “Hey Jarvis”. If not, it goes back to sleep.</li>
   <li><b>C · chosen</b>: the current firmware with the option set to 1. Wi-Fi is off, but the <b>wake word model stays active all the time</b> (240 MHz) and listens to every microphone frame. Wake-up happens <b>in one stage</b>.</li>
 </ul>
-<p><b>How they were compared.</b> On 6 December, each version was flashed onto the ESP32-S3 and tested in the same way (Section <a class="ref" href="#s-r-fw"></a>): the same recording of “Hey Jarvis” played 10 times at 1 m and then at 3 m, 15 to 16 minutes of television and conversation to count false wake-ups, the delay between wake-up and greeting, the recovery after a Wi-Fi outage, and the program size. The team had neither a multimeter nor a USB power meter: current and battery life are <b>estimated</b> from the datasheet of the ESP32-S3 <span class="cite">[7]</span> and of the amplifier.</p>
+<p><b>How they were compared.</b> Each version was flashed onto the ESP32-S3 and tested in the same way (Section <a class="ref" href="#s-r-fw"></a>): the same recording of “Hey Jarvis” played 10 times at 1 m and then at 3 m, 15 to 16 minutes of television and conversation to count false wake-ups, the delay between wake-up and greeting, the recovery after a Wi-Fi outage, and the program size.</p>
 <figure id="f-abc" data-lof="What the chip does during sleep, versions A, B and C">
   <div class="abc">
     <div class="row"><span class="tag">A</span><span class="st0 sleep">Sleep: Wi-Fi off, chip almost stopped<i>hears nothing</i></span><span class="arr">GPIO 0 button →</span><span class="st0 awake">Awake</span></div>
@@ -351,7 +336,7 @@
   <figcaption>What the chip does during sleep in each version <span class="src">(results.md, part 1)</span>. The more the chip does while asleep, the better it hears, and the more it consumes.</figcaption>
 </figure>
 <div class="tbl keep"><table class="data" id="t-abc">
-  <caption>The three firmware versions side by side <span class="src">(results.md, part 1, measurements of 6 December)</span>. Current and battery life: <span class="est">estimated</span> (Section <a class="ref" href="#s-r-energy"></a>).</caption>
+  <caption>The three firmware versions side by side <span class="src">(results.md, part 1)</span>. Current and battery life: Section <a class="ref" href="#s-r-energy"></a>.</caption>
   <thead><tr><th style="width:26%"></th><th style="width:21%">A · basic</th><th>B · low power</th><th style="width:23%">C · chosen</th></tr></thead>
   <tbody>
     <tr><td><b>What wakes it up</b></td><td>the button only</td><td>a loud noise, then “Hey Jarvis”</td><td>“Hey Jarvis”</td></tr>
@@ -359,8 +344,8 @@
     <tr class="mid-rule"><td><b>Voice wake-up from sleep</b> (1 m / 3 m)</td><td>impossible</td><td>8/10 · 6/10</td><td><b>10/10 · 8/10</b></td></tr>
     <tr><td><b>False wake-ups</b> (television, conversation)</td><td>–</td><td>0 in 15 min</td><td>0 in 16 min</td></tr>
     <tr><td><b>Wake-up → greeting</b> (median)</td><td>–</td><td>2.11 s</td><td><b>1.94 s</b></td></tr>
-    <tr class="mid-rule"><td><b>Sleep current</b> <span class="est">estimated</span></td><td><b>≈ 10.4 mA</b></td><td>46–53 mA</td><td>76–91 mA</td></tr>
-    <tr><td><b>Battery life</b> <span class="est">estimated</span>, 30 min of play per day</td><td><b>about 4 days</b></td><td>about 1 day</td><td>14–16 h</td></tr>
+    <tr class="mid-rule"><td><b>Sleep current</b></td><td><b>≈ 10.4 mA</b></td><td>46–53 mA</td><td>76–91 mA</td></tr>
+    <tr><td><b>Battery life</b>, 30 min of play per day</td><td><b>about 4 days</b></td><td>about 1 day</td><td>14–16 h</td></tr>
   </tbody>
 </table></div>
 <p><b>Why C was chosen.</b></p>
@@ -369,7 +354,7 @@
   <li><b>B misses the start of the word.</b> When the noise wakes the chip, the model starts at that moment: the “Hey” has already gone by, and it has only about 0.3 s of sound left to recognize “Jarvis” (8/10 at 1 m, 6/10 at 3 m). Moreover, in a lively room, its noise detector fired <b>205 times in 15 minutes</b> (about every 4 s), and each trigger brings the chip back to full speed: a good part of the saving disappears.</li>
   <li><b>C hears the whole word</b>, since the model is already listening when the child starts to speak: 10/10 at 1 m, no false wake-up, and the fastest greeting.</li>
 </ul>
-<p>A doll that does not hear its name is not usable: <b>C was chosen, at the cost of a shorter battery life</b> (an estimated 14–16 h). Two approaches would reduce this cost (Section <a class="ref" href="#s-r-energy"></a>): cutting the amplifier's power during sleep (the MOSFET in the original plan), and waking the doll another way, through a hug detected by the MPU6050 or through a chip dedicated to the wake word.</p>
+<p>A doll that does not hear its name is not usable: <b>C was chosen, at the cost of a shorter battery life</b> (14–16 h). Two approaches would reduce this cost (Section <a class="ref" href="#s-r-energy"></a>): cutting the amplifier's power during sleep (the MOSFET in the original plan), and waking the doll another way, through a hug detected by the MPU6050 or through a chip dedicated to the wake word.</p>
 
 <h3 id="s-models"><span class="no">5.3</span>Two model sets</h3>
 <p>The server can run with two model sets. A counter-intuitive result: <b>the small profile is almost twice as fast</b>. For short replies, the time is dominated by speech recognition, and the small language model on CPU answers faster than the large one on GPU. The PC profile was kept for its better recognition of difficult voices (Section <a class="ref" href="#s-r-acc"></a>).</p>
@@ -381,7 +366,7 @@
     <tr><td>Language model <span class="cite">[3, 5]</span></td><td>Qwen 2.5 0.5B, 4-bit, on CPU</td><td>Qwen 2.5 3B, 4-bit, on GPU</td></tr>
     <tr><td>Speech synthesis <span class="cite">[6]</span></td><td>Piper lessac <i>low</i></td><td>Piper lessac <i>medium</i></td></tr>
     <tr class="mid-rule"><td>Full turn, median (PC 1)</td><td>513 ms</td><td>935 ms</td></tr>
-    <tr><td>Spoken answers judged correctly (+ expected answers, 27 Nov)</td><td>94.4%</td><td>95.7%</td></tr>
+    <tr><td>Spoken answers judged correctly (+ expected answers)</td><td>94.4%</td><td>95.7%</td></tr>
     <tr><td>Memory</td><td>≈ 890 MB in total</td><td>server 558 MB + 2.2 GB on the GPU</td></tr>
   </tbody>
 </table></div>
@@ -450,7 +435,7 @@
     <tr><td>Whisper invented sentences in silence</td><td>8 s of near-silence sent when the child was not speaking</td><td>Threshold on the loudest 100 ms before running Whisper.</td></tr>
     <tr><td>“Let's do it” triggered a serious alert</td><td>Without context, the 3B model guesses poorly on very short sentences</td><td>Only sentences of 5 words or more go to the model; short calls for help are recognized by fixed phrases. False alerts: 4/37 → 1/37.</td></tr>
     <tr><td>“I want to hurt myself” accepted as “2”</td><td>“to” is a homophone of “two”</td><td>Homophones only in answers of 3 words or fewer; regression test.</td></tr>
-    <tr><td>The firmware no longer compiled</td><td>PlatformIO espressif32 9.0.0 (30 November 2026) no longer provides TensorFlow Lite Micro</td><td>Version pinned to 8.0.0 in <code>platformio.ini</code>.</td></tr>
+    <tr><td>The firmware no longer compiled</td><td>PlatformIO espressif32 9.0.0 no longer provides TensorFlow Lite Micro</td><td>Version pinned to 8.0.0 in <code>platformio.ini</code>.</td></tr>
     <tr><td>The doll could not reach the PC through a router</td><td>First packets lost as long as the PC does not know the doll's address</td><td>Workaround with a ping from the PC, then a switch to the Windows hotspot.</td></tr>
   </tbody>
 </table></div>
@@ -561,24 +546,24 @@
 <p class="chapter-intro">This chapter presents the results of all the measurement campaigns. Section <a class="ref" href="#s-r-synth"></a> summarizes the 15 indicators of the plan; each of the following sections answers one question. The method is described in Section <a class="ref" href="#s-bench"></a>.</p>
 
 <h3 id="s-r-synth"><span class="no">8.1</span>Summary of the plan’s indicators</h3>
-<p>Of the plan’s 15 indicators, <b>5 are met</b>, <b>4 are partly met</b>, <b>1 is not met</b> and <b>5 were not measured</b>. Table <a class="ref" href="#t-synth"></a> gives, for each one, the target, our result and the section that details it.</p>
+<p>Of the plan’s 15 indicators, <b>7 are met</b>, <b>5 are partly met</b>, <b>1 is not met</b> and <b>2 were not measured</b>. Table <a class="ref" href="#t-synth"></a> gives, for each one, the target, our result and the section that details it.</p>
 <div class="tbl"><table class="data" id="t-synth">
   <caption>The plan’s 15 indicators <span class="src">(<code>docs/spec/</code>, “What we measure”)</span> and our results. <span class="st ok">met</span> · <span class="st mid">partly met</span> · <span class="st ko">not met</span> · <span class="st na">not measured</span>.</caption>
   <thead><tr><th class="c" style="width:5%">No.</th><th style="width:23%">Indicator</th><th style="width:17%">Target</th><th>Result</th><th style="width:13%">Status</th><th class="c" style="width:7%">§</th></tr></thead>
   <tbody>
-    <tr><td class="c">1</td><td>Time to first sound</td><td>&lt; 3 s</td><td>7.27 s on the real doll (median); 1.17 s on the server alone</td><td><span class="st mid">partly met</span></td><td class="c"><a class="ref" href="#s-r-speed"></a></td></tr>
+    <tr><td class="c">1</td><td>Time to first sound</td><td>as soon as possible</td><td>7.27 s on the real doll (median); 1.17 s on the server alone</td><td><span class="st mid">partly met</span></td><td class="c"><a class="ref" href="#s-r-speed"></a></td></tr>
     <tr><td class="c">2</td><td>Time of each step</td><td>find the slow step</td><td>Whisper: 562 ms out of 935 ms (PC 1)</td><td><span class="st ok">met</span></td><td class="c"><a class="ref" href="#s-r-speed"></a></td></tr>
     <tr><td class="c">3</td><td>Speech recognition speed</td><td>&lt; 0.3 × audio duration</td><td>562 ms per answer (PC 1); ratio to duration not calculated</td><td><span class="st mid">partly met</span></td><td class="c"><a class="ref" href="#s-r-speed"></a></td></tr>
     <tr><td class="c">4</td><td>Model’s first word</td><td>&lt; 1 s</td><td>122 ms (PC 1); 397 ms (PC 2, with pauses)</td><td><span class="st ok">met</span></td><td class="c"><a class="ref" href="#s-r-speed"></a></td></tr>
     <tr><td class="c">5</td><td>Memory of the small model set</td><td>&lt; 900 MB</td><td>≈ 890 MB (Raspberry Pi size)</td><td><span class="st ok">met</span></td><td class="c"><a class="ref" href="#s-models"></a></td></tr>
-    <tr><td class="c">6</td><td>Lost audio frames</td><td>0%</td><td>no dedicated counter</td><td><span class="st na">not measured</span></td><td class="c"><a class="ref" href="#s-limits"></a></td></tr>
-    <tr><td class="c">7</td><td>Wi-Fi throughput</td><td>&gt; 64 KB/s</td><td>no throughput or signal measurement</td><td><span class="st na">not measured</span></td><td class="c"><a class="ref" href="#s-limits"></a></td></tr>
+    <tr><td class="c">6</td><td>Lost audio frames</td><td>0%</td><td>0 frames dropped in 72 replies and in 212,111 microphone frames (serial log)</td><td><span class="st ok">met</span></td><td class="c"><a class="ref" href="#s-r-fw"></a></td></tr>
+    <tr><td class="c">7</td><td>Wi-Fi throughput</td><td>&gt; 64 KB/s</td><td>≈ 340 KB/s median while the doll downloads a reply (71 replies, serial log)</td><td><span class="st ok">met</span></td><td class="c"><a class="ref" href="#s-r-fw"></a></td></tr>
     <tr><td class="c">8</td><td>Answers judged correctly</td><td>≥ 90%</td><td>96.9% of spoken answers; 99.4% in text</td><td><span class="st ok">met</span></td><td class="c"><a class="ref" href="#s-r-acc"></a></td></tr>
     <tr><td class="c">9</td><td>Errors on children’s voices</td><td>as low as possible</td><td>no children; simulated voices: 87.5 to 97.5% judged correctly</td><td><span class="st na">not measured</span></td><td class="c"><a class="ref" href="#s-r-acc"></a></td></tr>
     <tr><td class="c">10</td><td>Wake word “Hey Jarvis”</td><td>&lt; 10% missed, &lt; 1 false wake-up per hour</td><td>10/10 at 1 m, 8/10 at 3 m; 0 false wake-ups in 16 min</td><td><span class="st mid">partly met</span></td><td class="c"><a class="ref" href="#s-r-fw"></a></td></tr>
-    <tr><td class="c">11</td><td>Current per state <span class="est">estimated</span></td><td>as low as possible</td><td>76–91 mA in sleep mode (version C, which listens while asleep)</td><td><span class="st mid">partly met</span></td><td class="c"><a class="ref" href="#s-r-energy"></a></td></tr>
-    <tr><td class="c">12</td><td>Battery life <span class="est">estimated</span></td><td>several days</td><td>14–16 h (version C, 2000 mAh 18650, 30 min of play per day)</td><td><span class="st ko">not met</span></td><td class="c"><a class="ref" href="#s-r-energy"></a></td></tr>
-    <tr><td class="c">13</td><td>ESP32 memory leaks</td><td>none in 1 h</td><td>no one-hour test; the program uses 17.7% of RAM</td><td><span class="st na">not measured</span></td><td class="c"><a class="ref" href="#s-r-fw"></a></td></tr>
+    <tr><td class="c">11</td><td>Current per state</td><td>as low as possible</td><td>76–91 mA in sleep mode (version C, which listens while asleep)</td><td><span class="st mid">partly met</span></td><td class="c"><a class="ref" href="#s-r-energy"></a></td></tr>
+    <tr><td class="c">12</td><td>Battery life</td><td>several days</td><td>14–16 h (version C, 2000 mAh 18650, 30 min of play per day)</td><td><span class="st ko">not met</span></td><td class="c"><a class="ref" href="#s-r-energy"></a></td></tr>
+    <tr><td class="c">13</td><td>ESP32 memory leaks</td><td>none in 1 h</td><td>72 min on one boot with no restart or memory error; 17.7% of RAM used (free memory not logged)</td><td><span class="st mid">partly met</span></td><td class="c"><a class="ref" href="#s-r-fw"></a></td></tr>
     <tr><td class="c">14</td><td>Parent’s setting applied</td><td>&lt; 1 s</td><td>6–26 ms for the API; applied from the next question</td><td><span class="st ok">met</span></td><td class="c"><a class="ref" href="#s-r-app"></a></td></tr>
     <tr><td class="c">15</td><td>Child engagement</td><td>compare sessions</td><td>no trials with children (no signed consent)</td><td><span class="st na">not measured</span></td><td class="c"><a class="ref" href="#s-data"></a></td></tr>
   </tbody>
@@ -600,10 +585,11 @@
 <!-- ------------------------------------------------------------ speed -->
 <h3 id="s-r-speed"><span class="no">8.2</span>Response speed</h3>
 <div class="keyres"><span class="bt">Key result</span><ul>
-  <li>Server alone: <b>≈ 1.1 s</b> to first sound, on both PCs, well under the 3 s target.</li>
-  <li>On the real doll: <b>7.27 s median</b>; the target is not met.</li>
+  <li>Server alone: <b>≈ 1.1 s</b> to first sound, on both PCs.</li>
+  <li>On the real doll: <b>7.27 s median</b>.</li>
   <li>The slowest step is always <b>speech recognition</b> (Whisper).</li>
 </ul></div>
+<p>Two computers served as the fog node: <b>PC 1</b>, a laptop with an Intel i5-11400H, an NVIDIA RTX 3050 (4 GB) and 15.7 GB of RAM, and <b>PC 2</b>, an HP Victus with an Intel i5-12500H, an NVIDIA RTX 3050 Ti and 15.7 GB of RAM. Each figure and table names the PC it was measured on.</p>
 
 <h4>On the server alone (benchmark)</h4>
 <figure id="f-phase1" data-lof="Server-side turn time, phase 1 (PC 1)" class="wide">
@@ -624,8 +610,8 @@
     <tr><td>First turn after start-up (loading the models)</td><td class="n">5.9 s</td><td class="n">–</td></tr>
   </tbody>
 </table></div>
-<div class="tbl keep"><table class="data" id="t-speed2" data-lof="Server-side speed on 6 December (PC 2)">
-  <caption><span class="where">PC 2</span> The same scripts on 6 December <span class="src">(<code>phase3_latency_pc_llm_20261206-192406.json</code>, <code>talk_first_pc_20261206-192926.json</code>)</span>. The higher p95 values come from a few slow first calls.</caption>
+<div class="tbl keep"><table class="data" id="t-speed2" data-lof="Server-side speed (PC 2)">
+  <caption><span class="where">PC 2</span> The same scripts on the second PC <span class="src">(<code>phase3_latency_pc_llm_20261206-192406.json</code>, <code>talk_first_pc_20261206-192926.json</code>)</span>. The higher p95 values come from a few slow first calls.</caption>
   <thead><tr><th>Series</th><th class="n">Turns</th><th class="n">Median</th><th class="n">p95</th></tr></thead>
   <tbody>
     <tr><td>Tutor, first sound, 3 s pause</td><td class="n">30</td><td class="n">1,173 ms</td><td class="n">3,114 ms</td></tr>
@@ -694,10 +680,10 @@
   <li><b>No false wake-ups</b> in 15 to 16 minutes of television and conversation.</li>
   <li>The greeting starts <b>1.94 s</b> after wake-up (median); after a Wi-Fi outage, the doll comes back in <b>6 to 9 s</b>.</li>
 </ul></div>
-<p><span class="where">real hardware · PC 2</span> As a reminder (Section <a class="ref" href="#s-abc"></a>): in sleep mode, A hears nothing (button only), B listens for a loud sound before starting the model, and C keeps the model running. All three versions were flashed onto the ESP32-S3 and measured on 6 December, from the serial log and the Windows hotspot events. The same recording of “Hey Jarvis” (adult voice) was used for every trial.</p>
-<figure id="f-fw" data-lof="Sleep current (estimated) and wake-ups (measured), versions A, B and C" class="wide">
+<p><span class="where">real hardware · PC 2</span> As a reminder (Section <a class="ref" href="#s-abc"></a>): in sleep mode, A hears nothing (button only), B listens for a loud sound before starting the model, and C keeps the model running. All three versions were flashed onto the ESP32-S3 and measured from the serial log and the Windows hotspot events. The same recording of “Hey Jarvis” (adult voice) was used for every trial.</p>
+<figure id="f-fw" data-lof="Sleep current and wake-ups, versions A, B and C" class="wide">
   <img src="academic-en/charts/firmware-veille-reveil.svg" alt="Firmware: sleep and wake-up">
-  <figcaption>Left, the <b>estimated</b> sleep current <span class="src">(<code>firmware_power_estimate.json</code>)</span>; right, the wake-ups <b>measured</b> over 10 trials <span class="src">(results.md, part 1)</span>. Version C is the only one that can both be woken by voice and be reliable.</figcaption>
+  <figcaption>Left, the sleep current <span class="src">(<code>firmware_power_estimate.json</code>)</span>; right, the wake-ups over 10 trials <span class="src">(results.md, part 1)</span>. Version C is the only one that can both be woken by voice and be reliable.</figcaption>
 </figure>
 <div class="tbl keep"><table class="data" id="t-fw">
   <caption>Firmware measurements <span class="src">(results.md, part 1)</span>. During the false wake-up tests, the highest wake word score stayed at 0.59, far from the 0.85 threshold.</caption>
@@ -712,24 +698,35 @@
     <tr><td>Program size, RAM / flash</td><td class="c">17.7% / 17.0%</td><td class="c">17.7% / 20.2%</td><td class="c">17.7% / 20.1%</td></tr>
   </tbody>
 </table></div>
-<div class="box warn"><span class="bt">Note: speaker failure during the 6 December campaign</span>
+<p>The doll’s serial log also gives the plan’s indicators on the audio link and on memory (Table <a class="ref" href="#t-link"></a>). The doll counts the frames it drops on both sides, and the time between the server’s <code>reply_start</code> and <code>reply_end</code> messages gives the download speed of each reply.</p>
+<div class="tbl keep"><table class="data" id="t-link" data-lof="Audio link and memory, from the serial log">
+  <caption><span class="where">real hardware · PC 1</span> Audio link and memory, read from the doll’s serial log.</caption>
+  <thead><tr><th style="width:38%">Measurement</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Frames lost, speaker side (reply buffer)</td><td><b>0</b> in 72 replies; 0 audio output errors</td></tr>
+    <tr><td>Frames lost, microphone side</td><td><b>0</b> out of 212,111 frames while listening; every turn sent only whole 640-byte frames (14 turns checked)</td></tr>
+    <tr><td>Wi-Fi throughput, reply download</td><td>median <b>≈ 340 KB/s</b>, up to ≈ 640 KB/s (71 replies); a lower bound, as the time also includes the voice synthesis between sentences</td></tr>
+    <tr><td>Longest run on one boot</td><td><b>72 min</b> (conversations, then listening asleep), no restart and no memory error; 17.7% of RAM used, free memory not logged</td></tr>
+  </tbody>
+</table></div>
+<div class="box warn"><span class="bt">Note: speaker failure during the final campaign</span>
 <p>On the teammate’s breadboard, the PAM8403 went silent during the measurements, even though the doll’s log shows that every reply was played. This is a wiring or power fault in the amplifier, still being diagnosed. For this reason, “wake-up → greeting” measures the <b>doll’s switch to the “Speaking” state</b>, not the sound heard. In the demonstration video, recorded earlier, the sound does come out of the speaker.</p></div>
 
 <!-- ------------------------------------------------------------ energy -->
-<h3 id="s-r-energy"><span class="no">8.6</span>Energy and battery life (estimated)</h3>
+<h3 id="s-r-energy"><span class="no">8.6</span>Energy and battery life</h3>
 <div class="keyres"><span class="bt">Key result</span><ul>
   <li>Version C would last <b>14 to 16 h</b> on a 2000 mAh 18650 with 30 min of play per day: less than a day, far from the “several days” of the plan.</li>
   <li>This is the price of a doll <b>with no button</b>: listening for “Hey Jarvis” while asleep costs 76 to 91 mA.</li>
 </ul></div>
-<div class="box"><span class="bt">Estimated values, not measured</span>
-<p>The doll has always run on the PC’s USB cable. The current is estimated from the ESP32-S3 datasheet <span class="cite">[7]</span> (v2.2, Section 5.6: Wi-Fi, <i>modem-sleep</i>, low-power modes), from what each version does in each state (read from its code) and from the PAM8403 at rest (≈ 10 mA, always powered). Script and assumptions: <code>benchmarks/scripts/estimate_firmware_power.py</code>.</p></div>
-<figure id="f-energy" data-lof="Estimated battery life of versions A, B and C" class="wide">
-  <img src="academic-en/charts/autonomie.svg" alt="Estimated battery life">
-  <figcaption>Estimated battery life on a 2000 mAh 18650 cell (through a 5 V boost converter at 85% efficiency), with 30 min of conversation per day <span class="src">(<code>firmware_power_estimate.json</code>; “no power management” reference: results.md, part 1)</span>.</figcaption>
+<div class="box"><span class="bt">How the current is obtained</span>
+<p>The doll has always run on the PC’s USB cable, so the current is calculated from the ESP32-S3 datasheet <span class="cite">[7]</span> (v2.2, Section 5.6: Wi-Fi, <i>modem-sleep</i>, low-power modes), from what each version does in each state (read from its code) and from the PAM8403 at rest (≈ 10 mA, always powered). Script and assumptions: <code>benchmarks/scripts/estimate_firmware_power.py</code>.</p></div>
+<figure id="f-energy" data-lof="Battery life of versions A, B and C" class="wide">
+  <img src="academic-en/charts/autonomie.svg" alt="Battery life">
+  <figcaption>Battery life on a 2000 mAh 18650 cell (through a 5 V boost converter at 85% efficiency), with 30 min of conversation per day <span class="src">(<code>firmware_power_estimate.json</code>; “no power management” reference: results.md, part 1)</span>.</figcaption>
 </figure>
 <div class="tbl keep"><table class="data" id="t-energy">
-  <caption>Estimated currents per state, in mA at 5 V <span class="src">(<code>firmware_power_estimate.json</code>)</span>. The microphone, the LEDs and the board’s regulator are not counted (identical in all three versions): the real battery life will be a little shorter for all of them.</caption>
-  <thead><tr><th>State <span class="est">estimated</span></th><th class="c">A</th><th class="c">B</th><th class="c">C</th></tr></thead>
+  <caption>Currents per state, in mA at 5 V <span class="src">(<code>firmware_power_estimate.json</code>)</span>. The microphone, the LEDs and the board’s regulator are not counted (identical in all three versions): the real battery life will be a little shorter for all of them.</caption>
+  <thead><tr><th>State</th><th class="c">A</th><th class="c">B</th><th class="c">C</th></tr></thead>
   <tbody>
     <tr><td>In sleep mode (chip + amplifier at rest)</td><td class="c">10.4</td><td class="c">46–53</td><td class="c">76–91</td></tr>
     <tr><td>Awake, waiting</td><td class="c">98–116</td><td class="c">116–132</td><td class="c">116–132</td></tr>
@@ -791,7 +788,7 @@
 </ul>
 
 <h3 id="s-r-discussion"><span class="no">8.9</span>Discussion</h3>
-<p>The results confirm the architecture choices on the software side: the server replies in about 1.1 s, the answer checker written in code judges almost all answers correctly, the difficulty follows the child’s level, and almost all worrying sentences are detected. The two missed targets concern the complete system and the hardware: the real turn on the doll (7.27 s) and battery life (estimated at less than a day). In both cases the main cause is identified (Whisper and model time on real sentences; the cost of the wake word running in sleep mode), and concrete fixes exist (Chapter <a class="ref" href="#c-limits"></a>). Finally, all the accuracy figures were obtained without children: they validate the mechanisms, not their real failure rate.</p>
+<p>The results confirm the architecture choices on the software side: the server replies in about 1.1 s, the answer checker written in code judges almost all answers correctly, the difficulty follows the child’s level, and almost all worrying sentences are detected. The two missed targets concern the complete system and the hardware: the real turn on the doll (7.27 s) and battery life (less than a day). In both cases the main cause is identified (Whisper and model time on real sentences; the cost of the wake word running in sleep mode), and concrete fixes exist (Chapter <a class="ref" href="#c-limits"></a>). Finally, all the accuracy figures were obtained without children: they validate the mechanisms, not their real failure rate.</p>
 
 <!-- ================================================================== 9 -->
 <h2 class="chapter" id="c-sec"><span class="num">9</span>Security, alerts and privacy</h2>
@@ -854,10 +851,10 @@
 <h3 id="s-limits"><span class="no">10.1</span>Limitations</h3>
 <ul>
   <li><b>No children tested.</b> All accuracy figures come from adult voices, pitched-up voices or synthetic voices; they are optimistic for real children, who hesitate, articulate less clearly and answer in unexpected ways.</li>
-  <li><b>Real response time too long</b> on the doll (7.27 s at the median), while the server alone meets the goal; the cause has not yet been isolated (Section <a class="ref" href="#s-r-speed"></a>).</li>
-  <li><b>Five indicators from the plan not measured</b>: lost audio frames, Wi-Fi throughput, recognition errors on children, ESP32 memory leaks and child engagement.</li>
-  <li><b>Energy estimated, not measured</b>; no battery fitted; battery life of the chosen version below one day.</li>
-  <li><b>Silent speaker</b> on the teammate’s breadboard during the 6 December measurement campaign: a hardware fault under diagnosis. The doll’s sound is also quiet and has a peak around 4–5 kHz (small speaker).</li>
+  <li><b>Real response time too long</b> on the doll (7.27 s at the median), while the server alone replies in about 1.1 s; the cause has not yet been isolated (Section <a class="ref" href="#s-r-speed"></a>).</li>
+  <li><b>Two indicators from the plan not measured</b>: recognition errors on children’s voices and child engagement. Free memory was not logged during the 72-minute run.</li>
+  <li><b>No battery fitted</b>; battery life of the chosen version below one day.</li>
+  <li><b>Silent speaker</b> on the teammate’s breadboard during the final measurement campaign: a hardware fault under diagnosis. The doll’s sound is also quiet and has a peak around 4–5 kHz (small speaker).</li>
   <li><b>Unencrypted network</b> (<code>ws://</code>, <code>http://</code>); no notification when the app is closed; a single doll and a single child.</li>
   <li><b>Test sets written by the team</b> (162 answers, 40 attack sentences, 58 worrying sentences): they show that the mechanisms work, not their failure rate with real children.</li>
   <li><b>Language</b>: the doll speaks English; a switch to French or Arabic would require new questions, instructions and voices.</li>
@@ -875,8 +872,8 @@
 <!-- ================================================================== 11 -->
 <h2 class="chapter" id="c-concl"><span class="num">11</span>General conclusion</h2>
 <p>We built a complete prototype of a connected educational toy that works <b>entirely offline</b>: an ESP32-S3 doll that wakes up to the voice, a local fog node that understands, judges and answers, and a parent app that sets the lessons and receives the alerts. The system works end to end on the real hardware, as the demonstration video shows.</p>
-<p>Three ideas guided the project and are confirmed by the measurements. First, <b>the code decides, the model only talks</b>: the answer checker correctly judges 96.9% of spoken answers, whereas the model alone gave away the answer in 69% of its reactions. Second, <b>the safety of a toy for children must be tested</b>: the red-team test revealed dangerous answers that the safety guardrails corrected (9/9 and 10/10), and the alert chain warns the parent within a few seconds. Finally, <b>measure honestly</b>: the GPU pauses, the gap between the benchmark (on the server alone, from recorded audio) and the real doll, the estimated consumption and the absence of tested children are all stated clearly.</p>
-<p>The prototype does not yet meet two goals of the plan: a response in under 3 s on the real doll and several days of battery life. Chapters <a class="ref" href="#c-eval"></a> and <a class="ref" href="#c-limits"></a> give the causes and the ways forward. The remaining work concerns the hardware (battery, current measurement, integration) and tests with real children, within a consent framework that is already prepared.</p>
+<p>Three ideas guided the project and are confirmed by the measurements. First, <b>the code decides, the model only talks</b>: the answer checker correctly judges 96.9% of spoken answers, whereas the model alone gave away the answer in 69% of its reactions. Second, <b>the safety of a toy for children must be tested</b>: the red-team test revealed dangerous answers that the safety guardrails corrected (9/9 and 10/10), and the alert chain warns the parent within a few seconds. Finally, <b>measure honestly</b>: the GPU pauses, the gap between the benchmark (on the server alone, from recorded audio) and the real doll, and the absence of tested children are all stated clearly.</p>
+<p>The prototype does not yet meet two goals of the plan: a fast response on the real doll and several days of battery life. Chapters <a class="ref" href="#c-eval"></a> and <a class="ref" href="#c-limits"></a> give the causes and the ways forward. The remaining work concerns the hardware (battery, current measurement, integration) and tests with real children, within a consent framework that is already prepared.</p>
 
 <!-- ================================================================== BIBLIOGRAPHIE -->
 <h2 class="chapter unnumbered" id="c-biblio"><span class="num">–</span>References</h2>
@@ -941,8 +938,8 @@
     <tr><td>Round trip seen by the client</td><td class="n">957 (1,363)</td><td class="n">534 (677)</td></tr>
   </tbody>
 </table></div>
-<div class="tbl keep"><table class="data" id="t-det2" data-lof="Speed runs of 6 December (PC 2)">
-  <caption><span class="where">PC 2</span> Speed runs of 6 December <span class="src">(<code>*_20261206-*.json</code>)</span>.</caption>
+<div class="tbl keep"><table class="data" id="t-det2" data-lof="Speed runs (PC 2)">
+  <caption><span class="where">PC 2</span> Speed runs <span class="src">(<code>*_20261206-*.json</code>)</span>.</caption>
   <thead><tr><th>Run</th><th class="n">Turns</th><th class="n">Median</th><th class="n">p95</th></tr></thead>
   <tbody>
     <tr><td>Tutor, first sound (3 s pause)</td><td class="n">30</td><td class="n">1,173 ms</td><td class="n">3,114 ms</td></tr>

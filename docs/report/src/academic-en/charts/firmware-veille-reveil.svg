@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" width="760" height="270" font-family="Palatino Linotype, Book Antiqua, Palatino, serif">
-<text x="20.0" y="22.0" font-size="13" fill="#141414" text-anchor="start" font-weight="700">Sleep current (mA, estimated)</text>
+<text x="20.0" y="22.0" font-size="13" fill="#141414" text-anchor="start" font-weight="700">Sleep current (mA)</text>
 <line x1="120.0" y1="40.0" x2="120.0" y2="200.0" stroke="#e3e6ee" stroke-width="1"/>
 <text x="120.0" y="215.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">0</text>
 <line x1="180.0" y1="40.0" x2="180.0" y2="200.0" stroke="#e3e6ee" stroke-width="1"/>
@@ -21,7 +21,7 @@
 <rect x="120.0" y="151.0" width="182.2" height="26.0" rx="3" fill="#1f3a5f" fill-opacity="1.0"/>
 <rect x="302.2" y="151.0" width="37.0" height="26.0" rx="0" fill="#1f3a5f" fill-opacity="0.45"/>
 <text x="345.1" y="169.0" font-size="11.5" fill="#141414" text-anchor="start" font-weight="600">76–91</text>
-<text x="20.0" y="250.0" font-size="10.5" fill="#4a4f57" text-anchor="start" font-weight="normal" font-style="italic">Light part = estimate range (ESP32-S3 datasheet + PAM8403 idle)</text>
+<text x="20.0" y="250.0" font-size="10.5" fill="#4a4f57" text-anchor="start" font-weight="normal" font-style="italic">Light part = calculated range (ESP32-S3 datasheet + PAM8403 idle)</text>
 <text x="420.0" y="22.0" font-size="13" fill="#141414" text-anchor="start" font-weight="700">Wake-up from sleep (10 trials, measured)</text>
 <line x1="450.0" y1="200.0" x2="740.0" y2="200.0" stroke="#e3e6ee" stroke-width="1"/>
 <text x="444.0" y="204.0" font-size="10.5" fill="#4a4f57" text-anchor="end" font-weight="normal">0</text>

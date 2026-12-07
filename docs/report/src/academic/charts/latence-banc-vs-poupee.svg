@@ -17,8 +17,6 @@
 <text x="661.2" y="155.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">7 s</text>
 <line x1="720.0" y1="20.0" x2="720.0" y2="140.0" stroke="#e3e6ee" stroke-width="1"/>
 <text x="720.0" y="155.0" font-size="10.5" fill="#4a4f57" text-anchor="middle" font-weight="normal">8 s</text>
-<line x1="426.2" y1="15.0" x2="426.2" y2="140.0" stroke="#b5832f" stroke-width="1.5" stroke-dasharray="5 4"/>
-<text x="430.2" y="24.0" font-size="10.5" fill="#7d5620" text-anchor="start" font-weight="normal">objectif 3 s</text>
 <text x="240.0" y="57.0" font-size="11.5" fill="#141414" text-anchor="end" font-weight="600">Banc de test serveur (médiane, 30 tours)</text>
 <rect x="250.0" y="38.0" width="0.0" height="28.0" rx="0" fill="#b5832f" fill-opacity="1.0"/>
 <rect x="250.0" y="38.0" width="40.8" height="28.0" rx="0" fill="#1f3a5f" fill-opacity="1.0"/>

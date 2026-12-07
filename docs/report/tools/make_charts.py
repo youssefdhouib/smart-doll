@@ -249,7 +249,7 @@ def chart_firmware() -> None:
     colors = {"A": GREY, "B": LIGHT_BLUE, "C": BLUE}
     svg = Svg(760, 270)
     # left panel: asleep current
-    svg.text(20, 22, "Courant en veille (mA, estimé)", size=13, weight="700")
+    svg.text(20, 22, "Courant en veille (mA)", size=13, weight="700")
     x0, x1, vmax = 120, 360, 100
     for v in range(0, 101, 25):
         x = x0 + (x1 - x0) * v / vmax
@@ -264,7 +264,7 @@ def chart_firmware() -> None:
             svg.rect(x0 + (x1 - x0) * lo / vmax, y, (x1 - x0) * (hi - lo) / vmax, 26, colors[k], rx=0, opacity=0.45)
         lab = fr(lo, 1) if hi == lo else f"{fr(lo)}–{fr(hi)}"
         svg.text(x0 + (x1 - x0) * hi / vmax + 6, y + 18, lab, size=11.5, weight="600")
-    svg.text(20, 250, "Partie claire = fourchette de l'estimation (fiche technique ESP32-S3 + PAM8403 au repos)", size=10.5, fill=MUTED, italic=True)
+    svg.text(20, 250, "Partie claire = fourchette calculée (fiche technique ESP32-S3 + PAM8403 au repos)", size=10.5, fill=MUTED, italic=True)
     # right panel: wake from sleep
     svg.text(420, 22, "Réveil depuis la veille (sur 10 essais, mesuré)", size=13, weight="700")
     gx0, gx1, top, bot = 450, 740, 45, 200
@@ -318,7 +318,7 @@ def chart_battery() -> None:
         else:
             lab = f"{fr(lo, 0 if lo >= 20 else 1)}–{fr(hi, 0)} h"
         svg.text(x0 + (x1 - x0) * hi / vmax + 6, y + 18, lab, size=11.5, weight="600")
-    svg.text(20, 242, "Estimation : 30 min de conversation par jour en 3 sessions, 18650 de 2000 mAh (≈ 1260 mAh utiles sur le 5 V).", size=10.5, fill=MUTED, italic=True)
+    svg.text(20, 242, "Hypothèse : 30 min de conversation par jour en 3 sessions, 18650 de 2000 mAh (≈ 1260 mAh utiles sur le 5 V).", size=10.5, fill=MUTED, italic=True)
     svg.save("autonomie.svg")
 
 
@@ -368,9 +368,6 @@ def chart_live() -> None:
         x = x0 + (x1 - x0) * v / vmax
         svg.line(x, top, x, bot)
         svg.text(x, bot + 15, f"{v} s", size=10.5, fill=MUTED, anchor="middle")
-    xt = x0 + (x1 - x0) * 3 / vmax
-    svg.line(xt, top - 5, xt, bot, stroke=AMBER, width=1.5, dash="5 4")
-    svg.text(xt + 4, top + 4, "objectif 3 s", size=10.5, fill="#b9741a")
     for i, (label, parts, total) in enumerate([
         ("Banc de test serveur (médiane, 30 tours)", bench, b["ttfa_ms"] / 1000),
         ("Poupée réelle, en direct (médiane, 10 tours)", live, 7.27),

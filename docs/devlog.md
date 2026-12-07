@@ -1238,3 +1238,29 @@ The security patterns were left out, because the team did not pick them.
 - The server ran with 0.5, then 0.8, and the doll reconnected each time.
 
 **Files.** `server/src/doll_server/pc_speaker.py`, `server/src/doll_server/config.py`, `server/src/doll_server/api/ws.py`, `server/start-server.ps1`, `docs/devlog.md`.
+
+## Step 46: Report and presentation corrections (2026-12-07)
+
+**What.** The team's list of corrections, applied to the academic report (French and English) and to the presentation.
+
+- **Response time.** The target is now "as soon as possible"; the 3 s target is removed everywhere (text, summary table, speed chart).
+- **BLE removed.** BLE was never implemented: the abbreviation, the board description and the "native app + BLE" alternative are gone, also from the roadmap diagram and the choices slide.
+- **"Estimated" labels.** Removed from tables, captions, charts and slides. One note stays in the energy section (and under the firmware slide): the doll always ran on USB, so the current is calculated from the ESP32-S3 datasheet.
+- **Table "Computers used as the fog node" removed.** The two PCs are now introduced in one sentence in the speed section, where PC 1 and PC 2 are compared.
+- **Dates removed from the running text** ("the 6 December campaign" became "the final measurement campaign"). The project timeline table keeps its dates.
+- **Parts table.** The DAC, battery and MOSFET/MPU6050/INA219 rows are removed (not used).
+- **RC filter checked.** GPIO 6 PDM output, 1 kΩ in series, 10 nF to ground, fc = 1/(2π·1 kΩ·10 nF) ≈ 15.9 kHz (`firmware/include/config.h`, `docs/wiring-esp32s3.md`). The text was correct.
+
+**Three indicators now come from the doll's serial log** (new table "Audio link and memory", section 8.5):
+
+| Indicator | Result | Status |
+|---|---|---|
+| Lost audio frames | 0 dropped in 72 replies (0 I2S errors) and 0 out of 212,111 microphone frames; 14 uplink turns sent only whole 640-byte frames | met |
+| Wi-Fi throughput | reply download, `reply_start` to `reply_end`: median ≈ 340 KB/s, up to ≈ 640 KB/s (71 replies); a lower bound, it includes voice synthesis time | met |
+| Memory leaks | 72 min on one boot (conversations, then asleep) with no restart or memory error; free memory not logged | partly met |
+
+The summary is now 7 met, 5 partly met, 1 not met, 2 not measured.
+
+**Files.** `docs/report/src/report-academic-en.html`, `docs/report/src/rapport-academique.html`, the two academic PDFs, `docs/report/tools/make_charts.py`, `docs/report/tools/make_diagrams.py`, `docs/report/tools/academic_labels_en.json`, regenerated charts and diagrams, `docs/devlog.md`. Presentation: https://claude.ai/artifact/3L1zAnW7KZGsU8yYbGMDW5 (choices, firmware, hardware and results slides).
+
+**Presentation structure.** A "Plan" slide after the cover lists six numbered parts: 1 The idea, 2 Architecture, 3 Hardware, 4 Design choices, 5 Parent app, 6 Benchmarks and results. The parent app slide now comes before the benchmarks. On every slide, the big title is the numbered part ("2. Architecture"), with the slide's own title under it and one plain sentence that carries the main message, so the speaker can read the point from the slide. Spacing was tightened so all 16 slides still fit above the footer.

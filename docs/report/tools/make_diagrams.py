@@ -320,7 +320,7 @@ def roadmap():
         ("2", "Streaming", "WebSocket, fin de parole auto", "app", "fait"),
         ("3", "Tuteur|intelligent", "60 questions, Elo, sécurité", "app", "fait"),
         ("4", "Éveil, veille,|batterie", "« Hey Jarvis », Wi-Fi coupé ; batterie, MPU6050, MOSFET non montés", "amber", "partiel"),
-        ("5", "Application|parent", "web au lieu d'Android natif + BLE", "app", "fait (modifié)"),
+        ("5", "Application|parent", "web au lieu d'Android natif", "app", "fait (modifié)"),
         ("6", "Tests et|bancs finaux", "PC n° 2 + vraie poupée ; pas d'enfants", "amber", "partiel"),
         ("7", "Mouvement|(bonus)", "servomoteurs", "grey", "non fait"),
     ]
